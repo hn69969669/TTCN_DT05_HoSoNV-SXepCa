@@ -12,6 +12,7 @@ flowchart TD
     D["Đọc lý do, bổ sung hồ sơ hoặc chọn lại"] --> C
     E["Xem số chỗ còn thiếu"] -->|Còn thiếu| C
     E -->|Đủ số người| F["Yêu cầu công bố"]
+    X["Sửa dữ liệu hoặc bỏ phân công lỗi"] --> E
     J["Mở đề nghị và quyết định"] -->|Duyệt| K["Kiểm tra lịch dự kiến của hai người"]
     J -->|Từ chối| N["Ghi lý do và giữ lịch"]
   end
@@ -20,16 +21,17 @@ flowchart TD
     G -->|Vi phạm hoặc thiếu căn cứ| D
     G -->|Có| E
     F --> H{"Kiểm tra lại cả ca"}
-    H -->|Chưa đạt| D
+    H -->|Chưa đạt và giữ ca nháp| X
     K --> L{"Cả hai đủ điều kiện?"}
     L -->|Có| M["Đổi hai phân công cùng lúc"]
     L -->|Chưa đạt| P["Giữ đơn chờ, trả lý do cho quản lý"]
+    M -->|Lỗi ghi và hoàn tác| P
   end
   subgraph NV["Nhân viên"]
     H -->|Đạt| I["Xem lịch đã công bố"]
     I --> R["Gửi đề nghị đổi hai ca"] --> J
     N --> S["Xem trạng thái và lịch cá nhân"]
-    M --> S
+    M -->|Ghi thành công| S
   end
 ```
 

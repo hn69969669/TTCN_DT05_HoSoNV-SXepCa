@@ -17,7 +17,7 @@ j [label="Nhập lý do; lưu REJECTED\nngười và thời điểm; giữ nguy�
 k [label="Trong cùng giao dịch: kiểm chủ sở hữu,\nca chưa bắt đầu và dựng lịch dự kiến\nsau hoán đổi cho cả hai người"];
 l [label="Cả hai đạt điều kiện\ntrên dữ liệu mới nhất?", shape=diamond, fillcolor="#fff4d6", color="#bd831b", margin="0.14,0.08"];
 m [label="Giữ đơn PENDING và lịch cũ\nTrả lý do; quản lý có thể từ chối", shape=box, fillcolor="#fff0ee", color="#c56557"];
-n [label="Đổi hai phân công và lưu APPROVED\nngười, thời điểm trong một giao dịch\nLỗi khi ghi: rollback toàn bộ", shape=box, fillcolor="#e5f5ee", color="#3f9072"];
+n [label="Đổi hai phân công và lưu APPROVED\nngười, thời điểm trong một giao dịch", shape=box, fillcolor="#e5f5ee", color="#3f9072"];
 o [label="Hai nhân viên xem kết quả\nvà lịch cá nhân sau xử lý"];
 p [label="Kết thúc lượt xử lý", shape=oval, fillcolor="#e2e8f0", color="#64748b"];
       a -> b;
@@ -38,5 +38,6 @@ m -> p;
 l -> n [label="Có"];
 j -> o;
 n -> o [label="Ghi thành công"];
+n -> m [label="Lỗi ghi và hoàn tác"];
 o -> p;
     }

@@ -1,8 +1,6 @@
-# Sơ đồ quy trình nghiệp vụ — Hồ sơ nhân viên và xếp ca
+# Sơ đồ quy trình nghiệp vụ DT05
 
-Nhóm N01: Nguyễn Hữu Hiệp và Lê Thành Chung. Phiên bản ngày 12/11/2026.
-
-**Phạm vi:** mô tả quy trình ứng dụng đề xuất cho chi nhánh nhà hàng theo YC01–YC11. Quản lý chủ động chọn nhân viên; hệ thống kiểm tra điều kiện trước khi lưu và công bố. Các quyết định Q1–Q6 đang chờ xác nhận theo [phiếu M2](05_XAC_NHAN_M2.md). Đây là sơ đồ thiết kế để trình bày báo cáo, chưa phải bằng chứng chức năng đã triển khai hoặc nghiệm thu. Khi đối chiếu phiên bản tạo tài liệu, `lichca/urls.py` chỉ khai báo trang chủ, còn các trạng thái nghiệp vụ đã có trong models.
+Ba hình mô tả thiết kế quản lý hồ sơ, xếp ca, công bố lịch và xử lý đổi ca theo YC01–YC11. Quản lý chọn nhân viên và hệ thống kiểm tra điều kiện trước khi lưu phân công hoặc công bố.
 
 ## 1. Quy trình tổng quan
 
@@ -24,7 +22,7 @@ Quản lý có thể lưu ca nháp chưa đủ người và tiếp tục vào ph
 
 **Ví dụ minh họa:** CA01 cần 2 người, ban đầu có 0/2. Chọn NV02 bị chặn vì giấy điều kiện bếp hết hạn ngày 22/11/2026, trước ngày ca 23/11/2026. Chọn NV01 hợp lệ thì lưu thành 1/2. Ca vẫn nháp cho tới khi đủ 2/2 và kiểm tra công bố thành công. Đây là kết quả mong đợi theo bộ mẫu, chưa phải kết quả chạy thực tế.
 
-Nếu không đạt, quản lý sửa dữ liệu hoặc lựa chọn nhân viên rồi thực hiện lại. Lưu phân công và công bố là hai thao tác riêng; sau khi lưu, quản lý cũng có thể dừng và tiếp tục sau.
+Khi thêm người bị chặn, quản lý có thể sửa dữ liệu hoặc chọn người khác. Khi công bố bị chặn, ca vẫn nháp. Quản lý sửa dữ liệu hoặc bỏ phân công lỗi, kiểm số người còn lại rồi yêu cầu công bố lại khi đủ. Sau khi lưu nháp, quản lý cũng có thể dừng và tiếp tục sau.
 
 ## 3. Quy trình gửi và duyệt đổi ca
 
@@ -34,9 +32,9 @@ Nếu không đạt, quản lý sửa dữ liệu hoặc lựa chọn nhân viê
 
 **Thuyết minh:** Nhân viên chọn một phân công tương lai đã công bố của mình và nhập mã phân công do đối tác cung cấp. Hệ thống kiểm tra quyền sở hữu, hai ca khác nhau, hai người khác nhau, cùng chi nhánh và không có đơn chờ trùng cặp trước khi tạo đơn `PENDING`. Đơn chờ chưa làm thay đổi lịch. Khi quản lý duyệt, hệ thống đọc lại chủ sở hữu, trạng thái đơn, thời điểm ca và dựng lịch sau đổi cho cả hai người. Nếu hợp lệ, hai phân công và quyết định `APPROVED` được ghi trong cùng giao dịch. Nếu kiểm tra không đạt, đơn vẫn chờ và lịch giữ nguyên. Quản lý có thể từ chối bằng cách ghi lý do, chuyển đơn thành `REJECTED`. Hai nhân viên xem được kết quả có liên quan đến mình.
 
-Nếu chủ sở hữu đã thay đổi, đơn cũ phải được từ chối và nhân viên lập đơn mới khi cần. Đơn đã quyết định trả lại kết quả đã lưu khi thao tác lặp, không hoán đổi lần hai. Lỗi trong lúc ghi phải hoàn tác toàn bộ giao dịch. Sau lỗi, hệ thống cần báo xử lý chưa thành công; không hiển thị kết quả duyệt thành công.
+Nếu chủ sở hữu đã thay đổi, thao tác duyệt báo lịch đã thay đổi và giữ đơn chờ. Quản lý có thể từ chối đơn cũ, sau đó nhân viên lập đơn mới khi cần. Khi xử lý lặp một đơn đã có quyết định, hệ thống trả kết quả đã lưu. Lỗi trong lúc ghi phải hoàn tác toàn bộ giao dịch và báo xử lý chưa thành công.
 
-Sơ đồ dùng phương án một người gửi, quản lý quyết định. Yêu cầu đối tác xác nhận riêng trong ứng dụng vẫn là câu hỏi Q5 chưa được chốt.
+Luồng mô phỏng áp dụng cho hai ca trong cùng chi nhánh. Một nhân viên gửi đơn và quản lý quyết định.
 
 ## 4. Quy ước và điều kiện áp dụng
 
@@ -51,7 +49,7 @@ Sơ đồ dùng phương án một người gửi, quản lý quyết định. Y
 | Giao dịch ghi | Các đường ghi ảnh hưởng lịch dùng cùng dịch vụ và khóa `ScheduleGate(id=1)` bên trong `transaction.atomic()`, rồi đọc lại điều kiện trước khi ghi. Sơ đồ giản lược bước kỹ thuật này để dễ đọc. |
 | Lỗi khi ghi | Rollback toàn bộ giao dịch và báo lỗi; không báo thành công trước khi commit. Điều này áp dụng cả lưu phân công, công bố và duyệt đổi. |
 | Thời gian | Hiển thị theo `Europe/Berlin`, lưu UTC; xét ca qua nửa đêm, khoảng nghỉ và chuyển giờ mùa. |
-| Ngưỡng demo chờ xác nhận | Q2 đề xuất tối đa 480 phút làm thực mỗi ca/ngày và nghỉ ít nhất 660 phút giữa hai ca riêng. Q3 đề xuất ít nhất 15 Chủ nhật nghỉ/năm; thiếu lịch nền thì chặn để bổ sung. Các số này là giả định của bản mô phỏng, chưa được ghi nhận là quyết định nghiệp vụ đã duyệt. |
+| Ngưỡng mô phỏng | Q2 đề xuất tối đa 480 phút làm thực mỗi ca/ngày và nghỉ ít nhất 660 phút giữa hai ca riêng. Q3 đề xuất ít nhất 15 Chủ nhật nghỉ/năm; thiếu lịch nền thì chặn để bổ sung. Các số này là thiết lập của bộ mẫu. |
 
 ## 5. Chèn vào báo cáo và chỉnh sửa
 
@@ -76,4 +74,4 @@ Thay tham số bằng thư mục `node_modules` thực tế có hai gói trên. 
 | Hình 2 | YC03–YC09; YC01 về quyền | T01–T08, T11–T14 |
 | Hình 3 | YC10–YC11; CL02–CL03 | T09–T10, T14–T15 |
 
-Nguồn nội bộ: [đặc tả YC01–YC11](02_YEU_CAU.md), [thiết kế và trạng thái](03_THIET_KE.md), [kịch bản nghiệm thu](04_NGHIEM_THU.md), [các câu hỏi chờ xác nhận Q1–Q6](05_XAC_NHAN_M2.md), [điểm tiếp tục triển khai](06_BUOC_TIEP_THEO.md). Sơ đồ chưa bổ sung xếp ca tối ưu tự động, chấm công hoặc tính lương vì nằm ngoài phạm vi đề xuất.
+Nguồn nội bộ: [đặc tả YC01–YC11](02_YEU_CAU.md), [thiết kế và trạng thái](03_THIET_KE.md), [kịch bản nghiệm thu](04_NGHIEM_THU.md), [điểm tiếp tục triển khai](06_BUOC_TIEP_THEO.md). Sơ đồ chưa bổ sung xếp ca tối ưu tự động, chấm công hoặc tính lương vì nằm ngoài phạm vi đề xuất.

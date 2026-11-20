@@ -12,7 +12,7 @@ flowchart TD
   k["Trong cùng giao dịch: kiểm chủ sở hữu,<br/>ca chưa bắt đầu và dựng lịch dự kiến<br/>sau hoán đổi cho cả hai người"]
   l{"Cả hai đạt điều kiện<br/>trên dữ liệu mới nhất?"}
   m["Giữ đơn PENDING và lịch cũ<br/>Trả lý do; quản lý có thể từ chối"]
-  n["Đổi hai phân công và lưu APPROVED<br/>người, thời điểm trong một giao dịch<br/>Lỗi khi ghi: rollback toàn bộ"]
+  n["Đổi hai phân công và lưu APPROVED<br/>người, thời điểm trong một giao dịch"]
   o["Hai nhân viên xem kết quả<br/>và lịch cá nhân sau xử lý"]
   p(["Kết thúc lượt xử lý"])
   a --> b
@@ -33,4 +33,5 @@ flowchart TD
   l -->|Có| n
   j --> o
   n -->|Ghi thành công| o
+  n -->|Lỗi ghi và hoàn tác| m
   o --> p

@@ -19,6 +19,7 @@ l [label="Có nhu cầu đổi ca?", shape=diamond, fillcolor="#fff4d6", color="
 m [label="Nhân viên: gửi đơn đổi hai ca\nQuản lý: duyệt hoặc từ chối\nTheo quy trình chi tiết ở Hình 3"];
 n [label="Nhân viên xem lịch và kết quả xử lý"];
 o [label="Kết thúc lượt xử lý", shape=oval, fillcolor="#e2e8f0", color="#64748b"];
+p [label="Giữ ca nháp và nêu lý do\nQuản lý sửa dữ liệu hoặc bỏ phân công lỗi", shape=box, fillcolor="#fff0ee", color="#c56557"];
       a -> b;
 b -> c;
 c -> d;
@@ -30,7 +31,8 @@ g -> h;
 h -> d [label="Chưa đủ"];
 h -> i [label="Đủ"];
 i -> j;
-j -> f [label="Chưa đạt"];
+j -> p [label="Chưa đạt"];
+p -> h [label="Kiểm lại số người"];
 j -> k [label="Đạt"];
 k -> l;
 l -> m [label="Có"];

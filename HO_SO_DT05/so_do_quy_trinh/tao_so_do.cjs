@@ -26,8 +26,9 @@ const charts = [
       ['m','Nhân viên: gửi đơn đổi hai ca\nQuản lý: duyệt hoặc từ chối\nTheo quy trình chi tiết ở Hình 3'],
       ['n','Nhân viên xem lịch và kết quả xử lý'],
       ['o','Kết thúc lượt xử lý','end'],
+      ['p','Giữ ca nháp và nêu lý do\nQuản lý sửa dữ liệu hoặc bỏ phân công lỗi','error'],
     ],
-    edges: [['a','b'],['b','c'],['c','d'],['d','e'],['e','f','Không'],['f','d','Sửa / chọn lại'],['e','g','Có'],['g','h'],['h','d','Chưa đủ'],['h','i','Đủ'],['i','j'],['j','f','Chưa đạt'],['j','k','Đạt'],['k','l'],['l','m','Có'],['l','o','Không'],['m','n'],['n','o']],
+    edges: [['a','b'],['b','c'],['c','d'],['d','e'],['e','f','Không'],['f','d','Sửa / chọn lại'],['e','g','Có'],['g','h'],['h','d','Chưa đủ'],['h','i','Đủ'],['i','j'],['j','p','Chưa đạt'],['p','h','Kiểm lại số người'],['j','k','Đạt'],['k','l'],['l','m','Có'],['l','o','Không'],['m','n'],['n','o']],
   },
   {
     file: '02_phan_cong_cong_bo', title: 'PHÂN CÔNG VÀ CÔNG BỐ CA',
@@ -66,11 +67,11 @@ const charts = [
       ['k','Trong cùng giao dịch: kiểm chủ sở hữu,\nca chưa bắt đầu và dựng lịch dự kiến\nsau hoán đổi cho cả hai người'],
       ['l','Cả hai đạt điều kiện\ntrên dữ liệu mới nhất?','decision'],
       ['m','Giữ đơn PENDING và lịch cũ\nTrả lý do; quản lý có thể từ chối','error'],
-      ['n','Đổi hai phân công và lưu APPROVED\nngười, thời điểm trong một giao dịch\nLỗi khi ghi: rollback toàn bộ','success'],
+      ['n','Đổi hai phân công và lưu APPROVED\nngười, thời điểm trong một giao dịch','success'],
       ['o','Hai nhân viên xem kết quả\nvà lịch cá nhân sau xử lý'],
       ['p','Kết thúc lượt xử lý','end'],
     ],
-    edges: [['a','b'],['b','c'],['c','d','Không'],['d','p'],['c','e','Có'],['e','f'],['f','g'],['g','h','Đã xử lý'],['h','o'],['g','i','Còn chờ'],['i','j','Từ chối'],['i','k','Duyệt'],['k','l'],['l','m','Không'],['m','p'],['l','n','Có'],['j','o'],['n','o','Ghi thành công'],['o','p']],
+    edges: [['a','b'],['b','c'],['c','d','Không'],['d','p'],['c','e','Có'],['e','f'],['f','g'],['g','h','Đã xử lý'],['h','o'],['g','i','Còn chờ'],['i','j','Từ chối'],['i','k','Duyệt'],['k','l'],['l','m','Không'],['m','p'],['l','n','Có'],['j','o'],['n','o','Ghi thành công'],['n','m','Lỗi ghi và hoàn tác'],['o','p']],
   },
 ];
 const quote = x => JSON.stringify(x);
