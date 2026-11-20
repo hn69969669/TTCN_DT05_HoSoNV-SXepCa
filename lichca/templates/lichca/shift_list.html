@@ -1,0 +1,50 @@
+{% extends "lichca/base.html" %}
+
+{% block title %}Ca làm việc{% endblock %}
+
+{% block content %}
+    <h1>Ca làm việc</h1>
+    <p class="muted">Giờ Europe/Berlin</p>
+    {% if user.managerbranch_set.exists %}
+        <a class="button" href="{% url 'lichca:shift_create' %}">Tạo ca nháp</a>
+        <form class="panel entry-form" method="get" action="{% url 'lichca:shift_list' %}">
+            {{ form.as_div }}
+            <button type="submit">Lọc ca</button>
+        </form>
+    {% endif %}
+    {% if week_start %}
+        <p>{{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }}</p>
+    {% endif %}
+    {% if shifts %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Mã ca</th>
+                        <th scope="col">Chi nhánh</th>
+                        <th scope="col">Vị trí</th>
+                        <th scope="col">Bắt đầu</th>
+                        <th scope="col">Kết thúc</th>
+                        <th scope="col">Đã xếp / cần</th>
+                        <th scope="col">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for shift in shifts %}
+                        <tr>
+                            <th scope="row"><a href="{% url 'lichca:shift_detail' shift.pk %}">{{ shift.code }}</a></th>
+                            <td>{{ shift.branch.code }}</td>
+                            <td>{{ shift.position.name }}</td>
+                            <td>{{ shift.start_at|date:"d/m/Y H:i" }}</td>
+                            <td>{{ shift.end_at|date:"d/m/Y H:i" }}</td>
+                            <td>{{ shift.headcount }}/{{ shift.required_count }}</td>
+                            <td>{{ shift.get_status_display }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% elif not form.errors %}
+        <p>Chưa có ca trong phạm vi đang xem.</p>
+    {% endif %}
+{% endblock %}

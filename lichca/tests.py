@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from io import StringIO
 from unittest.mock import patch
 from types import SimpleNamespace
@@ -8,6 +9,7 @@ from django.test import SimpleTestCase, TestCase
 
 from lichca.models import Assignment, Branch, Employee, Evidence, ScheduleGate, Shift, SundayBaseline, SwapRequest
 from lichca.demo_dataset import table_counts
+from lichca.services import assign_employee, edit_shift, publish_shift, save_employee, save_evidence
 from scripts.setup_database import resolve_manager
 from scripts.server_startup import prepare_runserver
 
@@ -19,6 +21,10 @@ class ServerStartupTests(SimpleTestCase):
         prepare_runserver(["manage.py", "runserver"])
         prepare_runserver(["manage.py", "runserver", "127.0.0.1:8010", "--noreload"])
         self.assertEqual(run.call_count, 2)
+        for call in run.call_args_list:
+            self.assertIn("--allow-published-drafts", call.args[0])
+            self.assertIn("--allow-draft-edits", call.args[0])
+            self.assertIn("--allow-profile-edits", call.args[0])
 
     @patch.dict("os.environ", {"RUN_MAIN": "true"})
     @patch("scripts.server_startup.subprocess.run")
@@ -146,10 +152,45 @@ class FullSeedTests(TestCase):
 
     def test_full_seed_repairs_missing_mock_data_before_web_start(self):
         self.seed()
+        manager = get_user_model().objects.get(username="quanly01")
+        assign_employee(manager, "CA01", "NV01")
+        assign_employee(manager, "CA01", "NV05")
+        ca01 = Shift.objects.get(code="CA01")
+        edited_end = ca01.end_at - timedelta(minutes=1)
+        edit_shift(
+            manager, "CA01", start_at=ca01.start_at, end_at=edited_end,
+            break_start=ca01.break_start, break_end=ca01.break_end, required_count=3,
+        )
+        assign_employee(manager, "CA01", "NV04")
+        published = publish_shift(manager, "CA01")
+        nv01 = Employee.objects.get(code="NV01")
+        save_employee(
+            manager, employee_id=nv01.pk, code=nv01.code, display_name="Hồ sơ đã cập nhật",
+            home_branch=nv01.home_branch, started_on=nv01.started_on, active=True, workplaces=[],
+        )
+        document = Evidence.objects.get(reference="NV02-GIAY_BEP")
+        save_evidence(
+            manager, document.employee_id, evidence_id=document.pk, reference=document.reference,
+            evidence_type=document.evidence_type, issued_on=document.issued_on,
+            valid_from=document.valid_from, valid_until=date(2026, 11, 23),
+        )
         Evidence.objects.get(reference="NV10-DAO_TAO_PCCC").delete()
-        self.assertIn("Created 1 records", self.seed())
+        startup_options = {"allow_published_drafts": True, "allow_draft_edits": True, "allow_profile_edits": True}
+        self.assertIn("Created 1 records", self.seed(**startup_options))
         self.assertEqual(Evidence.objects.filter(reference="NV10-DAO_TAO_PCCC").count(), 1)
-        call_command("check_demo_data", stdout=StringIO())
+        call_command("check_demo_data", stdout=StringIO(), **startup_options)
+        ca01 = Shift.objects.get(code="CA01")
+        self.assertEqual(ca01.status, Shift.Status.PUBLISHED)
+        self.assertEqual(ca01.published_at, published.published_at)
+        self.assertEqual(ca01.published_by_id, manager.pk)
+        self.assertEqual(ca01.end_at, edited_end)
+        self.assertEqual(ca01.required_count, 3)
+        self.assertCountEqual(ca01.assignment_set.values_list("employee__code", flat=True), ["NV01", "NV04", "NV05"])
+        nv01.refresh_from_db()
+        self.assertEqual(nv01.display_name, "Hồ sơ đã cập nhật")
+        self.assertEqual(list(nv01.employeebranch_set.values_list("branch__code", flat=True)), ["CN01"])
+        document.refresh_from_db()
+        self.assertEqual(document.valid_until, date(2026, 11, 23))
 
     def test_full_conflict_rolls_back_accounts_and_other_inserts(self):
         Branch.objects.create(code="CN03", name="Existing local branch")

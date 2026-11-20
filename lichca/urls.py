@@ -1,3 +1,4 @@
+from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import views
@@ -6,4 +7,20 @@ app_name = "lichca"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("login/", views.LoginView.as_view(), name="login"),
+    path("logout/", auth_views.LogoutView.as_view(next_page="lichca:home"), name="logout"),
+    path("lich/", views.shift_list, name="shift_list"),
+    path("ca/tao/", views.shift_create, name="shift_create"),
+    path("ca/<int:shift_id>/", views.shift_detail, name="shift_detail"),
+    path("ca/<int:shift_id>/sua/", views.shift_edit, name="shift_edit"),
+    path("ca/<int:shift_id>/phan-cong/", views.shift_assign, name="shift_assign"),
+    path("ca/<int:shift_id>/bo-phan-cong/", views.shift_remove_assignment, name="shift_remove_assignment"),
+    path("ca/<int:shift_id>/cong-bo/", views.shift_publish, name="shift_publish"),
+    path("lich-cua-toi/", views.personal_schedule, name="personal_schedule"),
+    path("nhan-su/", views.employee_list, name="employee_list"),
+    path("nhan-su/tao/", views.employee_write, name="employee_create"),
+    path("nhan-su/<int:employee_id>/", views.employee_detail, name="employee_detail"),
+    path("nhan-su/<int:employee_id>/sua/", views.employee_write, name="employee_edit"),
+    path("nhan-su/<int:employee_id>/minh-chung/them/", views.employee_evidence, name="evidence_add"),
+    path("nhan-su/<int:employee_id>/minh-chung/<int:evidence_id>/sua/", views.employee_evidence, name="evidence_edit"),
 ]

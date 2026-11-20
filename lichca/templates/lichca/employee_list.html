@@ -1,0 +1,36 @@
+{% extends "lichca/base.html" %}
+
+{% block title %}Nhân sự{% endblock %}
+
+{% block content %}
+    <h1>Nhân sự</h1>
+    {% if user.managerbranch_set.exists %}
+        <a class="button" href="{% url 'lichca:employee_create' %}">Tạo hồ sơ</a>
+    {% endif %}
+    {% if employees %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Mã nhân viên</th>
+                        <th scope="col">Họ tên</th>
+                        <th scope="col">Chi nhánh chính</th>
+                        <th scope="col">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for employee in employees %}
+                        <tr>
+                            <th scope="row"><a href="{% url 'lichca:employee_detail' employee.pk %}">{{ employee.code }}</a></th>
+                            <td>{{ employee.display_name }}</td>
+                            <td>{{ employee.home_branch.code }}</td>
+                            <td>{{ employee.active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Chưa có hồ sơ trong chi nhánh được giao.</p>
+    {% endif %}
+{% endblock %}

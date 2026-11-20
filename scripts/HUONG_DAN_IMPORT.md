@@ -8,6 +8,10 @@ Mặc định lấy SQL từ `.env`, web ở `127.0.0.1:8000`. Có thể chạy 
 
 Nếu mất kết nối, thiếu quyền, migration lỗi hoặc dữ liệu cùng khóa đã bị sửa khác bộ mẫu, server không mở; sửa lỗi được báo rồi chạy lại. Dữ liệu mẫu còn thiếu sẽ được bổ sung, dữ liệu đúng không tạo trùng. Đây là kiểm bộ mẫu demo; các hàng mẫu đã sửa để thử nghiệp vụ sẽ báo xung đột thay vì bị tự ghi đè.
 
+Khi mở lại web, ca mẫu vốn nháp giữ giờ, khoảng nghỉ và nhu cầu đã lưu trong ứng dụng. Ca đã công bố phải có đúng số người theo nhu cầu hiện tại, người công bố và thời điểm công bố. Mã ca, chi nhánh và vị trí vẫn được đối chiếu với bộ mẫu. Lệnh import chạy riêng mặc định đối chiếu cả giờ và nhu cầu với bộ mẫu.
+
+Bước mở lại web cũng giữ hồ sơ, danh sách chi nhánh được nhận ca và minh chứng đã cập nhật. Chi nhánh chính luôn có trong danh sách được nhận ca. Bước này vẫn đối chiếu chủ hồ sơ của từng minh chứng mẫu theo mã chứng từ và bổ sung minh chứng mẫu còn thiếu. Lệnh import chạy riêng tiếp tục đối chiếu dữ liệu theo bộ mẫu.
+
 ## Cách 1 — Chạy một file SQL trong SSMS
 
 Mở [auto_import.sql](auto_import.sql) trong SSMS, kết nối đúng instance của máy. Sửa biến đầu file nếu muốn tên database khác:

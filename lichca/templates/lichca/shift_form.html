@@ -1,0 +1,21 @@
+{% extends "lichca/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+    {% if shift %}
+        <a href="{% url 'lichca:shift_detail' shift.pk %}">Về chi tiết ca</a>
+    {% else %}
+        <a href="{% url 'lichca:shift_list' %}">Về danh sách ca</a>
+    {% endif %}
+    <h1>{{ page_title }}</h1>
+    {% if shift %}
+        <p>{{ shift.code }} · {{ shift.branch }} · {{ shift.position.name }}</p>
+    {% endif %}
+    <p class="muted">Giờ Europe/Berlin. Nếu ca có nghỉ, hãy nhập cả hai mốc nghỉ.</p>
+    <form class="panel entry-form" method="post">
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button type="submit">Lưu ca nháp</button>
+    </form>
+{% endblock %}

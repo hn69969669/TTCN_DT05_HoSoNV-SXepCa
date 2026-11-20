@@ -1,0 +1,55 @@
+{% extends "lichca/base.html" %}
+
+{% block title %}Hồ sơ {{ employee.code }}{% endblock %}
+
+{% block content %}
+    <a href="{% url 'lichca:employee_list' %}">Về danh sách nhân sự</a>
+    <h1>{{ employee.display_name }}</h1>
+    <p>{{ employee.code }} · {{ employee.home_branch }} · {{ employee.active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</p>
+    <a class="button" href="{% url 'lichca:employee_edit' employee.pk %}">Sửa hồ sơ</a>
+    <dl class="shift-summary panel">
+        <div><dt>Ngày vào làm</dt><dd>{{ employee.started_on|date:"d/m/Y" }}</dd></div>
+        <div>
+            <dt>Chi nhánh được làm việc</dt>
+            <dd>{% for workplace in workplaces %}{{ workplace.branch.code }}{% if not forloop.last %}, {% endif %}{% empty %}Chưa có{% endfor %}</dd>
+        </div>
+    </dl>
+
+    <h2>Giấy tờ và đào tạo</h2>
+    <a class="button" href="{% url 'lichca:evidence_add' employee.pk %}">Thêm minh chứng</a>
+    {% if evidence %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Loại minh chứng</th>
+                        <th scope="col">Ngày cấp</th>
+                        <th scope="col">Hiệu lực từ</th>
+                        <th scope="col">Hết hạn</th>
+                        <th scope="col">Mã chứng từ</th>
+                        <th scope="col">Người xác minh</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in evidence %}
+                        <tr>
+                            <th scope="row">{{ record.evidence_type.name }}</th>
+                            <td>{{ record.issued_on|date:"d/m/Y" }}</td>
+                            <td>{{ record.valid_from|date:"d/m/Y" }}</td>
+                            <td>
+                                {% if record.valid_until %}{{ record.valid_until|date:"d/m/Y" }}
+                                {% elif record.evidence_type.expiry_required %}Thiếu ngày hết hạn
+                                {% else %}Vô thời hạn{% endif %}
+                            </td>
+                            <td><a href="{% url 'lichca:evidence_edit' employee.pk record.pk %}"
+                                   aria-label="Sửa minh chứng {{ record.reference }}">{{ record.reference }}</a></td>
+                            <td>{{ record.verified_by.get_username }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Chưa có minh chứng.</p>
+    {% endif %}
+{% endblock %}

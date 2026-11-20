@@ -9,9 +9,9 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import CommandError
-from django.db import connection
 
 from lichca.models import (
+    DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS,
     Assignment, Branch, Employee, EmployeeBranch, Evidence, EvidenceType,
     ManagerBranch, Position, PositionRequirement, ScheduleGate, Shift,
     SundayBaseline, SwapRequest,
@@ -168,24 +168,47 @@ def build_dataset(*, full=False, manager="quanly01"):
     return rows
 
 
-def lock_schedule():
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT id FROM lichca_schedulegate WITH (UPDLOCK, HOLDLOCK) WHERE id=1")
-        if cursor.fetchone() is None:
-            raise CommandError("ScheduleGate(id=1) missing. Run migrate first.")
-
-
 def default_manager():
     """Preserve the verifier when extending a previously seeded basic database."""
+    # The seeded publication is stable even when another manager corrects evidence.
+    published_sample = Shift.objects.filter(code="CA03", status=Shift.Status.PUBLISHED).select_related("published_by").first()
+    if published_sample is not None:
+        return published_sample.published_by.username
     owners = list(Evidence.objects.filter(reference="NV01-GIAY_BEP").select_related("verified_by")[:2])
     if len(owners) > 1:
         raise CommandError("Evidence:NV01-GIAY_BEP: duplicate import key.")
     return owners[0].verified_by.username if owners else "quanly01"
 
 
-def sync_dataset(rows, *, manager, write=False, attach_users=False):
+def _preserved_draft_fields(record, expected, *, allow_draft_edits, allow_published_drafts):
+    if expected["status"] != Shift.Status.DRAFT:
+        return ()
+
+    editable = DRAFT_SCHEDULE_FIELDS if allow_draft_edits else ()
+    if record.status == Shift.Status.DRAFT:
+        if editable and record.assignment_set.count() <= record.required_count:
+            return editable
+        return ()
+
+    needed = record.required_count if allow_draft_edits else expected["required_count"]
+    if (
+        allow_published_drafts
+        and record.status == Shift.Status.PUBLISHED
+        and record.published_at is not None
+        and record.published_by_id is not None
+        and record.assignment_set.count() == needed
+    ):
+        return (*editable, "status", "published_at", "published_by")
+    return ()
+
+
+def sync_dataset(
+    rows, *, manager, write=False, attach_users=False, allow_published_drafts=False,
+    allow_draft_edits=False, allow_profile_edits=False,
+):
     """Check every sample key, not just counts. Failures roll back in the caller."""
     cache = {}
+    preserved_workplaces = set()
     if manager not in {row.lookup.get("username") for row in rows if row.model == get_user_model()}:
         account = get_user_model().objects.filter(username=manager, is_active=True).first()
         if account is None:
@@ -197,6 +220,8 @@ def sync_dataset(rows, *, manager, write=False, attach_users=False):
             return {key: cache[value.key] if isinstance(value, Ref) else value for key, value in values.items()}
 
         lookup, values = resolve(row.lookup), resolve(row.values)
+        if row.model is EmployeeBranch and lookup["employee"].pk in preserved_workplaces:
+            continue
         matches = list(row.model.objects.filter(**lookup)[:2])
         if len(matches) > 1:
             raise CommandError(f"{row.key}: duplicate import key. Import rolled back.")
@@ -222,7 +247,24 @@ def sync_dataset(rows, *, manager, write=False, attach_users=False):
                     setattr(record, name, value)
             created += 1
         else:
+            preserved_fields = ()
+            if row.model is Shift and (allow_draft_edits or allow_published_drafts):
+                preserved_fields = _preserved_draft_fields(
+                    record, values, allow_draft_edits=allow_draft_edits, allow_published_drafts=allow_published_drafts,
+                )
+            elif allow_profile_edits and row.model is Employee:
+                preserved_fields = EMPLOYEE_PROFILE_FIELDS
+                preserved_workplaces.add(record.pk)
+                if write:
+                    _, added_home = record.employeebranch_set.get_or_create(branch_id=record.home_branch_id)
+                    created += int(added_home)
+                elif not record.employeebranch_set.filter(branch_id=record.home_branch_id).exists():
+                    raise CommandError(f"{row.key}: missing workplace for the current home branch.")
+            elif allow_profile_edits and row.model is Evidence:
+                preserved_fields = (*EVIDENCE_DETAILS_FIELDS, "verified_by")
             for name, expected in values.items():
+                if name in preserved_fields:
+                    continue
                 actual = getattr(record, name)
                 if actual == expected:
                     continue

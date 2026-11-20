@@ -1,9 +1,18 @@
 import uuid
+from datetime import UTC, date, datetime
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
+
+
+SHIFT_TIME_FIELDS = ("start_at", "end_at", "break_start", "break_end")
+DRAFT_SCHEDULE_FIELDS = (*SHIFT_TIME_FIELDS, "required_count")
+EMPLOYEE_PROFILE_FIELDS = ("display_name", "home_branch", "started_on", "active")
+EVIDENCE_DETAILS_FIELDS = ("evidence_type", "issued_on", "valid_from", "valid_until")
 
 
 def assignment_code():
@@ -130,6 +139,15 @@ class Evidence(models.Model):
             ),
         ]
 
+    def clean(self):
+        super().clean()
+        if self.valid_until is None:
+            if EvidenceType.objects.filter(pk=self.evidence_type_id, expiry_required=True).exists():
+                raise ValidationError({"valid_until": "Loại minh chứng này cần ngày hết hạn."})
+        elif isinstance(self.valid_from, date) and isinstance(self.valid_until, date):
+            if self.valid_until < self.valid_from:
+                raise ValidationError({"valid_until": "Ngày hết hạn phải từ ngày bắt đầu hiệu lực trở đi."})
+
 
 class SundayBaseline(models.Model):
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
@@ -203,6 +221,45 @@ class Shift(models.Model):
         indexes = [
             models.Index(fields=["branch", "start_at"], name="ix_shift_branch_start"),
         ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        times = {}
+        for field in SHIFT_TIME_FIELDS:
+            value = getattr(self, field)
+            if not isinstance(value, datetime):
+                continue
+            if timezone.is_naive(value):
+                errors[field] = "Hãy chọn ngày giờ có múi giờ hợp lệ."
+                continue
+            try:
+                times[field] = value.astimezone(UTC)
+            except OverflowError:
+                errors[field] = "Mốc giờ nằm ngoài phạm vi tính lịch."
+
+        start, end = times.get("start_at"), times.get("end_at")
+        if start is not None and end is not None and end <= start:
+            errors["end_at"] = "Giờ kết thúc phải sau giờ bắt đầu."
+
+        if self.break_start is None and self.break_end is not None:
+            errors["break_start"] = "Hãy nhập giờ bắt đầu nghỉ."
+        elif self.break_start is not None and self.break_end is None:
+            errors["break_end"] = "Hãy nhập giờ kết thúc nghỉ."
+
+        break_start, break_end = times.get("break_start"), times.get("break_end")
+        if break_start is not None and break_end is not None:
+            if start is not None and break_start < start:
+                errors["break_start"] = "Giờ bắt đầu nghỉ phải nằm trong ca."
+            if break_end <= break_start:
+                errors["break_end"] = "Giờ kết thúc nghỉ phải sau giờ bắt đầu nghỉ."
+            elif end is not None and break_end > end:
+                errors["break_end"] = "Giờ kết thúc nghỉ phải nằm trong ca."
+            elif start == break_start and end == break_end:
+                errors["break_end"] = "Khoảng nghỉ phải ngắn hơn toàn bộ ca."
+
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return self.code

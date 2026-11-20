@@ -55,6 +55,9 @@ def main():
     parser.set_defaults(seed_demo=True)
     parser.add_argument("--manager")
     parser.add_argument("--basic-demo", action="store_true", help="Use the original small acceptance dataset instead of the full demo.")
+    parser.add_argument("--allow-published-drafts", action="store_true", help="Preserve demo drafts published in the app.")
+    parser.add_argument("--allow-draft-edits", action="store_true", help="Preserve changes to the schedule of demo drafts.")
+    parser.add_argument("--allow-profile-edits", action="store_true", help="Preserve employee profiles and evidence edited in the app.")
     args = parser.parse_args()
     if not args.seed_demo and args.manager:
         parser.error("--manager cannot be used with --no-seed-demo.")
@@ -128,11 +131,16 @@ def main():
     call_command("migrate", interactive=False)
     call_command("check", databases=["default"])
     if args.seed_demo:
+        demo_options = {
+            "allow_published_drafts": args.allow_published_drafts,
+            "allow_draft_edits": args.allow_draft_edits,
+            "allow_profile_edits": args.allow_profile_edits,
+        }
         if args.basic_demo:
-            call_command("seed_demo", manager=resolve_manager(args.manager))
+            call_command("seed_demo", manager=resolve_manager(args.manager), **demo_options)
         else:
-            call_command("seed_demo", full=True, manager=args.manager)
-            call_command("check_demo_data", manager=args.manager)
+            call_command("seed_demo", full=True, manager=args.manager, **demo_options)
+            call_command("check_demo_data", manager=args.manager, **demo_options)
     print("Database setup completed. Local configuration is saved in .env.")
 
 

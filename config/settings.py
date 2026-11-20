@@ -103,6 +103,9 @@ DATABASES = {
 }
 
 
+LOGIN_URL = 'lichca:login'
+LOGIN_REDIRECT_URL = 'lichca:shift_list'
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 

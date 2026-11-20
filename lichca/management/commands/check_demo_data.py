@@ -2,7 +2,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 
-from lichca.demo_dataset import build_dataset, default_manager, lock_schedule, sync_dataset, table_counts
+from lichca.demo_dataset import build_dataset, default_manager, sync_dataset, table_counts
+from lichca.schedule_lock import lock_schedule
 from lichca.sql_demo import migration_plan, schema_checks
 
 
@@ -11,6 +12,9 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--manager")
+        parser.add_argument("--allow-published-drafts", action="store_true", help="Allow demo drafts published in the app.")
+        parser.add_argument("--allow-draft-edits", action="store_true", help="Allow changes to the schedule of demo drafts.")
+        parser.add_argument("--allow-profile-edits", action="store_true", help="Allow employee profiles and evidence edited in the app.")
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -22,7 +26,12 @@ class Command(BaseCommand):
         _, names = migration_plan()
         with connection.cursor() as cursor:
             cursor.execute(schema_checks(names))
-        sync_dataset(build_dataset(full=True, manager=manager), manager=manager)
+        sync_dataset(
+            build_dataset(full=True, manager=manager), manager=manager,
+            allow_published_drafts=options["allow_published_drafts"],
+            allow_draft_edits=options["allow_draft_edits"],
+            allow_profile_edits=options["allow_profile_edits"],
+        )
         counts = table_counts(full=True)
         with connection.cursor() as cursor:
             cursor.execute("""

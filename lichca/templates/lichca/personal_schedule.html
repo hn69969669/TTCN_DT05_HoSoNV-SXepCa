@@ -1,0 +1,55 @@
+{% extends "lichca/base.html" %}
+
+{% block title %}Lịch của tôi{% endblock %}
+
+{% block content %}
+    <h1>Lịch của tôi</h1>
+    <p>{{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }} · Europe/Berlin</p>
+    <nav aria-label="Chọn tuần">
+        {% if previous_week %}
+            <a href="?tuan={{ previous_week|date:'Y-m-d' }}">Tuần trước</a>
+        {% endif %}
+        {% if next_week %}
+            <a href="?tuan={{ next_week|date:'Y-m-d' }}">Tuần sau</a>
+        {% endif %}
+    </nav>
+    <form class="panel entry-form" method="get" action="{% url 'lichca:personal_schedule' %}">
+        {{ form.tuan.as_field_group }}
+        <button type="submit">Xem tuần</button>
+    </form>
+
+    {% if shifts %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Mã ca</th>
+                        <th scope="col">Chi nhánh</th>
+                        <th scope="col">Vị trí</th>
+                        <th scope="col">Bắt đầu</th>
+                        <th scope="col">Kết thúc</th>
+                        <th scope="col">Nghỉ nội ca</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for shift in shifts %}
+                        <tr>
+                            <th scope="row">{{ shift.code }}</th>
+                            <td>{{ shift.branch }}</td>
+                            <td>{{ shift.position.name }}</td>
+                            <td>{{ shift.start_at|date:"d/m/Y H:i" }}</td>
+                            <td>{{ shift.end_at|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                {% if shift.break_start %}
+                                    {{ shift.break_start|date:"d/m/Y H:i" }} – {{ shift.break_end|date:"d/m/Y H:i" }}
+                                {% else %}—{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Tuần này chưa có ca đã công bố.</p>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "lichca/base.html" %}
+
+{% block title %}Ca {{ shift.code }}{% endblock %}
+
+{% block content %}
+    <a href="{% url 'lichca:shift_list' %}">Về danh sách ca</a>
+    <h1>Ca {{ shift.code }}</h1>
+    <p>{{ shift.position.name }} · {{ shift.branch }} · {{ shift.get_status_display }}</p>
+    {% if shift.status == "DRAFT" %}
+        <a class="button" href="{% url 'lichca:shift_edit' shift.pk %}">Sửa ca nháp</a>
+    {% endif %}
+    <dl class="shift-summary panel">
+        <div><dt>Đã xếp / cần</dt><dd class="headcount">{{ headcount }}/{{ shift.required_count }} người</dd></div>
+        <div><dt>Bắt đầu</dt><dd>{{ shift.start_at|date:"d/m/Y H:i" }}</dd></div>
+        <div><dt>Kết thúc</dt><dd>{{ shift.end_at|date:"d/m/Y H:i" }}</dd></div>
+        {% if shift.break_start %}
+            <div><dt>Nghỉ nội ca</dt><dd>{{ shift.break_start|date:"d/m/Y H:i" }} – {{ shift.break_end|date:"d/m/Y H:i" }}</dd></div>
+        {% endif %}
+        <div><dt>Múi giờ</dt><dd>Europe/Berlin</dd></div>
+        {% if shift.published_at %}
+            <div><dt>Công bố lúc</dt><dd>{{ shift.published_at|date:"d/m/Y H:i" }}</dd></div>
+            <div><dt>Người công bố</dt><dd>{{ shift.published_by.get_username }}</dd></div>
+        {% endif %}
+    </dl>
+
+    {% if review_issues %}
+        <section class="panel review-warning" aria-labelledby="review-title">
+            <h2 id="review-title">Ca đã công bố cần rà soát</h2>
+            <ul class="staff-list">
+                {% for issue in review_issues %}<li>{{ issue.message }}</li>{% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    {% if form and shift.status == "DRAFT" %}
+        <section class="panel">
+            <h2>Phân công nhân viên</h2>
+            <form class="entry-form" method="post" action="{% url 'lichca:shift_assign' shift.pk %}">
+                {% csrf_token %}
+                {{ form.employee.as_field_group }}
+                <button type="submit">Lưu phân công</button>
+            </form>
+        </section>
+    {% elif form %}
+        {{ form.employee.errors }}
+    {% endif %}
+
+    <section class="panel">
+        <h2>Nhân viên đã xếp</h2>
+        {% if removal_form.errors %}
+            <div role="alert">{{ removal_form.assignment.errors }}</div>
+        {% endif %}
+        <ul class="staff-list">
+            {% for assignment in assignments %}
+                <li>
+                    {{ assignment.employee }}
+                    {% if shift.status == "DRAFT" %}
+                        <form class="remove-assignment-form" method="post" action="{% url 'lichca:shift_remove_assignment' shift.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="assignment" value="{{ assignment.pk }}">
+                            <button class="text-button" type="submit" aria-label="Bỏ phân công {{ assignment.employee.code }}">Bỏ phân công</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% empty %}
+                <li>Chưa có phân công.</li>
+            {% endfor %}
+        </ul>
+        {% if publication_issues %}
+            <ul class="errorlist" role="alert">
+                {% for issue in publication_issues %}
+                    <li>{{ issue.message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if shift.status == "DRAFT" %}
+            {% if headcount == shift.required_count %}
+                <form class="publication-form" method="post" action="{% url 'lichca:shift_publish' shift.pk %}">
+                    {% csrf_token %}
+                    <button type="submit">Công bố ca</button>
+                </form>
+            {% elif not publication_issues %}
+                <p class="muted">Cần đúng {{ shift.required_count }} người để công bố.</p>
+            {% endif %}
+        {% endif %}
+    </section>
+{% endblock %}

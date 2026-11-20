@@ -1,8 +1,43 @@
 # Việc tiếp theo sau phiên bản khởi tạo
 
-**Kết quả cần đạt ở bước kế tiếp** là hai máy chạy được cùng phiên bản, có cùng bộ dữ liệu thử và quản lý mở được CA01 để xem hồ sơ của người dự kiến nhận ca. Sau đó nhóm nối thao tác chọn NV02 → nhận lý do giấy hết hạn → chọn NV01 → lưu được phân công đầu tiên.
+## Tiến độ M3 ngày 20/11/2026
 
-Phiên bản hiện tại đã có Django, SQL Server, 12 models nghiệp vụ cùng model khóa kỹ thuật `ScheduleGate`, migration và lệnh seed_demo. Database trên máy Hiệp có một tài khoản quản trị. Hiệp kiểm tra lệnh nạp trên hai máy. Chung tiếp tục phần đăng ký bảng nghiệp vụ trong Admin, màn hình nhân sự và dịch vụ phân ca cùng Hiệp. Trạng thái này được ghi ngày 12/11/2026.
+Quản lý CN01 mở **Ca làm việc → CA01**, xếp đủ người rồi bấm **Công bố ca**. Dịch vụ lấy khóa `ScheduleGate`, kiểm lại quyền, số người và điều kiện của từng phân công trước khi lưu người và thời điểm công bố. Quy tắc demo Q2–Q3 dùng trần 480 phút làm thực mỗi ca và mỗi ngày, tối thiểu 660 phút nghỉ giữa hai ca và ít nhất 15 Chủ nhật nghỉ mỗi năm.
+
+Để bắt đầu từ dữ liệu mới, quản lý chọn **Ca làm việc → Tạo ca nháp**, nhập mã ca, chi nhánh, vị trí, giờ Berlin và số người cần. Nút **Bỏ phân công** ở cạnh từng người trên ca nháp. Nếu thao tác ảnh hưởng đến Chủ nhật, dịch vụ tính quỹ nghỉ theo lịch sau khi bỏ.
+
+Trên **Ca làm việc**, chọn chi nhánh được giao và một ngày trong tuần để lọc lịch theo giờ Berlin. Trong chi tiết ca nháp, nút **Sửa ca nháp** mở giờ ca, khoảng nghỉ và số người cần. Máy chủ kiểm lại tất cả người đã xếp và chỉ lưu khi lịch dự kiến đạt.
+
+Nhân viên đăng nhập vào **Lịch của tôi**, chọn một ngày trong tuần 23–29/11/2026. Bộ mẫu đầy đủ gắn sẵn `demo_nv01` và `demo_nv05` với hồ sơ tương ứng. Nhóm đặt mật khẩu local theo [hướng dẫn tài khoản mẫu](../scripts/HUONG_DAN_IMPORT.md) để trình diễn.
+
+Quản lý vào **Nhân sự** để tạo hồ sơ hoặc chọn hồ sơ thuộc chi nhánh chính mình quản lý. Tại hồ sơ, dùng **Sửa hồ sơ** để cập nhật tên, ngày vào làm, trạng thái và chi nhánh. Khi gia hạn, dùng **Thêm minh chứng** với mã chứng từ mới. Phần mềm lưu quản lý đang đăng nhập làm người xác minh.
+
+| Kịch bản đã chạy trên database SQL Server thử riêng | Kết quả |
+|---|---|
+| T02, gia hạn giấy của NV02 | CA01 trả `DOCUMENT_EXPIRED` cho `GIAY_BEP` hết hạn 22/11/2026 và giữ 0/2. Thêm giấy mới hiệu lực 20–23/11 trên form, giữ giấy cũ. Thử lại và tải lại bằng kết nối SQL mới thấy NV02 ở 1/2. |
+| T03, bổ sung đào tạo cho NV03 | Trong lượt thử riêng, CA01 trả `EVIDENCE_MISSING` cho `IFSG_NHAC` và giữ 0/2. Thêm lần hướng dẫn lại có hiệu lực qua 23/11 trên form. NV03 được xếp 1/2 sau tải lại, chứng nhận `IFSG_DAU` giữ nguyên. |
+| T01, phân công và công bố CA01 | Thêm NV01 rồi NV05 và tải lại thấy 0/2 → 1/2 → 2/2. POST công bố ở 1/2 trả `HEADCOUNT_MISMATCH`. Sau khi rút hạn giấy của NV05, ca vẫn nháp ở 2/2. Khôi phục giấy hợp lệ thì công bố được và lưu người/thời điểm cùng hai phân công hiện có. |
+| Q4, giấy mất hiệu lực sau công bố | Ở mốc mô phỏng 20/11, công bố CA01 rồi sửa hạn `GIAY_BEP` của NV01 xuống 22/11/2026. Quản lý CN01 mở lại chi tiết thấy cảnh báo cần rà soát. SQL Server vẫn lưu trạng thái đã công bố, thông tin công bố và đúng hai phân công. Sau khi thêm giấy có hiệu lực đến hết ngày ca, tải lại thấy cảnh báo đã hết. |
+| T05, nghỉ giữa hai ca | 659 phút trả `REST_SHORT` và giữ nguyên lịch. 660 phút lưu được. Cả hai kết quả đều đúng khi đảo thứ tự phân công. |
+| T06, giờ làm thực | CA01 có 480 phút sau khi trừ nghỉ và lưu được. 481 phút trả `HOURS_EXCEEDED` cả khi vượt trong một ca lẫn khi cộng hai ca cùng ngày ở hai chi nhánh. |
+| T07, xếp NV01 vào CA04 | Còn 14 Chủ nhật nghỉ trả `SUNDAY_QUOTA` và giữ 0/1. Còn đúng 15 Chủ nhật nghỉ lưu được 1/1. Thiếu dòng ngày 04/01/2026 trả `NEED_DATA` với mã `SUNDAY_DATA_MISSING` và giữ 0/1. |
+| T08, lịch tuần 23–29/11 | CA01 chỉ hiện cho NV01 và NV05 sau công bố. NV02, NV03 và NV04 không thấy CA01, kể cả khi gửi ID của NV01 trên URL. NV04 vẫn thấy CA03 của mình. |
+| T11, hồ sơ theo chi nhánh | Quản lý CN02 vẫn chọn được NV01 ở CA02 nhưng bị từ chối khi gửi yêu cầu xem, sửa hồ sơ hoặc cập nhật minh chứng của NV01 thuộc CN01. NV05 chuyển sang ngừng hoạt động qua form và bị chặn khi thử phân công. |
+| T12, tạo ca và giới hạn số người | Giờ kết thúc trước giờ bắt đầu, khoảng nghỉ thiếu một đầu và nhu cầu bằng 0 đều báo lỗi ở đúng trường và không tạo ca. CA01 ở 1/2 giữ nháp khi thử công bố. CA01 ở 2/2 vẫn giữ hai người khi thử thêm người thứ ba. |
+| Ca mới CA-MOI, ngày 24/11 | Tạo nháp 0/2, thêm NV01 và NV05 thành 2/2, bỏ NV05 còn 1/2 và bị chặn công bố. Thêm lại NV05 thành 2/2 rồi công bố thành công. Tải lại qua kết nối SQL mới xác nhận CA-MOI đã công bố và có đúng hai người. |
+| Sửa CA01 đã có hai người | Sửa kết thúc thành 17:31 làm tăng giờ làm thực lên 481 phút và bị chặn. Tải lại qua kết nối SQL mới vẫn thấy 17:30, nhu cầu 2 và đúng các phân công ban đầu. Sửa hợp lệ thành 17:29 và nhu cầu 3 lưu được, màn hình hiện 2/3. |
+| Lọc lịch quản lý | Tuần 23–29/11 cho kết quả riêng theo CN01 hoặc CN02. Ca giao qua nửa đêm đầu tuần được tính nếu còn giờ trong tuần. Yêu cầu CN03 ngoài phạm vi trả lỗi bộ lọc và danh sách rỗng. |
+| T14 phần A, hai phiên cùng thêm người vào chỗ cuối | Một lượt lưu và một lượt trả `CAPACITY_FULL`. Sau hai giao dịch, ca có đúng 2 người. |
+
+Chạy lại T12 và luồng ca mới bằng `\.venv\Scripts\python.exe manage.py test lichca.test_shift_management` từ thư mục gốc với SQL Server đã cấu hình. [Bộ kiểm tạo ca và bỏ phân công](../lichca/test_shift_management.py) · [Bộ kiểm công bố và lịch cá nhân](../lichca/test_publication.py) · [Bộ kiểm phân công và Q2–Q3](../lichca/test_assignments.py)
+
+Chạy lại phần sửa và lọc lịch bằng `\.venv\Scripts\python.exe manage.py test lichca.test_shift_edit`. [Bộ kiểm sửa ca và lọc lịch](../lichca/test_shift_edit.py)
+
+Chạy lại T02, T03 và phần hồ sơ của T11 bằng `\.venv\Scripts\python.exe manage.py test lichca.test_profiles`. [Bộ kiểm hồ sơ và minh chứng](../lichca/test_profiles.py)
+
+Chạy lại Q4 bằng `\.venv\Scripts\python.exe manage.py test lichca.test_publication`. Cảnh báo xuất hiện trên chi tiết ca đã công bố và còn sắp tới, dựa trên điều kiện hiện tại của từng người. [Bộ kiểm công bố và cảnh báo](../lichca/test_publication.py)
+
+**Việc tiếp theo**. Chung chạy lại T01–T03, T08, T11, T12 và Q4 trên SQL Server của mình. Hiệp đối chiếu kết quả và chuẩn bị dữ liệu cho buổi tổng duyệt M3.
 
 ## 1. Đồng bộ hai máy trước khi chia code
 

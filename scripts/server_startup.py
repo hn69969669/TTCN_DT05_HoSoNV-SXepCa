@@ -21,7 +21,8 @@ def prepare_runserver(argv=None):
 
     print("Checking SQL Server, migrations and required demo data before starting the web...", flush=True)
     result = subprocess.run(
-        [sys.executable, "-u", str(ROOT / "scripts" / "setup_database.py")],
+        [sys.executable, "-u", str(ROOT / "scripts" / "setup_database.py"),
+         "--allow-published-drafts", "--allow-draft-edits", "--allow-profile-edits"],
         cwd=ROOT,
         check=False,
     )

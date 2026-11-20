@@ -1,19 +1,15 @@
-{% load static %}
-<!doctype html>
-<html lang="vi">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>DT05 · Hồ sơ nhân viên và xếp ca</title>
-    <link rel="stylesheet" href="{% static 'lichca/app.css' %}">
-</head>
-<body>
-    <main>
-        <p class="brand">DT05</p>
-        <h1>Hồ sơ nhân viên<br>và xếp ca</h1>
-        <p>Khung ứng dụng đã sẵn sàng. Nhóm tiếp tục xây dựng hồ sơ nhân viên,
-            kiểm tra điều kiện và lịch ca theo tài liệu thiết kế.</p>
-        <a href="{% url 'admin:index' %}">Mở trang quản trị <span aria-hidden="true">→</span></a>
-    </main>
-</body>
-</html>
+{% extends "lichca/base.html" %}
+
+{% block content %}
+    <h1>Hồ sơ nhân viên và xếp ca</h1>
+    <div class="actions">
+        {% if not user.is_authenticated %}
+            <a class="button" href="{% url 'lichca:login' %}">Đăng nhập</a>
+        {% elif user.employee_profiles.exists %}
+            <a class="button" href="{% url 'lichca:personal_schedule' %}">Lịch của tôi</a>
+        {% else %}
+            <a class="button" href="{% url 'lichca:shift_list' %}">Mở lịch chi nhánh</a>
+        {% endif %}
+        <a href="{% url 'admin:index' %}">Trang quản trị</a>
+    </div>
+{% endblock %}

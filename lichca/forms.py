@@ -1,0 +1,177 @@
+from datetime import date, timedelta
+
+from django import forms
+from django.utils import timezone
+
+from .access import employees_at, managed_branches
+from .models import (
+    DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS, SHIFT_TIME_FIELDS,
+    Branch, Employee, Evidence, Shift,
+)
+
+
+WEEK = timedelta(weeks=1)
+
+
+class EmployeeForm(forms.ModelForm):
+    workplaces = forms.ModelMultipleChoiceField(
+        label="Chi nhánh được nhận ca", queryset=Branch.objects.order_by("code"), required=False,
+        widget=forms.CheckboxSelectMultiple, help_text="Chi nhánh chính luôn được thêm vào danh sách này.",
+    )
+
+    class Meta:
+        model = Employee
+        fields = ("code", *EMPLOYEE_PROFILE_FIELDS, "workplaces")
+        labels = {
+            "code": "Mã nhân viên", "display_name": "Họ tên", "home_branch": "Chi nhánh chính",
+            "started_on": "Ngày vào làm", "active": "Đang hoạt động",
+        }
+        widgets = {"started_on": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+        error_messages = {"code": {"unique": "Mã nhân viên này đã được sử dụng."}}
+
+    def __init__(self, *args, actor, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["home_branch"].queryset = managed_branches(actor).order_by("code")
+        if self.instance.pk is not None:
+            self.fields["code"].disabled = True
+            self.initial["workplaces"] = list(self.instance.employeebranch_set.values_list("branch_id", flat=True))
+
+
+class EvidenceForm(forms.ModelForm):
+    class Meta:
+        model = Evidence
+        fields = (*EVIDENCE_DETAILS_FIELDS, "reference")
+        labels = {
+            "evidence_type": "Loại minh chứng", "issued_on": "Ngày cấp", "valid_from": "Hiệu lực từ",
+            "valid_until": "Hết hạn", "reference": "Mã chứng từ",
+        }
+        widgets = {
+            name: forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
+            for name in ("issued_on", "valid_from", "valid_until")
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        type_field = self.fields["evidence_type"]
+        type_field.queryset = type_field.queryset.order_by("category", "code")
+        self.fields["reference"].disabled = self.instance.pk is not None
+
+
+class ShiftScheduleForm(forms.ModelForm):
+    required_count = forms.IntegerField(label="Số người cần", min_value=1, max_value=32767)
+
+    class Meta:
+        model = Shift
+        fields = DRAFT_SCHEDULE_FIELDS
+        labels = {
+            "start_at": "Bắt đầu ca",
+            "end_at": "Kết thúc ca",
+            "break_start": "Bắt đầu nghỉ",
+            "break_end": "Kết thúc nghỉ",
+        }
+        widgets = {
+            field: forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"})
+            for field in SHIFT_TIME_FIELDS
+        }
+        error_messages = {
+            field: {
+                "ambiguous_timezone": "Giờ này bị lặp hoặc không tồn tại tại Europe/Berlin. Hãy chọn giờ khác.",
+            }
+            for field in SHIFT_TIME_FIELDS
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            return
+        for field in SHIFT_TIME_FIELDS:
+            value = self.initial.get(field)
+            if value is None:
+                continue
+            local = timezone.localtime(value)
+            other_fold = local.replace(fold=1 - local.fold)
+            has_two_offsets = local.utcoffset() != other_fold.utcoffset()
+            form_field = self.fields[field]
+            if has_two_offsets or local.microsecond:
+                form_field.widget = forms.TextInput()
+            elif local.second:
+                form_field.widget.attrs["step"] = "1"
+            if has_two_offsets:
+                form_field.help_text = "Giờ này bị lặp. Hãy giữ độ lệch UTC hoặc chọn giờ khác."
+                self.initial[field] = local.isoformat()
+            elif local.second or local.microsecond:
+                self.initial[field] = local.replace(tzinfo=None).isoformat()
+
+
+class ShiftCreateForm(ShiftScheduleForm):
+    class Meta(ShiftScheduleForm.Meta):
+        fields = ("code", "branch", "position", *DRAFT_SCHEDULE_FIELDS)
+        labels = ShiftScheduleForm.Meta.labels | {
+            "code": "Mã ca",
+            "branch": "Chi nhánh",
+            "position": "Vị trí",
+        }
+        error_messages = ShiftScheduleForm.Meta.error_messages | {"code": {"unique": "Mã ca này đã được sử dụng."}}
+
+    def __init__(self, *args, actor, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["branch"].queryset = managed_branches(actor).order_by("code")
+        position_field = self.fields["position"]
+        position_field.queryset = position_field.queryset.order_by("code")
+
+
+class AssignmentForm(forms.Form):
+    employee = forms.CharField(
+        label="Nhân viên",
+        max_length=Employee._meta.get_field("code").max_length,
+        widget=forms.Select,
+        error_messages={"required": "Hãy chọn nhân viên cần phân công."},
+    )
+
+    def __init__(self, *args, branch_id, **kwargs):
+        super().__init__(*args, **kwargs)
+        candidates = employees_at(branch_id).filter(active=True).order_by("code")
+        # The service checks the submitted code against current eligibility under the lock.
+        self.fields["employee"].widget.choices = [
+            ("", "Chọn nhân viên"),
+            *((employee.code, str(employee)) for employee in candidates),
+        ]
+
+
+class RemoveAssignmentForm(forms.Form):
+    assignment = forms.IntegerField(
+        min_value=1, max_value=2**63 - 1, widget=forms.HiddenInput,
+        error_messages={"required": "Hãy chọn phân công cần bỏ.", "invalid": "Mã phân công không hợp lệ."},
+    )
+
+
+class ScheduleWeekForm(forms.Form):
+    tuan = forms.DateField(
+        label="Ngày trong tuần",
+        required=False,
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+        error_messages={"invalid": "Hãy chọn ngày hợp lệ theo định dạng YYYY-MM-DD."},
+    )
+
+    def clean_tuan(self):
+        day = self.cleaned_data["tuan"]
+        if day is None:
+            return None
+        monday = day - timedelta(days=day.weekday())
+        if monday == date.min or monday > date.max - WEEK:
+            raise forms.ValidationError("Tuần này nằm ngoài phạm vi ngày của lịch.")
+        return monday
+
+
+class BranchScheduleForm(ScheduleWeekForm):
+    chi_nhanh = forms.ModelChoiceField(
+        label="Chi nhánh", queryset=Branch.objects.none(), to_field_name="code", required=False,
+        empty_label="Tất cả chi nhánh được giao",
+        error_messages={"invalid_choice": "Hãy chọn một chi nhánh được giao."},
+    )
+    field_order = ("chi_nhanh", "tuan")
+
+    def __init__(self, *args, actor, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["chi_nhanh"].queryset = managed_branches(actor).order_by("code")

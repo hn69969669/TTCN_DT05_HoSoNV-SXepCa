@@ -66,8 +66,10 @@ Tạo chỉ mục cho Shift(branch_id, start_at), Assignment(employee_id, shift_
 | Màn hình | Đường dẫn đề xuất và thao tác | Quyền và phản hồi |
 |---|---|---|
 | Đăng nhập | GET/POST /login/ dùng Django Auth | Người dùng hợp lệ vào lịch phù hợp vai trò. |
-| Danh sách và hồ sơ | GET /nhan-su/ và /nhan-su/{id}/; POST cập nhật hồ sơ hoặc thêm minh chứng | Quản lý chính sửa. Hiện trạng thái, ngày hết hạn và loại còn thiếu. Bộ lọc chi nhánh chạy trên máy chủ. |
+| Danh sách và hồ sơ | GET /nhan-su/ và /nhan-su/{id}/. GET/POST /nhan-su/tao/ và /nhan-su/{id}/sua/ | Quản lý sửa hồ sơ thuộc chi nhánh chính được giao. Hồ sơ luôn có chi nhánh chính trong danh sách nơi được nhận ca. Chuyển chi nhánh chính cần quyền ở cả hai nơi. |
+| Minh chứng | GET/POST /nhan-su/{id}/minh-chung/them/ và /nhan-su/{id}/minh-chung/{minh_chung_id}/sua/ | Quản lý chi nhánh chính ghi người xác minh từ phiên đăng nhập. Mỗi lần gia hạn thêm bản ghi với mã chứng từ mới và giữ lịch sử. |
 | Lịch chi nhánh | GET /lich/?chi_nhanh=CN01&tuan=2026-11-23; GET/POST /ca/tao/ | Quản lý chọn tuần, thấy mỗi dòng gồm ngày, vị trí, giờ, số đã xếp/cần, trạng thái. Tuần rỗng có nút tạo ca. |
+| Sửa ca nháp | GET/POST /ca/{id}/sua/ | Quản lý của ca cập nhật giờ, khoảng nghỉ và số người cần. Máy chủ kiểm lại từng người theo lịch dự kiến trước khi lưu. |
 | Chi tiết ca | GET /ca/{id}/; POST /ca/{id}/phan-cong/, /ca/{id}/bo-phan-cong/, /ca/{id}/cong-bo/ | Quản lý của ca. Chọn ứng viên từ chi nhánh được phép. Hiện lỗi cạnh ô chọn. Sau thành công chuyển về chi tiết và đọc số người từ DB. |
 | Lịch cá nhân | GET /lich-cua-toi/?tuan=… | Máy chủ suy ra nhân viên từ User. Chỉ trả phân công đã công bố. Ca tương lai có mã phân công của chính mình và nút đề nghị đổi. |
 | Gửi đơn và xem kết quả | GET/POST /doi-ca/tao/; GET /doi-ca/cua-toi/ | Nhân viên chọn phân công của mình, nhập mã đối tác. Chỉ hiển thị phần cần cho giao dịch, kiểm quyền ở cả POST. |
@@ -82,7 +84,10 @@ Chung viết forms/views/templates trong app lichca. Hiệp viết models, migra
 | Hàm | Đầu vào | Đầu ra và tác động |
 |---|---|---|
 | evaluate_assignment | Nhân viên, ca, lịch dự kiến sau thay đổi, ngày đánh giá | Trả kết quả và danh sách lý do. Chỉ đọc dữ liệu. |
+| save_employee | Người thao tác, hồ sơ và chi nhánh được nhận ca | Lấy khóa lịch theo quy ước chung, kiểm quyền chi nhánh chính và lưu hồ sơ cùng các quan hệ `EmployeeBranch` trong một giao dịch. |
+| save_evidence | Người thao tác, hồ sơ, loại, ngày hiệu lực, hạn và mã chứng từ | Kiểm quyền dưới khóa lịch. Lưu minh chứng của đúng hồ sơ, gắn người xác minh và kiểm ngày hết hạn theo loại. |
 | assign_employee / remove_assignment | Người thao tác, mã ca, mã nhân viên hoặc phân công | Kiểm quyền và trạng thái nháp. Khi thêm, kiểm điều kiện và sức chứa. Trả phân công và số người sau giao dịch. |
+| edit_shift | Người thao tác, mã ca, giờ, khoảng nghỉ và nhu cầu mới | Khóa lịch, kiểm quyền và trạng thái nháp. Chỉ cập nhật ca khi nhu cầu đủ cho số người đã xếp và mọi phân công vẫn đạt. |
 | publish_shift | Người thao tác, mã ca | Kiểm lại toàn bộ ca. Khi đạt thì ghi người và thời điểm công bố. |
 | request_swap | Người gửi, mã phân công của mình và của đối tác | Kiểm quyền sở hữu, cùng chi nhánh, hai ca tương lai đã công bố, hai người khác nhau. Chặn đơn chờ trùng cùng cặp kể cả thứ tự đảo. Lưu yêu cầu chờ. |
 | decide_swap | Người duyệt, mã đơn, quyết định, lý do nếu từ chối | Kiểm lại quyền, trạng thái và lịch. Đơn đã xử lý trả kết quả đang lưu, không áp dụng thay đổi lần hai. |

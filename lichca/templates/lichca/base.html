@@ -1,0 +1,36 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Hồ sơ nhân viên và xếp ca{% endblock %} · DT05</title>
+    <link rel="stylesheet" href="{% static 'lichca/app.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="{% url 'lichca:home' %}">DT05</a>
+        {% if user.is_authenticated %}
+            <nav aria-label="Điều hướng chính">
+                {% if user.managerbranch_set.exists %}
+                    <a href="{% url 'lichca:shift_list' %}">Ca làm việc</a>
+                    <a href="{% url 'lichca:employee_list' %}">Nhân sự</a>
+                {% endif %}
+                {% if user.employee_profiles.exists %}
+                    <a href="{% url 'lichca:personal_schedule' %}">Lịch của tôi</a>
+                {% endif %}
+                <form method="post" action="{% url 'lichca:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="text-button">Đăng xuất</button>
+                </form>
+            </nav>
+        {% endif %}
+    </header>
+    <main>
+        {% for message in messages %}
+            <p class="message" role="status">{{ message }}</p>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

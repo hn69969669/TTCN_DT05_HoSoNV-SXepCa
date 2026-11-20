@@ -1,0 +1,21 @@
+{% extends "lichca/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+    {% if employee %}
+        <a href="{% url 'lichca:employee_detail' employee.pk %}">Về chi tiết hồ sơ</a>
+    {% else %}
+        <a href="{% url 'lichca:employee_list' %}">Về danh sách nhân sự</a>
+    {% endif %}
+    <h1>{{ page_title }}</h1>
+    {% if employee %}<p>{{ employee.code }} · {{ employee.display_name }}</p>{% endif %}
+    {% if show_renewal_hint %}
+        <p class="muted">Khi gia hạn, nhập mã chứng từ mới để giữ lại minh chứng cũ.</p>
+    {% endif %}
+    <form class="panel entry-form" method="post">
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button type="submit">{{ submit_label }}</button>
+    </form>
+{% endblock %}
