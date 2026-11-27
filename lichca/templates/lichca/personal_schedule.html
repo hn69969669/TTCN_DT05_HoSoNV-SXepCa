@@ -1,57 +1,75 @@
 {% extends "lichca/base.html" %}
-{% load lichca_time %}
+{% load lichca_time tz %}
 
 {% block title %}Lịch của tôi{% endblock %}
 
 {% block content %}
-    <h1>Lịch của tôi</h1>
-    <p>{{ employee.code }} · {{ employee.display_name }} · Tài khoản {{ user.get_username }}</p>
-    <p>{{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }} · Europe/Berlin</p>
-    <nav aria-label="Chọn tuần">
-        {% if previous_week %}
-            <a href="?tuan={{ previous_week|date:'Y-m-d' }}">Tuần trước</a>
-        {% endif %}
-        {% if next_week %}
-            <a href="?tuan={{ next_week|date:'Y-m-d' }}">Tuần sau</a>
-        {% endif %}
-    </nav>
-    <form class="panel entry-form" method="get" action="{% url 'lichca:personal_schedule' %}">
+    <div class="toolbar">
+        <div>
+            <h1>Lịch của tôi</h1>
+            <p class="muted">{{ employee.code }} · {{ employee.display_name }} · {{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }}</p>
+        </div>
+        <nav aria-label="Chọn tuần">
+            {% if previous_week %}
+                <a class="button button-sm button-outline" href="?tuan={{ previous_week|date:'Y-m-d' }}">← Tuần trước</a>
+            {% endif %}
+            {% if next_week %}
+                <a class="button button-sm button-outline" href="?tuan={{ next_week|date:'Y-m-d' }}">Tuần sau →</a>
+            {% endif %}
+        </nav>
+    </div>
+
+    <form class="panel entry-form filter-bar" method="get" action="{% url 'lichca:personal_schedule' %}">
         {{ form.tuan.as_field_group }}
         <button type="submit">Xem tuần</button>
     </form>
 
-    {% if shifts %}
+    {% if assignments %}
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
-                        <th scope="col">Mã ca</th>
-                        <th scope="col">Chi nhánh</th>
-                        <th scope="col">Vị trí</th>
-                        <th scope="col">Bắt đầu</th>
-                        <th scope="col">Kết thúc</th>
-                        <th scope="col">Nghỉ nội ca</th>
+                        <th scope="col">Ca</th>
+                        <th scope="col">Chi nhánh · Vị trí</th>
+                        <th scope="col">Thời gian</th>
+                        <th scope="col">Nghỉ</th>
+                        <th scope="col">Mã đổi ca</th>
+                        <th scope="col"></th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for shift in shifts %}
-                        <tr>
-                            <th scope="row">{{ shift.code }}</th>
-                            <td>{{ shift.branch }}</td>
-                            <td>{{ shift.position.name }}</td>
-                            <td>{{ shift.start_at|branch_datetime }}</td>
-                            <td>{{ shift.end_at|branch_datetime }}</td>
-                            <td>
-                                {% if shift.break_start %}
-                                    {{ shift.break_start|branch_datetime }} – {{ shift.break_end|branch_datetime }}
-                                {% else %}—{% endif %}
-                            </td>
-                        </tr>
+                    {% for item in assignments %}
+                        {% with shift=item.shift %}
+                            <tr>
+                                <th scope="row" class="col-nowrap">{{ shift.code }}</th>
+                                <td class="col-nowrap"><span class="badge badge-neutral">{{ shift.branch.code }}</span> {{ shift.position.name }}</td>
+                                <td class="col-nowrap">{{ shift|branch_shift_range }}</td>
+                                <td class="col-nowrap">
+                                    {% if shift.break_start %}
+                                        {{ shift.break_start|localtime|date:"H:i" }}–{{ shift.break_end|localtime|date:"H:i" }}
+                                    {% else %}—{% endif %}
+                                </td>
+                                <td class="col-nowrap">
+                                    {% if shift.start_at > now %}
+                                        <code class="code-pill">{{ item.public_code }}</code>
+                                    {% else %}
+                                        <span class="muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="col-nowrap">
+                                    {% if shift.start_at > now %}
+                                        <a class="button button-sm button-outline" href="{% url 'lichca:swap_create' %}?phan_cong={{ item.public_code }}">Đổi ca</a>
+                                    {% else %}
+                                        <span class="muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endwith %}
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     {% else %}
-        <p>Tuần này chưa có ca đã công bố.</p>
+        <p class="panel muted">Tuần này chưa có ca đã công bố.</p>
     {% endif %}
 {% endblock %}

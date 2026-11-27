@@ -16,9 +16,11 @@
                 {% if user.managerbranch_set.exists %}
                     <a href="{% url 'lichca:shift_list' %}">Ca làm việc</a>
                     <a href="{% url 'lichca:employee_list' %}">Nhân sự</a>
+                    <a href="{% url 'lichca:manage_swaps' %}">Đổi ca</a>
                 {% endif %}
                 {% if user.employee_profiles.exists %}
                     <a href="{% url 'lichca:personal_schedule' %}">Lịch của tôi</a>
+                    <a href="{% url 'lichca:my_swaps' %}">Đổi ca của tôi</a>
                 {% endif %}
                 <form method="post" action="{% url 'lichca:logout' %}">
                     {% csrf_token %}

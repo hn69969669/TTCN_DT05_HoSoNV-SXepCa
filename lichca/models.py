@@ -1,4 +1,4 @@
-import uuid
+import secrets
 from datetime import UTC, date, datetime
 
 from django.conf import settings
@@ -16,7 +16,7 @@ EVIDENCE_DETAILS_FIELDS = ("evidence_type", "issued_on", "valid_from", "valid_un
 
 
 def assignment_code():
-    return uuid.uuid4().hex
+    return secrets.token_hex(4).upper()
 
 
 class Branch(models.Model):
@@ -271,7 +271,7 @@ class Shift(models.Model):
 
 
 class Assignment(models.Model):
-    public_code = models.CharField(max_length=32, unique=True, default=assignment_code)
+    public_code = models.CharField(max_length=64, unique=True, default="")
     shift = models.ForeignKey(Shift, on_delete=models.PROTECT)
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
 
@@ -282,6 +282,11 @@ class Assignment(models.Model):
         indexes = [
             models.Index(fields=["employee", "shift"], name="ix_assignment_employee_shift"),
         ]
+
+    def save(self, *args, **kwargs):
+        if not self.public_code and self.shift_id and self.employee_id:
+            self.public_code = f"{self.shift.code}-{self.employee.code}"
+        super().save(*args, **kwargs)
 
 
 class SwapRequest(models.Model):

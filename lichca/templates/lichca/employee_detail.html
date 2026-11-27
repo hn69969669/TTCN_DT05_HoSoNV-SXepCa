@@ -3,21 +3,51 @@
 {% block title %}Hồ sơ {{ employee.code }}{% endblock %}
 
 {% block content %}
-    <a href="{% url 'lichca:employee_list' %}">Về danh sách nhân sự</a>
-    <h1>{{ employee.display_name }}</h1>
-    <p>{{ employee.code }} · {{ employee.home_branch }} · {{ employee.active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</p>
-    <a class="button" href="{% url 'lichca:employee_edit' employee.pk %}">Sửa hồ sơ</a>
-    <a class="button" href="{% url 'lichca:employee_sundays' employee.pk %}?year={{ baseline_year }}">Lịch nền Chủ nhật</a>
+    <a href="{% url 'lichca:employee_list' %}">← Về danh sách nhân sự</a>
+    <div class="toolbar">
+        <div>
+            <h1>{{ employee.display_name }}</h1>
+            <p class="muted">
+                {{ employee.code }} · {{ employee.home_branch }} ·
+                {% if employee.active %}
+                    <span class="badge badge-success">Đang hoạt động</span>
+                {% else %}
+                    <span class="badge badge-neutral">Ngừng hoạt động</span>
+                {% endif %}
+            </p>
+        </div>
+        <div class="actions">
+            <a class="button button-outline" href="{% url 'lichca:employee_edit' employee.pk %}">Sửa hồ sơ</a>
+            <a class="button button-outline" href="{% url 'lichca:employee_sundays' employee.pk %}?year={{ baseline_year }}">Lịch nền Chủ nhật</a>
+        </div>
+    </div>
+
+    {% if alerts %}
+        <div class="alert-panel alert-panel-danger" role="alert">
+            <strong>Cảnh báo chứng từ cần cập nhật</strong>
+            <ul class="alert-list">
+                {% for item in alerts %}
+                    <li class="alert-row">
+                        <span>{{ item.record.evidence_type.name }} ({{ item.record.reference }})</span>
+                        <span class="badge badge-{{ item.tone }}">{{ item.label }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
     <dl class="shift-summary panel">
         <div><dt>Ngày vào làm</dt><dd>{{ employee.started_on|date:"d/m/Y" }}</dd></div>
         <div>
             <dt>Chi nhánh được làm việc</dt>
-            <dd>{% for workplace in workplaces %}{{ workplace.branch.code }}{% if not forloop.last %}, {% endif %}{% empty %}Chưa có{% endfor %}</dd>
+            <dd>{% for workplace in workplaces %}<span class="badge badge-neutral">{{ workplace.branch.code }}</span>{% if not forloop.last %} {% endif %}{% empty %}Chưa có{% endfor %}</dd>
         </div>
     </dl>
 
-    <h2>Giấy tờ và đào tạo</h2>
-    <a class="button" href="{% url 'lichca:evidence_add' employee.pk %}">Thêm minh chứng</a>
+    <div class="toolbar">
+        <h2>Giấy tờ và đào tạo</h2>
+        <a class="button" href="{% url 'lichca:evidence_add' employee.pk %}">+ Thêm minh chứng</a>
+    </div>
     {% if evidence %}
         <div class="table-wrap">
             <table>
@@ -27,6 +57,7 @@
                         <th scope="col">Ngày cấp</th>
                         <th scope="col">Hiệu lực từ</th>
                         <th scope="col">Hết hạn</th>
+                        <th scope="col">Tình trạng</th>
                         <th scope="col">Mã chứng từ</th>
                         <th scope="col">Người xác minh</th>
                     </tr>
@@ -42,6 +73,7 @@
                                 {% elif record.evidence_type.expiry_required %}Thiếu ngày hết hạn
                                 {% else %}Vô thời hạn{% endif %}
                             </td>
+                            <td><span class="badge badge-{{ record.status_tone }}">{{ record.status_label }}</span></td>
                             <td><a href="{% url 'lichca:evidence_edit' employee.pk record.pk %}"
                                    aria-label="Sửa minh chứng {{ record.reference }}">{{ record.reference }}</a></td>
                             <td>{{ record.verified_by.get_username }}</td>
@@ -51,6 +83,6 @@
             </table>
         </div>
     {% else %}
-        <p>Chưa có minh chứng.</p>
+        <p class="panel muted">Chưa có minh chứng.</p>
     {% endif %}
 {% endblock %}

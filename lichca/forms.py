@@ -6,7 +6,7 @@ from django.utils import timezone
 from .access import employees_at, managed_branches
 from .models import (
     DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS, SHIFT_TIME_FIELDS,
-    Branch, Employee, Evidence, Shift,
+    Assignment, Branch, Employee, Evidence, Shift,
 )
 from .state_tokens import employee_edit_token, evidence_edit_token, shift_edit_token, sunday_edit_token
 
@@ -242,3 +242,52 @@ class BranchScheduleForm(ScheduleWeekForm):
     def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["chi_nhanh"].queryset = managed_branches(actor).order_by("code")
+
+
+class SwapRequestForm(forms.Form):
+    assignment_a = forms.ModelChoiceField(
+        label="Ca của bạn muốn đổi",
+        queryset=Assignment.objects.none(),
+        to_field_name="public_code",
+        empty_label="Chọn phân công đã công bố",
+        error_messages={
+            "required": "Hãy chọn ca của bạn muốn đổi.",
+            "invalid_choice": "Phân công này không hợp lệ hoặc chưa sẵn sàng để đổi.",
+        },
+    )
+    assignment_b_code = forms.CharField(
+        label="Mã phân công đối tác",
+        max_length=Assignment._meta.get_field("public_code").max_length,
+        widget=forms.TextInput(attrs={"placeholder": "VD: CA03-NV04"}),
+        help_text="Công thức mã: MÃ_CA-MÃ_NV (ví dụ: CA03-NV04).",
+        error_messages={"required": "Hãy nhập mã phân công của đồng nghiệp."},
+    )
+
+    def __init__(self, *args, employee, **kwargs):
+        super().__init__(*args, **kwargs)
+        now = timezone.now()
+        self.fields["assignment_a"].queryset = Assignment.objects.filter(
+            employee=employee,
+            shift__status=Shift.Status.PUBLISHED,
+            shift__start_at__gt=now,
+        ).select_related("shift", "shift__branch", "shift__position").order_by("shift__start_at", "shift__code")
+        self.fields["assignment_a"].label_from_instance = (
+            lambda obj: f"{obj.shift.code} · {timezone.localtime(obj.shift.start_at):%d/%m/%Y %H:%M}"
+        )
+
+    def clean_assignment_b_code(self):
+        return self.cleaned_data["assignment_b_code"].strip()
+
+
+class SwapRejectForm(forms.Form):
+    reason = forms.CharField(
+        label="Lý do từ chối",
+        max_length=500,
+        error_messages={"required": "Vui lòng nhập lý do từ chối."},
+    )
+
+    def clean_reason(self):
+        reason = self.cleaned_data["reason"].strip()
+        if not reason:
+            raise forms.ValidationError("Vui lòng nhập lý do từ chối.")
+        return reason

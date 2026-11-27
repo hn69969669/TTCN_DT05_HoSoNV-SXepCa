@@ -52,7 +52,7 @@ CREATE TABLE [lichca_managerbranch] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (
 CREATE TABLE [lichca_positionrequirement] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [evidence_type_id] bigint NOT NULL, [position_id] bigint NOT NULL, CONSTRAINT [uq_position_evidence] UNIQUE ([position_id], [evidence_type_id]));
 CREATE TABLE [lichca_schedulegate] ([id] smallint NOT NULL PRIMARY KEY CONSTRAINT lichca_schedulegate_id_691889f6_check CHECK ([id] >= 0), CONSTRAINT [ck_schedule_gate_singleton] CHECK ([id] = 1));
 CREATE TABLE [lichca_shift] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [code] nvarchar(30) NOT NULL UNIQUE, [start_at] datetimeoffset NOT NULL, [end_at] datetimeoffset NOT NULL, [break_start] datetimeoffset NULL, [break_end] datetimeoffset NULL, [required_count] smallint NOT NULL CONSTRAINT lichca_shift_required_count_cd5ac5f4_check CHECK ([required_count] >= 0), [status] nvarchar(10) NOT NULL, [published_at] datetimeoffset NULL, [branch_id] bigint NOT NULL, [position_id] bigint NOT NULL, [published_by_id] int NULL, CONSTRAINT [ck_shift_time] CHECK ([end_at] > ([start_at])), CONSTRAINT [ck_shift_capacity] CHECK ([required_count] > 0), CONSTRAINT [ck_shift_break] CHECK ((([break_end] IS NULL AND [break_start] IS NULL) OR ([break_end] > ([break_start]) AND [break_end] IS NOT NULL AND [break_end] <= ([end_at]) AND [break_start] >= ([start_at]) AND [break_start] IS NOT NULL))), CONSTRAINT [ck_shift_work_positive] CHECK (([break_start] IS NULL OR [break_start] > ([start_at]) OR [break_end] < ([end_at]))), CONSTRAINT [ck_shift_publication] CHECK ((([published_at] IS NULL AND [published_by_id] IS NULL AND [status] = ''''DRAFT'''') OR ([published_at] IS NOT NULL AND [published_by_id] IS NOT NULL AND [status] = ''''PUBLISHED''''))));
-CREATE TABLE [lichca_assignment] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [public_code] nvarchar(32) NOT NULL UNIQUE, [employee_id] bigint NOT NULL, [shift_id] bigint NOT NULL, CONSTRAINT [uq_shift_employee] UNIQUE ([shift_id], [employee_id]));
+CREATE TABLE [lichca_assignment] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [public_code] nvarchar(64) NOT NULL UNIQUE, [employee_id] bigint NOT NULL, [shift_id] bigint NOT NULL, CONSTRAINT [uq_shift_employee] UNIQUE ([shift_id], [employee_id]));
 CREATE TABLE [lichca_sundaybaseline] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [sunday_date] date NOT NULL, [worked_elsewhere] bit NOT NULL, [employee_id] bigint NOT NULL, CONSTRAINT [uq_employee_sunday] UNIQUE ([employee_id], [sunday_date]));
 CREATE TABLE [lichca_swaprequest] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [created_at] datetimeoffset NOT NULL, [status] nvarchar(10) NOT NULL, [decided_at] datetimeoffset NULL, [reason] nvarchar(500) NOT NULL, [assignment_a_id] bigint NOT NULL, [assignment_b_id] bigint NOT NULL, [created_by_id] int NOT NULL, [decided_by_id] int NULL, [original_a_employee_id] bigint NOT NULL, [original_b_employee_id] bigint NOT NULL, CONSTRAINT [ck_swap_two_assignments] CHECK (NOT ([assignment_a_id] = ([assignment_b_id]))), CONSTRAINT [ck_swap_two_employees] CHECK (NOT ([original_a_employee_id] = ([original_b_employee_id]))), CONSTRAINT [ck_swap_decision] CHECK ((([decided_at] IS NULL AND [decided_by_id] IS NULL AND [status] = ''''PENDING'''') OR ([decided_at] IS NOT NULL AND [decided_by_id] IS NOT NULL AND [status] IN (''''APPROVED'''', ''''REJECTED'''')))), CONSTRAINT [ck_swap_rejection_reason] CHECK ((NOT ([status] = ''''REJECTED'''') OR NOT ([reason] = ''''''''))));
 CREATE TABLE [django_session] ([session_key] nvarchar(40) NOT NULL PRIMARY KEY, [session_data] nvarchar(max) NOT NULL, [expire_date] datetimeoffset NOT NULL);
@@ -151,6 +151,7 @@ INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''auth''''
 INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''auth'''', N''''0012_alter_user_first_name_max_length'''', SYSUTCDATETIME());
 INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''lichca'''', N''''0001_initial'''', SYSUTCDATETIME());
 INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''lichca'''', N''''0002_schedule_gate'''', SYSUTCDATETIME());
+INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''lichca'''', N''''0003_alter_assignment_public_code'''', SYSUTCDATETIME());
 INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''sessions'''', N''''0001_initial'''', SYSUTCDATETIME());'';
     END;
     SET @stage=N''schema verification'';
@@ -192,9 +193,11 @@ IF NOT EXISTS (SELECT 1 FROM [django_migrations] WHERE [app]=N''''lichca'''' AND
     THROW 51000, ''''Schema version differs. Run the PowerShell importer to migrate first.'''', 1;
 IF NOT EXISTS (SELECT 1 FROM [django_migrations] WHERE [app]=N''''lichca'''' AND [name]=N''''0002_schedule_gate'''')
     THROW 51000, ''''Schema version differs. Run the PowerShell importer to migrate first.'''', 1;
+IF NOT EXISTS (SELECT 1 FROM [django_migrations] WHERE [app]=N''''lichca'''' AND [name]=N''''0003_alter_assignment_public_code'''')
+    THROW 51000, ''''Schema version differs. Run the PowerShell importer to migrate first.'''', 1;
 IF NOT EXISTS (SELECT 1 FROM [django_migrations] WHERE [app]=N''''sessions'''' AND [name]=N''''0001_initial'''')
     THROW 51000, ''''Schema version differs. Run the PowerShell importer to migrate first.'''', 1;
-IF EXISTS (SELECT 1 FROM [django_migrations] WHERE NOT (([app]=N''''contenttypes'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''auth'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''admin'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''admin'''' AND [name]=N''''0002_logentry_remove_auto_add'''') OR ([app]=N''''admin'''' AND [name]=N''''0003_logentry_add_action_flag_choices'''') OR ([app]=N''''contenttypes'''' AND [name]=N''''0002_remove_content_type_name'''') OR ([app]=N''''auth'''' AND [name]=N''''0002_alter_permission_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0003_alter_user_email_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0004_alter_user_username_opts'''') OR ([app]=N''''auth'''' AND [name]=N''''0005_alter_user_last_login_null'''') OR ([app]=N''''auth'''' AND [name]=N''''0006_require_contenttypes_0002'''') OR ([app]=N''''auth'''' AND [name]=N''''0007_alter_validators_add_error_messages'''') OR ([app]=N''''auth'''' AND [name]=N''''0008_alter_user_username_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0009_alter_user_last_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0010_alter_group_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0011_update_proxy_permissions'''') OR ([app]=N''''auth'''' AND [name]=N''''0012_alter_user_first_name_max_length'''') OR ([app]=N''''lichca'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''lichca'''' AND [name]=N''''0002_schedule_gate'''') OR ([app]=N''''sessions'''' AND [name]=N''''0001_initial'''')))
+IF EXISTS (SELECT 1 FROM [django_migrations] WHERE NOT (([app]=N''''contenttypes'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''auth'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''admin'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''admin'''' AND [name]=N''''0002_logentry_remove_auto_add'''') OR ([app]=N''''admin'''' AND [name]=N''''0003_logentry_add_action_flag_choices'''') OR ([app]=N''''contenttypes'''' AND [name]=N''''0002_remove_content_type_name'''') OR ([app]=N''''auth'''' AND [name]=N''''0002_alter_permission_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0003_alter_user_email_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0004_alter_user_username_opts'''') OR ([app]=N''''auth'''' AND [name]=N''''0005_alter_user_last_login_null'''') OR ([app]=N''''auth'''' AND [name]=N''''0006_require_contenttypes_0002'''') OR ([app]=N''''auth'''' AND [name]=N''''0007_alter_validators_add_error_messages'''') OR ([app]=N''''auth'''' AND [name]=N''''0008_alter_user_username_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0009_alter_user_last_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0010_alter_group_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0011_update_proxy_permissions'''') OR ([app]=N''''auth'''' AND [name]=N''''0012_alter_user_first_name_max_length'''') OR ([app]=N''''lichca'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''lichca'''' AND [name]=N''''0002_schedule_gate'''') OR ([app]=N''''lichca'''' AND [name]=N''''0003_alter_assignment_public_code'''') OR ([app]=N''''sessions'''' AND [name]=N''''0001_initial'''')))
     THROW 51000, ''''Database has migrations outside this SQL snapshot. Regenerate the SQL file.'''', 1;
 IF COL_LENGTH(N''''django_admin_log'''', N''''id'''') IS NULL
     THROW 51000, N''''Missing schema column: django_admin_log.id'''', 1;
@@ -668,7 +671,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes i JOIN sys.index_columns k ON k.object_
     THROW 51000, N''''Missing unique/primary key: lichca_assignment.id'''', 1;
 IF COL_LENGTH(N''''lichca_assignment'''', N''''public_code'''') IS NULL
     THROW 51000, N''''Missing schema column: lichca_assignment.public_code'''', 1;
-IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_assignment'''') AND c.name=N''''public_code'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=64 AND c.is_identity=0)
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_assignment'''') AND c.name=N''''public_code'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=128 AND c.is_identity=0)
     THROW 51000, N''''Column type/null/identity differs: lichca_assignment.public_code'''', 1;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes i JOIN sys.index_columns k ON k.object_id=i.object_id AND k.index_id=i.index_id JOIN sys.columns c ON c.object_id=k.object_id AND c.column_id=k.column_id WHERE i.object_id=OBJECT_ID(N''''lichca_assignment'''') AND i.is_unique=1 AND c.name=N''''public_code'''' AND (SELECT COUNT(*) FROM sys.index_columns k2 WHERE k2.object_id=i.object_id AND k2.index_id=i.index_id AND k2.key_ordinal>0)=1)
     THROW 51000, N''''Missing unique/primary key: lichca_assignment.public_code'''', 1;
@@ -12397,12 +12400,12 @@ BEGIN
 END;
 -- Assignment:CA03
 DECLARE @r645 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''DEMO-CA03-NV04'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA03-NV04'''')>1
     THROW 51000, N''''Assignment:CA03: duplicate import key. Import rolled back.'''', 1;
-SELECT @r645=[id] FROM [lichca_assignment] WHERE [public_code]=N''''DEMO-CA03-NV04'''';
+SELECT @r645=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA03-NV04'''';
 IF @r645 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''DEMO-CA03-NV04'''', @r632, @r37);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA03-NV04'''', @r632, @r37);
     SET @r645=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12415,12 +12418,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_01
 DECLARE @r646 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''bc8af0c257580456f3fe112ae31e3228'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_01-NV06'''')>1
     THROW 51000, N''''Assignment:CA_MAU_01: duplicate import key. Import rolled back.'''', 1;
-SELECT @r646=[id] FROM [lichca_assignment] WHERE [public_code]=N''''bc8af0c257580456f3fe112ae31e3228'''';
+SELECT @r646=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_01-NV06'''';
 IF @r646 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''bc8af0c257580456f3fe112ae31e3228'''', @r634, @r41);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_01-NV06'''', @r634, @r41);
     SET @r646=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12433,12 +12436,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_02
 DECLARE @r647 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''0ec58f4f844baf3a20d24db19293aa5b'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_02-NV07'''')>1
     THROW 51000, N''''Assignment:CA_MAU_02: duplicate import key. Import rolled back.'''', 1;
-SELECT @r647=[id] FROM [lichca_assignment] WHERE [public_code]=N''''0ec58f4f844baf3a20d24db19293aa5b'''';
+SELECT @r647=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_02-NV07'''';
 IF @r647 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''0ec58f4f844baf3a20d24db19293aa5b'''', @r635, @r44);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_02-NV07'''', @r635, @r44);
     SET @r647=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12451,12 +12454,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_03
 DECLARE @r648 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''d9aaf2cea12f82b753e769dbcb4d1314'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_03-NV06'''')>1
     THROW 51000, N''''Assignment:CA_MAU_03: duplicate import key. Import rolled back.'''', 1;
-SELECT @r648=[id] FROM [lichca_assignment] WHERE [public_code]=N''''d9aaf2cea12f82b753e769dbcb4d1314'''';
+SELECT @r648=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_03-NV06'''';
 IF @r648 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''d9aaf2cea12f82b753e769dbcb4d1314'''', @r636, @r41);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_03-NV06'''', @r636, @r41);
     SET @r648=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12469,12 +12472,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_04
 DECLARE @r649 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''dddaac5be0af7cba4671943507386520'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_04-NV07'''')>1
     THROW 51000, N''''Assignment:CA_MAU_04: duplicate import key. Import rolled back.'''', 1;
-SELECT @r649=[id] FROM [lichca_assignment] WHERE [public_code]=N''''dddaac5be0af7cba4671943507386520'''';
+SELECT @r649=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_04-NV07'''';
 IF @r649 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''dddaac5be0af7cba4671943507386520'''', @r637, @r44);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_04-NV07'''', @r637, @r44);
     SET @r649=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12487,12 +12490,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_05
 DECLARE @r650 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''d86f00da0b1ab69ac5a727f21039992e'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_05-NV07'''')>1
     THROW 51000, N''''Assignment:CA_MAU_05: duplicate import key. Import rolled back.'''', 1;
-SELECT @r650=[id] FROM [lichca_assignment] WHERE [public_code]=N''''d86f00da0b1ab69ac5a727f21039992e'''';
+SELECT @r650=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_05-NV07'''';
 IF @r650 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''d86f00da0b1ab69ac5a727f21039992e'''', @r638, @r44);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_05-NV07'''', @r638, @r44);
     SET @r650=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12505,12 +12508,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_06
 DECLARE @r651 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''eebb24c52a303e7577a94f19cca2ad51'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_06-NV06'''')>1
     THROW 51000, N''''Assignment:CA_MAU_06: duplicate import key. Import rolled back.'''', 1;
-SELECT @r651=[id] FROM [lichca_assignment] WHERE [public_code]=N''''eebb24c52a303e7577a94f19cca2ad51'''';
+SELECT @r651=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_06-NV06'''';
 IF @r651 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''eebb24c52a303e7577a94f19cca2ad51'''', @r639, @r41);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_06-NV06'''', @r639, @r41);
     SET @r651=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12523,12 +12526,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_07
 DECLARE @r652 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''d6299c1fc7ac3e38b3ba5e70b6558a1f'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_07-NV06'''')>1
     THROW 51000, N''''Assignment:CA_MAU_07: duplicate import key. Import rolled back.'''', 1;
-SELECT @r652=[id] FROM [lichca_assignment] WHERE [public_code]=N''''d6299c1fc7ac3e38b3ba5e70b6558a1f'''';
+SELECT @r652=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_07-NV06'''';
 IF @r652 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''d6299c1fc7ac3e38b3ba5e70b6558a1f'''', @r640, @r41);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_07-NV06'''', @r640, @r41);
     SET @r652=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12541,12 +12544,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_08
 DECLARE @r653 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''88ce33722991f9416b736a9e7599dc81'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_08-NV07'''')>1
     THROW 51000, N''''Assignment:CA_MAU_08: duplicate import key. Import rolled back.'''', 1;
-SELECT @r653=[id] FROM [lichca_assignment] WHERE [public_code]=N''''88ce33722991f9416b736a9e7599dc81'''';
+SELECT @r653=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_08-NV07'''';
 IF @r653 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''88ce33722991f9416b736a9e7599dc81'''', @r641, @r44);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_08-NV07'''', @r641, @r44);
     SET @r653=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12559,12 +12562,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_09
 DECLARE @r654 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''98521c37ed91374b3284cd1e19647cc4'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_09-NV06'''')>1
     THROW 51000, N''''Assignment:CA_MAU_09: duplicate import key. Import rolled back.'''', 1;
-SELECT @r654=[id] FROM [lichca_assignment] WHERE [public_code]=N''''98521c37ed91374b3284cd1e19647cc4'''';
+SELECT @r654=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_09-NV06'''';
 IF @r654 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''98521c37ed91374b3284cd1e19647cc4'''', @r642, @r41);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_09-NV06'''', @r642, @r41);
     SET @r654=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -12577,12 +12580,12 @@ BEGIN
 END;
 -- Assignment:CA_MAU_10
 DECLARE @r655 bigint;
-IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''3c70e3cdf4fd97a5aaf3944101743f5a'''')>1
+IF (SELECT COUNT_BIG(*) FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_10-NV07'''')>1
     THROW 51000, N''''Assignment:CA_MAU_10: duplicate import key. Import rolled back.'''', 1;
-SELECT @r655=[id] FROM [lichca_assignment] WHERE [public_code]=N''''3c70e3cdf4fd97a5aaf3944101743f5a'''';
+SELECT @r655=[id] FROM [lichca_assignment] WHERE [public_code]=N''''CA_MAU_10-NV07'''';
 IF @r655 IS NULL
 BEGIN
-    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''3c70e3cdf4fd97a5aaf3944101743f5a'''', @r643, @r44);
+    INSERT INTO [lichca_assignment] ([public_code], [shift_id], [employee_id]) VALUES (N''''CA_MAU_10-NV07'''', @r643, @r44);
     SET @r655=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END

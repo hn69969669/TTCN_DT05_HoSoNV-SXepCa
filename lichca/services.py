@@ -6,13 +6,14 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core import signing
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
 from .access import employees_at, managed_branches, managed_profiles, managed_shifts
 from .models import (
     DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS,
-    Assignment, Branch, Employee, Evidence, ManagerBranch, PositionRequirement, Shift, SundayBaseline,
+    Assignment, Branch, Employee, Evidence, ManagerBranch, PositionRequirement, Shift, SundayBaseline, SwapRequest,
 )
 from .schedule_lock import lock_schedule
 from .state_tokens import (
@@ -24,6 +25,7 @@ from .state_tokens import (
 DEMO_MAX_WORK_MINUTES = 480
 DEMO_MIN_REST_MINUTES = 660
 DEMO_MIN_SUNDAYS_OFF = 15
+EXPIRING_SOON_DAYS = 30
 MINUTE = timedelta(minutes=1)
 DAY = timedelta(days=1)
 
@@ -235,12 +237,12 @@ def _sunday_issues(employee, affected_days, other_shifts, branch_timezone, *, pr
             )
 
 
-def _other_shifts(employee, shift):
-    return Shift.objects.filter(assignment__employee=employee).exclude(pk=shift.pk)
+def _other_shifts(employee, shift, *, exclude_shift_ids=()):
+    return Shift.objects.filter(assignment__employee=employee).exclude(pk__in={shift.pk, *exclude_shift_ids})
 
 
-def evaluate_assignment(employee, shift, *, previous_work_days=()):
-    """Check the candidate against the current schedule in all branches."""
+def evaluate_assignment(employee, shift, *, previous_work_days=(), exclude_shift_ids=()):
+    """Check the candidate against the projected schedule in all branches."""
     if not employees_at(shift.branch_id).filter(pk=employee.pk).exists():
         return AssignmentEvaluation((AssignmentIssue(
             BRANCH_NOT_ALLOWED.code,
@@ -264,7 +266,7 @@ def evaluate_assignment(employee, shift, *, previous_work_days=()):
             f"ca có ngày làm thực {first_day:%d/%m/%Y} trước ngày vào làm.",
             employee=employee.code, field="started_on", actual=employee.started_on.isoformat(),
         ))
-    other_shifts = _other_shifts(employee, shift)
+    other_shifts = _other_shifts(employee, shift, exclude_shift_ids=exclude_shift_ids)
     issues.extend(_evidence_issues(employee, shift, first_day, max(work_by_day)))
     issues.extend(_work_and_rest_issues(employee, shift, work_by_day, other_shifts, branch_timezone))
     issues.extend(_sunday_issues(
@@ -530,7 +532,7 @@ def assign_employee(actor, shift_code, employee_code):
     if headcount >= shift.required_count:
         raise AssignmentRejected(AssignmentIssue("CAPACITY_FULL", "Ca đã đủ số người cần."))
 
-    assignment = assignments.create(employee=employee)
+    assignment = assignments.create(employee=employee, public_code=f"{shift.code}-{employee.code}")
     return assignment, headcount + 1
 
 
@@ -591,3 +593,238 @@ def publish_shift(actor, shift_code):
     shift.published_at = timezone.now()
     shift.save(update_fields=["status", "published_by", "published_at"])
     return shift
+
+
+@transaction.atomic
+def request_swap(actor, assignment_a_code, assignment_b_code):
+    """Create a pending intra-branch swap request for two future published assignments."""
+    lock_schedule()
+    if not getattr(actor, "is_active", False):
+        raise PermissionDenied("Tài khoản không hoạt động.")
+    try:
+        actor_employee = Employee.objects.get(user=actor, active=True)
+    except Employee.DoesNotExist as error:
+        raise PermissionDenied("Chỉ nhân viên đang hoạt động mới có thể gửi đơn đổi ca.") from error
+
+    code_a = assignment_a_code.strip()
+    code_b = assignment_b_code.strip()
+    assignment_a = Assignment.objects.select_related("shift", "shift__branch", "employee").filter(
+        public_code__iexact=code_a,
+    ).first()
+    assignment_b = Assignment.objects.select_related("shift", "shift__branch", "employee").filter(
+        public_code__iexact=code_b,
+    ).first()
+    if assignment_a is None or assignment_b is None:
+        raise AssignmentRejected(AssignmentIssue(
+            "ASSIGNMENT_NOT_FOUND", "Không tìm thấy mã phân công hợp lệ để đổi ca.",
+        ))
+    if assignment_a.employee_id != actor_employee.pk:
+        raise PermissionDenied("Bạn chỉ có thể đề nghị đổi phân công của chính mình.")
+    if assignment_a.pk == assignment_b.pk or assignment_a.employee_id == assignment_b.employee_id:
+        raise AssignmentRejected(AssignmentIssue(
+            "SWAP_SAME_EMPLOYEE", "Hai phân công đổi ca phải thuộc về hai nhân viên khác nhau.",
+        ))
+
+    shift_a, shift_b = assignment_a.shift, assignment_b.shift
+    if shift_a.status != Shift.Status.PUBLISHED or shift_b.status != Shift.Status.PUBLISHED:
+        raise AssignmentRejected(AssignmentIssue(
+            "SHIFT_NOT_PUBLISHED", "Chỉ có thể đổi các ca đã công bố.",
+        ))
+    if shift_a.branch_id != shift_b.branch_id:
+        raise AssignmentRejected(AssignmentIssue(
+            "SWAP_CROSS_BRANCH", "Chỉ hỗ trợ đổi ca nội bộ trong cùng một chi nhánh.",
+        ))
+    if shift_a.pk == shift_b.pk:
+        raise AssignmentRejected(AssignmentIssue(
+            "SWAP_SAME_SHIFT", "Hai phân công phải thuộc hai ca khác nhau.",
+        ))
+
+    now = timezone.now()
+    if shift_a.start_at <= now or shift_b.start_at <= now:
+        raise AssignmentRejected(AssignmentIssue(
+            "SHIFT_ALREADY_STARTED", "Chỉ có thể đổi các ca chưa bắt đầu ở tương lai.",
+        ))
+
+    duplicate_pending = SwapRequest.objects.filter(status=SwapRequest.Status.PENDING).filter(
+        Q(assignment_a=assignment_a, assignment_b=assignment_b)
+        | Q(assignment_a=assignment_b, assignment_b=assignment_a)
+    ).exists()
+    if duplicate_pending:
+        raise AssignmentRejected(AssignmentIssue(
+            "SWAP_DUPLICATE", "Đã có đơn đổi ca đang chờ duyệt cho cặp phân công này.",
+        ))
+
+    swap = SwapRequest(
+        assignment_a=assignment_a,
+        assignment_b=assignment_b,
+        original_a_employee=assignment_a.employee,
+        original_b_employee=assignment_b.employee,
+        created_by=actor,
+        status=SwapRequest.Status.PENDING,
+    )
+    swap.full_clean()
+    swap.save()
+    return swap
+
+
+@transaction.atomic
+def decide_swap(actor, swap_id, decision, *, reason=""):
+    """Approve or reject a swap request atomically under the schedule gate."""
+    lock_schedule()
+    if decision not in (SwapRequest.Status.APPROVED, SwapRequest.Status.REJECTED):
+        raise ValidationError({"decision": "Quyết định đổi ca phải là APPROVED hoặc REJECTED."})
+
+    try:
+        swap = SwapRequest.objects.select_related(
+            "assignment_a",
+            "assignment_a__shift",
+            "assignment_a__employee",
+            "assignment_b",
+            "assignment_b__shift",
+            "assignment_b__employee",
+            "original_a_employee",
+            "original_b_employee",
+        ).get(pk=swap_id)
+    except SwapRequest.DoesNotExist as error:
+        raise PermissionDenied from error
+
+    managed_ids = set(managed_branches(actor).values_list("pk", flat=True))
+    assignment_a, assignment_b = swap.assignment_a, swap.assignment_b
+    shift_a, shift_b = assignment_a.shift, assignment_b.shift
+    if shift_a.branch_id not in managed_ids or shift_b.branch_id not in managed_ids:
+        raise PermissionDenied("Bạn không có quyền duyệt đơn đổi ca của chi nhánh này.")
+
+    if swap.status != SwapRequest.Status.PENDING:
+        return swap
+
+    cleaned_reason = (reason or "").strip()
+    now = timezone.now()
+    if decision == SwapRequest.Status.REJECTED:
+        if not cleaned_reason:
+            raise ValidationError({"reason": "Vui lòng nhập lý do khi từ chối đơn đổi ca."})
+        swap.status = SwapRequest.Status.REJECTED
+        swap.reason = cleaned_reason
+        swap.decided_by = actor
+        swap.decided_at = now
+        swap.full_clean()
+        swap.save(update_fields=["status", "reason", "decided_by", "decided_at"])
+        return swap
+
+    if shift_a.status != Shift.Status.PUBLISHED or shift_b.status != Shift.Status.PUBLISHED:
+        raise AssignmentRejected(AssignmentIssue(
+            "SHIFT_NOT_PUBLISHED", "Chỉ có thể duyệt đổi các ca đã công bố.",
+        ))
+    if shift_a.start_at <= now or shift_b.start_at <= now:
+        raise AssignmentRejected(AssignmentIssue(
+            "SHIFT_ALREADY_STARTED", "Không thể duyệt đổi ca đã bắt đầu.",
+        ))
+
+    if (
+        assignment_a.employee_id != swap.original_a_employee_id
+        or assignment_b.employee_id != swap.original_b_employee_id
+    ):
+        raise AssignmentRejected(AssignmentIssue(
+            "SWAP_STALE",
+            "Lịch phân công đã thay đổi kể từ lúc gửi đơn. Hãy từ chối đơn này và lập đơn mới.",
+        ))
+
+    employee_a, employee_b = assignment_a.employee, assignment_b.employee
+    if Assignment.objects.filter(shift=shift_b, employee=employee_a).exclude(pk=assignment_b.pk).exists():
+        raise AssignmentRejected(AssignmentIssue(
+            "DUPLICATE_ASSIGNMENT", f"{employee_a.code} đã được phân công vào ca {shift_b.code}.",
+        ))
+    if Assignment.objects.filter(shift=shift_a, employee=employee_b).exclude(pk=assignment_a.pk).exists():
+        raise AssignmentRejected(AssignmentIssue(
+            "DUPLICATE_ASSIGNMENT", f"{employee_b.code} đã được phân công vào ca {shift_a.code}.",
+        ))
+
+    branch_timezone = timezone.get_default_timezone()
+    eval_a = evaluate_assignment(
+        employee_a,
+        shift_b,
+        previous_work_days=_work_by_day(shift_a, branch_timezone).keys(),
+        exclude_shift_ids=(shift_a.pk,),
+    )
+    eval_b = evaluate_assignment(
+        employee_b,
+        shift_a,
+        previous_work_days=_work_by_day(shift_b, branch_timezone).keys(),
+        exclude_shift_ids=(shift_b.pk,),
+    )
+    issues = (*eval_a.issues, *eval_b.issues)
+    if issues:
+        raise AssignmentRejected(*issues)
+
+    assignment_a.employee = employee_b
+    assignment_a.public_code = f"{shift_a.code}-{employee_b.code}"
+    assignment_a.save(update_fields=["employee", "public_code"])
+    assignment_b.employee = employee_a
+    assignment_b.public_code = f"{shift_b.code}-{employee_a.code}"
+    assignment_b.save(update_fields=["employee", "public_code"])
+
+    swap.status = SwapRequest.Status.APPROVED
+    swap.reason = cleaned_reason
+    swap.decided_by = actor
+    swap.decided_at = now
+    swap.full_clean()
+    swap.save(update_fields=["status", "reason", "decided_by", "decided_at"])
+    return swap
+
+
+def classify_evidence_record(record, *, today=None):
+    """Return (status_code, label, tone) for one evidence record."""
+    today = today or timezone.localdate(timezone=timezone.get_default_timezone())
+    if record.valid_until is None:
+        if record.evidence_type.expiry_required:
+            return "MISSING_EXPIRY", "Thiếu ngày hết hạn", "warning"
+        return "VALID", "Vô thời hạn", "neutral"
+    if record.valid_until < today:
+        return "EXPIRED", f"Đã hết hạn ({record.valid_until:%d/%m/%Y})", "danger"
+    days_left = (record.valid_until - today).days
+    if days_left <= EXPIRING_SOON_DAYS:
+        return "EXPIRING_SOON", f"Sắp hết hạn (còn {days_left} ngày)", "warning"
+    return "VALID", "Còn hiệu lực", "success"
+
+
+def collect_evidence_alerts(employees_qs, *, today=None):
+    """Collect active-type expired/expiring evidence alerts per employee."""
+    today = today or timezone.localdate(timezone=timezone.get_default_timezone())
+    soon_cutoff = today + timedelta(days=EXPIRING_SOON_DAYS)
+    employees = list(employees_qs.filter(active=True).order_by("code"))
+    if not employees:
+        return []
+
+    grouped = defaultdict(list)
+    records = (
+        Evidence.objects.filter(employee__in=employees)
+        .select_related("employee", "evidence_type")
+        .order_by("employee__code", "evidence_type__code", "-valid_from")
+    )
+    for record in records:
+        grouped[(record.employee_id, record.evidence_type_id)].append(record)
+
+    alerts = []
+    for (_, _), type_records in grouped.items():
+        # Skip if another record of the same type already covers beyond the warning window.
+        has_healthy = any(
+            (r.valid_until is not None and r.valid_until > soon_cutoff)
+            or (r.valid_until is None and not r.evidence_type.expiry_required)
+            for r in type_records
+        )
+        if has_healthy:
+            continue
+        best = max(
+            type_records,
+            key=lambda r: (r.valid_until is not None, r.valid_until or date.min, r.valid_from),
+        )
+        code, label, tone = classify_evidence_record(best, today=today)
+        if code != "VALID":
+            alerts.append({
+                "employee": best.employee,
+                "record": best,
+                "code": code,
+                "label": label,
+                "tone": tone,
+            })
+    alerts.sort(key=lambda item: (0 if item["code"] == "EXPIRED" else 1, item["employee"].code, item["record"].evidence_type.code))
+    return alerts

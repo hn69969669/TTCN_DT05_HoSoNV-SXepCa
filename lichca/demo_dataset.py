@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass, field
 from datetime import date, datetime
-import hashlib
 import json
 from pathlib import Path
 
@@ -30,10 +29,6 @@ class SeedRow:
     lookup: dict
     values: dict
     create_only: dict = field(default_factory=dict)
-
-
-def sample_code(shift):
-    return hashlib.sha256(f"DT05-demo:{shift}".encode()).hexdigest()[:32]
 
 
 def build_dataset(*, full=False, manager="quanly01"):
@@ -141,7 +136,7 @@ def build_dataset(*, full=False, manager="quanly01"):
         })
     assignments = data["assignments"] + extra.get("assignments", [])
     for row in assignments:
-        code = row.get("public_code") or sample_code(row["shift"])
+        code = row.get("public_code") or f"{row['shift']}-{row['employee']}"
         add(Assignment, f"Assignment:{row['shift']}", {"public_code": code}, {
             "shift": Ref(f"Shift:{row['shift']}"), "employee": Ref(f"Employee:{row['employee']}"),
         })

@@ -44,7 +44,7 @@
     {"code":"CA04","branch":"CN01","position":"BEP","start_at":"2026-11-29T09:00:00+01:00","end_at":"2026-11-29T13:00:00+01:00","break_start":null,"break_end":null,"required_count":1,"status":"DRAFT","published_by":null,"published_at":null}
   ],
   "assignments": [
-    {"public_code":"DEMO-CA03-NV04","shift":"CA03","employee":"NV04"}
+    {"public_code":"CA03-NV04","shift":"CA03","employee":"NV04"}
   ],
   "swap_requests": [],
   "sunday_baseline": [

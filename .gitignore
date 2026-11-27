@@ -13,3 +13,4 @@ media/
 *.bak
 *.mdf
 *.ldf
+backup/

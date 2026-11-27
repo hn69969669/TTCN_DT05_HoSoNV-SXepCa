@@ -2,14 +2,99 @@
 
 {% block content %}
     <h1>Hồ sơ nhân viên và xếp ca</h1>
-    <div class="actions">
-        {% if not user.is_authenticated %}
-            <a class="button" href="{% url 'lichca:login' %}">Đăng nhập</a>
-        {% elif user.employee_profiles.exists %}
-            <a class="button" href="{% url 'lichca:personal_schedule' %}">Lịch của tôi</a>
-        {% else %}
-            <a class="button" href="{% url 'lichca:shift_list' %}">Mở lịch chi nhánh</a>
+
+    {% if not user.is_authenticated %}
+        <div class="panel">
+            <p class="muted">Hệ thống quản lý hồ sơ nhân sự, chứng chỉ an toàn thực phẩm và lịch phân ca theo chuẩn ArbZG / IfSG.</p>
+            <div class="actions">
+                <a class="button" href="{% url 'lichca:login' %}">Đăng nhập</a>
+                <a href="{% url 'admin:index' %}">Trang quản trị</a>
+            </div>
+        </div>
+    {% else %}
+        {% if manager_dashboard %}
+            <section aria-labelledby="mgr-overview-heading">
+                <h2 id="mgr-overview-heading">Tổng quan quản lý</h2>
+                <div class="kpi-grid">
+                    <a class="kpi-card" href="{% url 'lichca:shift_list' %}">
+                        <span class="kpi-label">Ca nháp thiếu người</span>
+                        <span class="kpi-value {% if manager_dashboard.draft_shortage %}kpi-value-warning{% endif %}">{{ manager_dashboard.draft_shortage }}</span>
+                        <span class="kpi-hint">Mở lịch chi nhánh →</span>
+                    </a>
+                    <a class="kpi-card" href="{% url 'lichca:manage_swaps' %}">
+                        <span class="kpi-label">Đơn đổi ca chờ duyệt</span>
+                        <span class="kpi-value {% if manager_dashboard.pending_swaps %}kpi-value-warning{% endif %}">{{ manager_dashboard.pending_swaps }}</span>
+                        <span class="kpi-hint">Xem và duyệt đơn →</span>
+                    </a>
+                    <a class="kpi-card" href="{% url 'lichca:employee_list' %}">
+                        <span class="kpi-label">Chứng từ hết hạn / sắp hết hạn</span>
+                        <span class="kpi-value {% if manager_dashboard.alert_count %}kpi-value-danger{% endif %}">{{ manager_dashboard.alert_count }}</span>
+                        <span class="kpi-hint">Kiểm tra hồ sơ →</span>
+                    </a>
+                </div>
+
+                {% if manager_dashboard.alerts %}
+                    <div class="alert-panel alert-panel-danger" role="region" aria-label="Cảnh báo chứng từ nhân viên">
+                        <strong>Cảnh báo chứng từ cần gia hạn (trong 30 ngày tới hoặc đã hết hạn)</strong>
+                        <ul class="alert-list">
+                            {% for item in manager_dashboard.alerts %}
+                                <li class="alert-row">
+                                    <span>
+                                        <strong>{{ item.employee.code }}</strong> · {{ item.employee.display_name }}
+                                        — {{ item.record.evidence_type.name }}
+                                        <span class="badge badge-{{ item.tone }}">{{ item.label }}</span>
+                                    </span>
+                                    <a class="button button-sm button-outline" href="{% url 'lichca:employee_detail' item.employee.pk %}">Xem & gia hạn</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+            </section>
         {% endif %}
-        <a href="{% url 'admin:index' %}">Trang quản trị</a>
-    </div>
+
+        {% if employee_dashboard %}
+            <section aria-labelledby="emp-overview-heading">
+                <h2 id="emp-overview-heading">Không gian nhân viên ({{ employee_dashboard.employee.code }})</h2>
+                <div class="kpi-grid">
+                    <a class="kpi-card" href="{% url 'lichca:personal_schedule' %}">
+                        <span class="kpi-label">Ca sắp tới đã công bố</span>
+                        <span class="kpi-value">{{ employee_dashboard.upcoming_shifts }}</span>
+                        <span class="kpi-hint">Xem lịch của tôi →</span>
+                    </a>
+                    <a class="kpi-card" href="{% url 'lichca:my_swaps' %}">
+                        <span class="kpi-label">Đơn đổi ca đang chờ</span>
+                        <span class="kpi-value {% if employee_dashboard.pending_swaps %}kpi-value-warning{% endif %}">{{ employee_dashboard.pending_swaps }}</span>
+                        <span class="kpi-hint">Theo dõi đơn đổi ca →</span>
+                    </a>
+                </div>
+
+                {% if employee_dashboard.alerts %}
+                    <div class="alert-panel alert-panel-danger" role="alert">
+                        <strong>Chứng từ cá nhân cần chú ý</strong>
+                        <ul class="alert-list">
+                            {% for item in employee_dashboard.alerts %}
+                                <li class="alert-row">
+                                    <span>
+                                        {{ item.record.evidence_type.name }} ({{ item.record.reference }})
+                                        <span class="badge badge-{{ item.tone }}">{{ item.label }}</span>
+                                    </span>
+                                    <span class="muted">Liên hệ quản lý chi nhánh để cập nhật</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+            </section>
+        {% endif %}
+
+        {% if not manager_dashboard and not employee_dashboard %}
+            <div class="panel">
+                <p class="muted">Tài khoản quản trị kỹ thuật. Sử dụng trang quản trị để tra cứu dữ liệu.</p>
+                <div class="actions">
+                    <a class="button" href="{% url 'admin:index' %}">Trang quản trị</a>
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
 {% endblock %}

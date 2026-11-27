@@ -1,0 +1,96 @@
+{% extends "lichca/base.html" %}
+{% load lichca_time %}
+
+{% block title %}Duyệt đổi ca{% endblock %}
+
+{% block content %}
+    <h1>Duyệt đơn đổi ca</h1>
+
+    {% if swaps %}
+        <div class="swap-grid">
+            {% for swap in swaps %}
+                <article class="swap-card">
+                    <header class="swap-card-head">
+                        <div class="actions">
+                            <strong>Đơn #{{ swap.pk }}</strong>
+                            <span class="badge badge-neutral">{{ swap.assignment_a.shift.branch.code }}</span>
+                        </div>
+                        <div class="actions">
+                            {% if swap.status == "PENDING" %}
+                                <span class="badge badge-warning">{{ swap.get_status_display }}</span>
+                            {% elif swap.status == "APPROVED" %}
+                                <span class="badge badge-success">{{ swap.get_status_display }}</span>
+                            {% else %}
+                                <span class="badge badge-danger">{{ swap.get_status_display }}</span>
+                            {% endif %}
+                            {% if swap.is_stale %}
+                                <span class="badge badge-danger">Lịch đã thay đổi</span>
+                            {% endif %}
+                        </div>
+                    </header>
+
+                    <div class="swap-pair">
+                        <div class="swap-side">
+                            <strong>{{ swap.assignment_a.shift.code }}</strong>
+                            <span class="muted">· {{ swap.assignment_a.shift.position.name }}</span><br>
+                            <small class="muted">{{ swap.assignment_a.shift.start_at|branch_datetime }}</small>
+                            <div class="swap-transfer">
+                                {{ swap.assignment_a.employee.code }} → <strong>{{ swap.assignment_b.employee.code }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="swap-arrow" aria-hidden="true">⇄</div>
+
+                        <div class="swap-side">
+                            <strong>{{ swap.assignment_b.shift.code }}</strong>
+                            <span class="muted">· {{ swap.assignment_b.shift.position.name }}</span><br>
+                            <small class="muted">{{ swap.assignment_b.shift.start_at|branch_datetime }}</small>
+                            <div class="swap-transfer">
+                                {{ swap.assignment_b.employee.code }} → <strong>{{ swap.assignment_a.employee.code }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if swap.action_issues %}
+                        <ul class="errorlist" role="alert">
+                            {% for issue in swap.action_issues %}
+                                <li>{{ issue.message }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+
+                    {% if swap.reject_form.errors %}
+                        <ul class="errorlist" role="alert">
+                            {% for error in swap.reject_form.reason.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+
+                    <footer class="swap-actions">
+                        {% if swap.status == "PENDING" %}
+                            <form method="post" action="{% url 'lichca:swap_approve' swap.pk %}">
+                                {% csrf_token %}
+                                <button type="submit">Duyệt đổi ca</button>
+                            </form>
+                            <form class="swap-reject-inline" method="post" action="{% url 'lichca:swap_reject' swap.pk %}">
+                                {% csrf_token %}
+                                <input type="text" name="reason" maxlength="500" placeholder="Nhập lý do từ chối..." value="{{ swap.reject_form.reason.value|default:'' }}" aria-label="Lý do từ chối">
+                                <button type="submit" class="button-danger">Từ chối</button>
+                            </form>
+                        {% else %}
+                            <span class="muted">
+                                {{ swap.decided_by.get_username }} · {{ swap.decided_at|branch_datetime }}
+                            </span>
+                            {% if swap.reason %}
+                                <span>Lý do: <strong>{{ swap.reason }}</strong></span>
+                            {% endif %}
+                        {% endif %}
+                    </footer>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="panel muted">Chưa có đơn đổi ca nào.</p>
+    {% endif %}
+{% endblock %}

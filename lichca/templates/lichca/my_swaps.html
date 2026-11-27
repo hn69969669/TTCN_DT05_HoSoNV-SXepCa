@@ -1,0 +1,53 @@
+{% extends "lichca/base.html" %}
+{% load lichca_time %}
+
+{% block title %}Đơn đổi ca của tôi{% endblock %}
+
+{% block content %}
+    <div class="toolbar">
+        <h1>Đơn đổi ca của tôi</h1>
+        <a class="button" href="{% url 'lichca:swap_create' %}">+ Tạo đơn đổi ca</a>
+    </div>
+
+    {% if swaps %}
+        <div class="swap-grid">
+            {% for swap in swaps %}
+                <article class="swap-card">
+                    <header class="swap-card-head">
+                        <strong>Đơn #{{ swap.pk }}</strong>
+                        {% if swap.status == "PENDING" %}
+                            <span class="badge badge-warning">{{ swap.get_status_display }}</span>
+                        {% elif swap.status == "APPROVED" %}
+                            <span class="badge badge-success">{{ swap.get_status_display }}</span>
+                        {% else %}
+                            <span class="badge badge-danger">{{ swap.get_status_display }}</span>
+                        {% endif %}
+                    </header>
+                    <div class="swap-pair">
+                        <div class="swap-side">
+                            <strong>{{ swap.assignment_a.shift.code }}</strong><br>
+                            <small class="muted">{{ swap.assignment_a.shift.start_at|branch_datetime }}</small>
+                        </div>
+                        <div class="swap-arrow" aria-hidden="true">⇄</div>
+                        <div class="swap-side">
+                            <strong>{{ swap.assignment_b.shift.code }}</strong><br>
+                            <small class="muted">{{ swap.assignment_b.shift.start_at|branch_datetime }}</small>
+                        </div>
+                    </div>
+                    <footer class="swap-actions">
+                        {% if swap.decided_by %}
+                            <span class="muted">{{ swap.decided_by.get_username }} · {{ swap.decided_at|branch_datetime }}</span>
+                            {% if swap.reason %}
+                                <span>Lý do: <strong>{{ swap.reason }}</strong></span>
+                            {% endif %}
+                        {% else %}
+                            <span class="muted">Đang chờ quản lý duyệt</span>
+                        {% endif %}
+                    </footer>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="panel muted">Chưa có đơn đổi ca nào.</p>
+    {% endif %}
+{% endblock %}

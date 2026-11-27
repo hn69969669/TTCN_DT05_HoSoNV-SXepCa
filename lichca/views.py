@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView as DjangoLoginView
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Count, F
+from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -14,12 +14,13 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from .access import managed_branches, managed_profiles, managed_shifts
 from .forms import (
     WEEK, AssignmentForm, BranchScheduleForm, EmployeeForm, EvidenceForm, RemoveAssignmentForm, ScheduleWeekForm,
-    ShiftCreateForm, ShiftEditForm, SundayBaselineForm, SundayYearForm,
+    ShiftCreateForm, ShiftEditForm, SundayBaselineForm, SundayYearForm, SwapRejectForm, SwapRequestForm,
 )
-from .models import Employee, Shift
+from .models import Assignment, Employee, Shift, SwapRequest
 from .services import (
-    AssignmentRejected, assign_employee, create_shift, edit_shift, local_midnight_utc, publish_shift,
-    published_shift_review, remove_assignment, save_employee, save_evidence, save_sunday_baseline,
+    AssignmentRejected, assign_employee, classify_evidence_record, collect_evidence_alerts, create_shift,
+    decide_swap, edit_shift, local_midnight_utc, publish_shift, published_shift_review, remove_assignment,
+    request_swap, save_employee, save_evidence, save_sunday_baseline,
 )
 
 
@@ -34,7 +35,50 @@ class LoginView(DjangoLoginView):
 
 
 def home(request):
-    return render(request, "lichca/home.html")
+    context = {}
+    if request.user.is_authenticated:
+        branches = managed_branches(request.user)
+        if branches.exists():
+            draft_shortage = (
+                Shift.objects.filter(branch__in=branches, status=Shift.Status.DRAFT)
+                .annotate(headcount=Count("assignment"))
+                .filter(headcount__lt=F("required_count"))
+                .count()
+            )
+            pending_swaps = SwapRequest.objects.filter(
+                status=SwapRequest.Status.PENDING,
+                assignment_a__shift__branch__in=branches,
+                assignment_b__shift__branch__in=branches,
+            ).count()
+            alerts = collect_evidence_alerts(managed_profiles(request.user))
+            context["manager_dashboard"] = {
+                "draft_shortage": draft_shortage,
+                "pending_swaps": pending_swaps,
+                "alerts": alerts,
+                "alert_count": len(alerts),
+            }
+
+        employee = Employee.objects.filter(user=request.user).first()
+        if employee is not None:
+            now = timezone.now()
+            upcoming_shifts = Assignment.objects.filter(
+                employee=employee,
+                shift__status=Shift.Status.PUBLISHED,
+                shift__start_at__gt=now,
+            ).count()
+            my_pending_swaps = SwapRequest.objects.filter(
+                status=SwapRequest.Status.PENDING,
+            ).filter(
+                Q(original_a_employee=employee) | Q(original_b_employee=employee)
+            ).count()
+            personal_alerts = collect_evidence_alerts(Employee.objects.filter(pk=employee.pk))
+            context["employee_dashboard"] = {
+                "employee": employee,
+                "upcoming_shifts": upcoming_shifts,
+                "pending_swaps": my_pending_swaps,
+                "alerts": personal_alerts,
+            }
+    return render(request, "lichca/home.html", context)
 
 
 def _shifts_in_week(shifts, week_start, branch_timezone):
@@ -220,17 +264,19 @@ def personal_schedule(request):
     week_start = selected_week or current_week
     week_end = week_start + WEEK
 
-    shifts = Shift.objects.filter(
-        assignment__employee=employee,
-        status=Shift.Status.PUBLISHED,
-    )
-    shifts = _shifts_in_week(shifts, week_start, branch_timezone).select_related("branch", "position")
+    assignments = Assignment.objects.filter(
+        employee=employee,
+        shift__status=Shift.Status.PUBLISHED,
+        shift__start_at__lt=local_midnight_utc(week_end, branch_timezone),
+        shift__end_at__gt=local_midnight_utc(week_start, branch_timezone),
+    ).select_related("shift", "shift__branch", "shift__position").order_by("shift__start_at", "shift__code")
 
     previous_week = week_start - WEEK
     return render(request, "lichca/personal_schedule.html", {
         "employee": employee,
         "form": form,
-        "shifts": shifts.order_by("start_at", "code"),
+        "assignments": assignments,
+        "now": timezone.now(),
         "week_start": week_start,
         "week_last_day": week_end - timedelta(days=1),
         "previous_week": previous_week if previous_week > date.min else None,
@@ -241,8 +287,19 @@ def personal_schedule(request):
 @login_required
 @require_safe
 def employee_list(request):
-    employees = managed_profiles(request.user).select_related("home_branch").order_by("code")
-    return render(request, "lichca/employee_list.html", {"employees": employees})
+    employees = list(managed_profiles(request.user).select_related("home_branch").order_by("code"))
+    alerts = collect_evidence_alerts(managed_profiles(request.user))
+    alerts_by_emp = {}
+    for alert in alerts:
+        emp_id = alert["employee"].pk
+        bucket = alerts_by_emp.setdefault(emp_id, {"expired": 0, "warning": 0})
+        if alert["code"] == "EXPIRED":
+            bucket["expired"] += 1
+        else:
+            bucket["warning"] += 1
+    for emp in employees:
+        emp.evidence_summary = alerts_by_emp.get(emp.pk, {"expired": 0, "warning": 0})
+    return render(request, "lichca/employee_list.html", {"employees": employees, "alerts": alerts})
 
 
 def _managed_employee(user, employee_id):
@@ -254,13 +311,20 @@ def _managed_employee(user, employee_id):
 @require_safe
 def employee_detail(request, employee_id):
     employee = _managed_employee(request.user, employee_id)
-    evidence = employee.evidence_set.select_related("evidence_type", "verified_by").order_by("evidence_type__code", "-valid_from")
+    today = timezone.localdate(timezone=timezone.get_default_timezone())
+    evidence = list(
+        employee.evidence_set.select_related("evidence_type", "verified_by").order_by("evidence_type__code", "-valid_from")
+    )
+    for record in evidence:
+        record.status_code, record.status_label, record.status_tone = classify_evidence_record(record, today=today)
+    alerts = collect_evidence_alerts(Employee.objects.filter(pk=employee.pk), today=today)
     workplaces = employee.employeebranch_set.select_related("branch").order_by("branch__code")
     return render(request, "lichca/employee_detail.html", {
         "employee": employee,
         "evidence": evidence,
+        "alerts": alerts,
         "workplaces": workplaces,
-        "baseline_year": timezone.localdate(timezone=timezone.get_default_timezone()).year,
+        "baseline_year": today.year,
     })
 
 
@@ -346,3 +410,146 @@ def employee_evidence(request, employee_id, evidence_id=None):
         "submit_label": "Lưu minh chứng", "show_renewal_hint": evidence is None,
         "reload_url": request.path if evidence_id is not None else None,
     })
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def swap_create(request):
+    employee = get_object_or_404(Employee, user=request.user)
+    initial = {}
+    if request.method != "POST" and request.GET.get("phan_cong"):
+        initial["assignment_a"] = request.GET["phan_cong"]
+    form = SwapRequestForm(request.POST if request.method == "POST" else None, employee=employee, initial=initial)
+    if form.is_valid():
+        try:
+            swap = request_swap(
+                request.user,
+                form.cleaned_data["assignment_a"].public_code,
+                form.cleaned_data["assignment_b_code"],
+            )
+        except PermissionDenied:
+            raise
+        except ValidationError as error:
+            form.add_error(None, error)
+        except AssignmentRejected as error:
+            for issue in error.evaluation.issues:
+                form.add_error(None, ValidationError(issue.message, code=issue.code))
+        else:
+            messages.success(
+                request,
+                f"Đã gửi yêu cầu đổi ca #{swap.pk} ({swap.assignment_a.shift.code} ↔ {swap.assignment_b.shift.code}).",
+            )
+            return redirect("lichca:my_swaps")
+    return render(request, "lichca/swap_form.html", {"employee": employee, "form": form})
+
+
+@never_cache
+@login_required
+@require_safe
+def my_swaps(request):
+    employee = get_object_or_404(Employee, user=request.user)
+    swaps = (
+        SwapRequest.objects.filter(
+            Q(original_a_employee=employee)
+            | Q(original_b_employee=employee)
+            | Q(assignment_a__employee=employee)
+            | Q(assignment_b__employee=employee)
+        )
+        .select_related(
+            "assignment_a__shift__branch",
+            "assignment_a__shift__position",
+            "assignment_a__employee",
+            "assignment_b__shift__branch",
+            "assignment_b__shift__position",
+            "assignment_b__employee",
+            "original_a_employee",
+            "original_b_employee",
+            "decided_by",
+        )
+        .distinct()
+        .order_by("-created_at", "-pk")
+    )
+    return render(request, "lichca/my_swaps.html", {"employee": employee, "swaps": swaps})
+
+
+def _render_manage_swaps(request, *, error_swap_id=None, action_issues=(), reject_forms=None):
+    branches = managed_branches(request.user)
+    if not branches.exists():
+        raise PermissionDenied
+    swaps = list(
+        SwapRequest.objects.filter(
+            assignment_a__shift__branch__in=branches,
+            assignment_b__shift__branch__in=branches,
+        )
+        .select_related(
+            "assignment_a__shift__branch",
+            "assignment_a__shift__position",
+            "assignment_a__employee",
+            "assignment_b__shift__branch",
+            "assignment_b__shift__position",
+            "assignment_b__employee",
+            "original_a_employee",
+            "original_b_employee",
+            "created_by",
+            "decided_by",
+        )
+        .annotate(
+            status_order=Case(
+                When(status=SwapRequest.Status.PENDING, then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("status_order", "-created_at", "-pk")
+    )
+    reject_forms = reject_forms or {}
+    for swap in swaps:
+        swap.reject_form = reject_forms.get(swap.pk) or SwapRejectForm()
+        swap.action_issues = action_issues if swap.pk == error_swap_id else ()
+        swap.is_stale = (
+            swap.status == SwapRequest.Status.PENDING
+            and (
+                swap.assignment_a.employee_id != swap.original_a_employee_id
+                or swap.assignment_b.employee_id != swap.original_b_employee_id
+            )
+        )
+    return render(request, "lichca/manage_swaps.html", {"swaps": swaps})
+
+
+@never_cache
+@login_required
+@require_safe
+def manage_swaps(request):
+    return _render_manage_swaps(request)
+
+
+@login_required
+@require_POST
+def swap_approve(request, swap_id):
+    try:
+        swap = decide_swap(request.user, swap_id, SwapRequest.Status.APPROVED)
+    except AssignmentRejected as error:
+        return _render_manage_swaps(
+            request, error_swap_id=swap_id, action_issues=error.evaluation.issues,
+        )
+    messages.success(
+        request,
+        f"Đã duyệt đơn đổi ca #{swap.pk}: {swap.assignment_a.shift.code} ↔ {swap.assignment_b.shift.code}.",
+    )
+    return redirect("lichca:manage_swaps")
+
+
+@login_required
+@require_POST
+def swap_reject(request, swap_id):
+    form = SwapRejectForm(request.POST)
+    if not form.is_valid():
+        return _render_manage_swaps(request, error_swap_id=swap_id, reject_forms={swap_id: form})
+    try:
+        swap = decide_swap(request.user, swap_id, SwapRequest.Status.REJECTED, reason=form.cleaned_data["reason"])
+    except ValidationError as error:
+        form.add_error(None, error)
+        return _render_manage_swaps(request, error_swap_id=swap_id, reject_forms={swap_id: form})
+    messages.success(request, f"Đã từ chối đơn đổi ca #{swap.pk}.")
+    return redirect("lichca:manage_swaps")
