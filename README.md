@@ -103,6 +103,8 @@ M3 đã có các màn hình quản lý hồ sơ và minh chứng, tạo và sử
 
 Ngày 26/11 bổ sung kiểm ngày vào làm, chặn ghi đè ca từ form cũ, nhập lịch nền Chủ nhật theo năm và gắn tài khoản bằng lệnh quản trị. Giờ ca luôn kèm độ lệch UTC để phân biệt giờ lặp tại Berlin. [Kết quả sửa và các bước hoàn tất M1–M3](HO_SO_DT05/12_HOAN_THIEN_M1_M3.md).
 
+Ngày 27/11 bổ sung chặn ghi đè hồ sơ và minh chứng từ form cũ, gồm chi nhánh được nhận ca và người xác minh. Khi bị chặn, chọn **Tải lại dữ liệu mới nhất** rồi đối chiếu trước khi lưu. [Kết quả 111 kiểm thử SQL Server và 7 kiểm import](HO_SO_DT05/14_KHAC_PHUC_GHI_DE_HO_SO_MINH_CHUNG.md).
+
 ## Tài khoản nghiệp vụ và lịch Chủ nhật
 
 Quản trị kỹ thuật tạo tài khoản nhân viên/quản lý trong **Người sử dụng** của Django Admin, để tắt `is_staff` và `is_superuser`. Dùng tài khoản cài đặt riêng đang hoạt động để gắn hồ sơ hoặc đặt toàn bộ phạm vi chi nhánh:

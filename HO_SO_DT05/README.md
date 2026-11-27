@@ -4,6 +4,8 @@
 
 **Cập nhật kỹ thuật ngày 26/11:** đặc tả Markdown/Word/PDF được đối chiếu ở bản **0.4**, phản ánh đúng phạm vi M3 sau sửa lỗi. Biên bản và phạm vi trình duyệt 0.3 bên dưới vẫn chờ xác nhận; không tự coi bản 0.4 là đã được duyệt. [Kết quả hoàn thiện M1–M3 và việc còn chờ](12_HOAN_THIEN_M1_M3.md).
 
+**Khắc phục tiếp ngày 27/11:** hai lỗi ghi đè từ biểu mẫu hồ sơ/minh chứng cũ đã được sửa; toàn bộ đạt **111/111 kiểm thử SQL Server** và **7/7 kiểm import**. Xem [kết quả sửa](14_KHAC_PHUC_GHI_DE_HO_SO_MINH_CHUNG.md) và [lượt rà trước sửa cùng việc còn thiếu M1–M3](13_RA_SOAT_LAI_M1_M3.md).
+
 Nguyễn Hữu Hiệp và Lê Thành Chung đề nghị người hướng dẫn và người phụ trách nghiệp vụ rà quy trình, trả lời Q1–Q6 và xác nhận phạm vi tối thiểu. Hạn M2 trong bảng chương trình là **18/11/2026**. Hồ sơ hiện ở trạng thái **Trình duyệt**. [Bảng Mốc, dòng M2](https://docs.google.com/spreadsheets/d/1NY6msgE6lJuXRuEuBP4bVPVmSU7FKnFBtdhE9q2dKEU/edit?gid=634100402#gid=634100402&range=A8:F8) · [Đề bài DT05](https://docs.google.com/spreadsheets/d/1NY6msgE6lJuXRuEuBP4bVPVmSU7FKnFBtdhE9q2dKEU/edit?gid=97601406#gid=97601406&range=A9:H9)
 
 ## Năm đầu ra M2

@@ -16,7 +16,7 @@ from dotenv import dotenv_values
 from lichca.models import Assignment, Branch, Employee, Evidence, ScheduleGate, Shift, SundayBaseline, SwapRequest
 from lichca.demo_dataset import table_counts
 from lichca.services import assign_employee, edit_shift, publish_shift, save_employee, save_evidence
-from lichca.state_tokens import shift_edit_token
+from lichca.state_tokens import employee_edit_token, evidence_edit_token, shift_edit_token
 from scripts import setup_database
 from scripts.setup_database import resolve_manager
 from scripts.server_startup import prepare_runserver
@@ -203,12 +203,14 @@ class FullSeedTests(TestCase):
         save_employee(
             manager, employee_id=nv01.pk, code=nv01.code, display_name="Hồ sơ đã cập nhật",
             home_branch=nv01.home_branch, started_on=nv01.started_on, active=True, workplaces=[],
+            expected_state=employee_edit_token(nv01),
         )
         document = Evidence.objects.get(reference="NV02-GIAY_BEP")
         save_evidence(
             manager, document.employee_id, evidence_id=document.pk, reference=document.reference,
             evidence_type=document.evidence_type, issued_on=document.issued_on,
             valid_from=document.valid_from, valid_until=date(2026, 11, 23),
+            expected_state=evidence_edit_token(document),
         )
         Evidence.objects.get(reference="NV10-DAO_TAO_PCCC").delete()
         startup_options = {"allow_published_drafts": True, "allow_draft_edits": True, "allow_profile_edits": True}

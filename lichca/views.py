@@ -295,6 +295,7 @@ def employee_sundays(request, employee_id):
     })
 
 
+@never_cache
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def employee_write(request, employee_id=None):
@@ -319,9 +320,11 @@ def employee_write(request, employee_id=None):
         "employee": employee, "form": form,
         "page_title": "Sửa hồ sơ" if employee is not None else "Tạo hồ sơ",
         "submit_label": "Lưu hồ sơ",
+        "reload_url": request.path if employee_id is not None else None,
     })
 
 
+@never_cache
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def employee_evidence(request, employee_id, evidence_id=None):
@@ -341,4 +344,5 @@ def employee_evidence(request, employee_id, evidence_id=None):
         "employee": employee, "form": form,
         "page_title": "Sửa minh chứng" if evidence is not None else "Thêm minh chứng",
         "submit_label": "Lưu minh chứng", "show_renewal_hint": evidence is None,
+        "reload_url": request.path if evidence_id is not None else None,
     })

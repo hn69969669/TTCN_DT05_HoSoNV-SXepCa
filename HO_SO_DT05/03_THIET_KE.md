@@ -85,8 +85,8 @@ Chung viết forms/views/templates trong app lichca. Hiệp viết models, migra
 | Hàm | Đầu vào | Đầu ra và tác động |
 |---|---|---|
 | evaluate_assignment | M3: `employee, shift, *, previous_work_days=()` | Chỉ đọc; đọc lịch DB ở mọi chi nhánh, loại ca đang xét và kiểm ca đề xuất. `previous_work_days` giữ các năm Chủ nhật bị ảnh hưởng khi bỏ/sửa ca. M4 cần bổ sung hợp đồng lịch sau cả hai thay đổi trước khi nối đổi ca; chưa nhận đối số lịch dự kiến hoặc ngày đánh giá. |
-| save_employee | Người thao tác, hồ sơ và chi nhánh được nhận ca | Lấy khóa lịch theo quy ước chung, kiểm quyền chi nhánh chính và lưu hồ sơ cùng các quan hệ `EmployeeBranch` trong một giao dịch. |
-| save_evidence | Người thao tác, hồ sơ, loại, ngày hiệu lực, hạn và mã chứng từ | Kiểm quyền dưới khóa lịch. Lưu minh chứng của đúng hồ sơ, gắn người xác minh và kiểm ngày hết hạn theo loại. |
+| save_employee | Người thao tác, hồ sơ và chi nhánh được nhận ca; khi sửa cần `expected_state` từ `employee_edit_token` | Lấy khóa lịch, đọc lại quyền và đối chiếu hồ sơ cùng toàn bộ chi nhánh được nhận ca trước khi ghi. Form cũ hoặc thông tin đối chiếu sai trả `EMPLOYEE_EDIT_CONFLICT`, giữ dữ liệu hiện hành. Tạo mới không cần trạng thái đối chiếu. |
+| save_evidence | Người thao tác, hồ sơ, loại, ngày hiệu lực, hạn và mã chứng từ; khi sửa cần `expected_state` từ `evidence_edit_token` | Kiểm quyền dưới khóa lịch; đối chiếu đúng minh chứng, hồ sơ sở hữu, loại, ngày, mã chứng từ và người xác minh. Xung đột trả `EVIDENCE_EDIT_CONFLICT`, giữ dữ liệu và người xác minh. Tạo mới không cần trạng thái đối chiếu. |
 | assign_employee / remove_assignment | Người thao tác, mã ca, mã nhân viên hoặc phân công | Kiểm quyền và trạng thái nháp. Khi thêm, kiểm điều kiện và sức chứa. Trả phân công và số người sau giao dịch. |
 | edit_shift | Người thao tác, mã ca, `expected_state` có chữ ký từ `shift_edit_token`, giờ, khoảng nghỉ và nhu cầu mới | Khóa lịch, kiểm quyền, trạng thái và dữ liệu so với lúc mở form. Xung đột giữ nguyên DB. Chỉ lưu khi nhu cầu đủ cho số người đã xếp và mọi phân công vẫn đạt. |
 | save_sunday_baseline | Người thao tác, ID hồ sơ, năm, các ngày đã xác nhận, `expected_state` | Khóa lịch, kiểm chi nhánh chính và đối chiếu lịch nền đã mở. Chỉ nhận Chủ nhật đúng năm và giá trị có/không/chưa biết; lưu toàn bộ hoặc rollback. |
@@ -102,6 +102,8 @@ Ví dụ kết quả từ evaluate_assignment khi chọn NV02 cho CA01:
 ```
 
 Ba kết quả là OK, BLOCKED và NEED_DATA. Khi cùng có lỗi chắc chắn và dữ liệu còn thiếu, trả BLOCKED kèm toàn bộ lý do được phép hiển thị. Nếu chỉ thiếu dữ liệu, trả NEED_DATA. Cả hai kết quả sau đều giữ nguyên phân công. Form sai định dạng trả lỗi trường trước khi gọi quy tắc. Mã lỗi nghiệp vụ dùng thống nhất cho màn hình và kiểm thử.
+
+Khi sửa hồ sơ/minh chứng, form gửi trạng thái có chữ ký từ lúc mở. Máy chủ kiểm quyền và so trạng thái trong cùng giao dịch đã khóa `ScheduleGate`, trước mọi lần ghi; gọi trực tiếp dịch vụ mà thiếu trạng thái cũng bị chặn. Hồ sơ đối chiếu cả ngày vào làm, trạng thái hoạt động và các nơi được nhận ca. Minh chứng đối chiếu cả người xác minh để không ghi đè lần xác minh mới. Trang báo xung đột có liên kết **Tải lại dữ liệu mới nhất**; POST lỗi không tự cấp lại trạng thái mới cho dữ liệu cũ.
 
 ### Thứ tự kiểm tra lịch dự kiến
 

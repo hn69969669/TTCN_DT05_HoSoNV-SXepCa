@@ -15,7 +15,10 @@ from .models import (
     Assignment, Branch, Employee, Evidence, ManagerBranch, PositionRequirement, Shift, SundayBaseline,
 )
 from .schedule_lock import lock_schedule
-from .state_tokens import SHIFT_STATE_SALT, SUNDAY_STATE_SALT, shift_state, sunday_state
+from .state_tokens import (
+    EMPLOYEE_STATE_SALT, EVIDENCE_STATE_SALT, SHIFT_STATE_SALT, SUNDAY_STATE_SALT,
+    employee_state, evidence_state, shift_state, sunday_state,
+)
 
 
 DEMO_MAX_WORK_MINUTES = 480
@@ -286,14 +289,30 @@ def _managed_employee_for_write(actor, employee_id):
         raise PermissionDenied from error
 
 
+def _check_profile_edit_state(expected_state, current_state, *, salt, message, code):
+    try:
+        opened_state = signing.loads(expected_state, salt=salt)
+    except (signing.BadSignature, TypeError, ValueError):
+        opened_state = None
+    if opened_state != current_state:
+        raise ValidationError(message, code=code)
+
+
 @transaction.atomic
-def save_employee(actor, *, code, display_name, home_branch, started_on, active, workplaces, employee_id=None):
+def save_employee(actor, *, code, display_name, home_branch, started_on, active, workplaces,
+                  employee_id=None, expected_state=None):
     """Save a profile and its eligible branches in one schedule transaction."""
     lock_schedule()
     if not managed_branches(actor).filter(pk=home_branch.pk).exists():
         raise PermissionDenied
 
     employee = Employee(code=code) if employee_id is None else _managed_employee_for_write(actor, employee_id)
+    if employee_id is not None:
+        _check_profile_edit_state(
+            expected_state, employee_state(employee), salt=EMPLOYEE_STATE_SALT,
+            message="Hồ sơ đã thay đổi hoặc biểu mẫu không còn hợp lệ. Hãy tải lại và đối chiếu trước khi lưu.",
+            code="EMPLOYEE_EDIT_CONFLICT",
+        )
     employee.display_name = display_name
     employee.home_branch = home_branch
     employee.started_on = started_on
@@ -309,7 +328,8 @@ def save_employee(actor, *, code, display_name, home_branch, started_on, active,
 
 
 @transaction.atomic
-def save_evidence(actor, employee_id, *, evidence_type, issued_on, valid_from, valid_until, reference, evidence_id=None):
+def save_evidence(actor, employee_id, *, evidence_type, issued_on, valid_from, valid_until, reference,
+                  evidence_id=None, expected_state=None):
     """Record verified evidence or correct an existing record for the same employee."""
     lock_schedule()
     employee = _managed_employee_for_write(actor, employee_id)
@@ -322,6 +342,11 @@ def save_evidence(actor, employee_id, *, evidence_type, issued_on, valid_from, v
             evidence = employee.evidence_set.get(pk=evidence_id)
         except Evidence.DoesNotExist as error:
             raise PermissionDenied from error
+        _check_profile_edit_state(
+            expected_state, evidence_state(evidence), salt=EVIDENCE_STATE_SALT,
+            message="Minh chứng đã thay đổi hoặc biểu mẫu không còn hợp lệ. Hãy tải lại và đối chiếu trước khi lưu.",
+            code="EVIDENCE_EDIT_CONFLICT",
+        )
 
     evidence.evidence_type = evidence_type
     evidence.issued_on = issued_on

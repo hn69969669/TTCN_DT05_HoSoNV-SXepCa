@@ -70,3 +70,15 @@ Các ca sau bổ sung cho T hiện có. Chạy trên SQL Server thử bằng `ma
 | T07, T11 | Hồ sơ mới có 0 dòng Chủ nhật vẫn bị chặn. Quản lý chi nhánh chính nhập đủ các ngày đã xác nhận thì phân được. Năm sai, lựa chọn sai, POST thiếu trường, thiếu CSRF, form cũ và truy cập ngoài phạm vi đều không thay dữ liệu. |
 | T13, CL05 | Ca 25/10/2026 từ 02:45 UTC+02:00 đến 02:15 UTC+01:00 hiện đúng độ lệch trên chi tiết, lịch chi nhánh và lịch cá nhân; thời lượng 30 phút. |
 | YC03–YC05 | Ca PHUC_VU chặn NV01 khi thiếu AN_TOAN_LD và DAO_TAO_PCCC; bổ sung đủ minh chứng thì lưu 1/1. Bộ JSON gốc được giữ nguyên để các T cũ tái lập được. |
+
+## Ca hồi quy biểu mẫu hồ sơ và minh chứng ngày 27/11
+
+Chạy `manage.py test lichca.test_profile_conflicts` trên SQL Server thử riêng. Bộ này bổ sung 12 kiểm thử cho hai phát hiện của [lượt rà lại](13_RA_SOAT_LAI_M1_M3.md).
+
+| Liên quan | Thao tác và kết quả cần giữ |
+|---|---|
+| YC02, T11 | Hai tab mở NV05 đang hoạt động. Tab A ngừng hoạt động; tab B sửa tên trên form cũ bị `EMPLOYEE_EDIT_CONFLICT`. NV05 vẫn ngừng hoạt động, tên giữ bản đã lưu và CA01 vẫn 0/2 khi thử phân công. Tải lại form mới thì sửa tên được mà không bật lại nhân viên. |
+| YC02, T04, T11 | Tab A bỏ CN02 khỏi nơi nhận ca hoặc đổi ngày vào làm thành 24/11. Tab B sửa hồ sơ từ form cũ bị chặn; không phục hồi CN02 hoặc ngày cũ. Ca ngày 23/11 vẫn bị `EMPLOYEE_NOT_STARTED`. |
+| YC03–YC04, T02/T03 | Hai quản lý mở cùng minh chứng. Tab A rút hạn giấy NV01 về 22/11; tab B sửa ngày cấp trên form cũ bị `EVIDENCE_EDIT_CONFLICT`. Hạn và người xác minh của phiên A giữ nguyên, NV01 vẫn bị `DOCUMENT_EXPIRED` khi vào CA01. Kiểm cả khi chỉ người xác minh thay đổi và minh chứng không yêu cầu ngày hết hạn. |
+| YC01–YC04, T11 | Thiếu, sửa chữ ký hoặc dùng trạng thái của hồ sơ/minh chứng khác đều không ghi được qua POST lẫn dịch vụ. Thiếu CSRF bị chặn. POST nhập sai rồi gửi lại vẫn dùng trạng thái ban đầu, không tự vượt qua cập nhật của phiên khác. |
+| CL02, T14A | Hai phiên SQL Server dùng cùng trạng thái để sửa hồ sơ; chỉ một lượt lưu, lượt kia bị xung đột và DB giữ đúng bản thắng. Thử độc lập tương tự cho minh chứng. |

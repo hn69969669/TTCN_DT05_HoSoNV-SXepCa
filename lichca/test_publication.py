@@ -13,6 +13,7 @@ from django.utils import timezone
 from .models import Assignment, Branch, Employee, Evidence, ManagerBranch, ScheduleGate, Shift
 from .schedule_lock import lock_schedule
 from .services import AssignmentRejected, assign_employee, publish_shift
+from .state_tokens import evidence_edit_token
 from .test_assignments import berlin_time, seed_ca01
 
 
@@ -178,6 +179,7 @@ class PublicationAcceptanceTests(TransactionTestCase):
                 manager_client, evidence_edit, evidence_type=document.evidence_type_id,
                 issued_on=document.issued_on.isoformat(), valid_from=document.valid_from.isoformat(),
                 valid_until="2026-11-22",
+                expected_state=evidence_edit_token(document),
             ), employee_detail, fetch_redirect_response=False)
 
             connection.close()

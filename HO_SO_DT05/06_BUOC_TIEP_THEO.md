@@ -1,8 +1,10 @@
 # Việc tiếp theo của Hiệp và Chung
 
-## Điểm tiếp tục sau sửa lỗi M1–M3 ngày 26/11/2026
+## Điểm tiếp tục sau khắc phục ghi đè ngày 27/11/2026
 
-Phần mềm đã bổ sung sáu nhóm sửa trong [báo cáo hoàn thiện](12_HOAN_THIEN_M1_M3.md); bộ SQL Server đạt **99/99 kiểm thử** sau lượt cuối ngày 27/11. Các mục xây trang ở cuối tệp là hướng dẫn lịch sử, không phải phần còn thiếu. Đầu việc tiếp theo là **Chung chạy lại trên máy mình**, với đầu vào gồm bản bàn giao đúng phiên bản, instance SQL Server local, Python 3.13 và ODBC 17/18. Thao tác phải chạy được cuối buổi: đăng nhập `demo_nv01` và thấy CA01 đã công bố sau khi Hiệp kiểm lượt chặn NV02, xếp NV01/NV05 và công bố.
+Hai lỗi ghi đè từ form hồ sơ/minh chứng cũ đã được sửa theo [báo cáo khắc phục](14_KHAC_PHUC_GHI_DE_HO_SO_MINH_CHUNG.md). Toàn bộ đạt **111/111 kiểm thử SQL Server** và **7/7 kiểm import**, gồm kiểm hai phiên cùng ghi. Các mục xây trang ở cuối tệp là hướng dẫn lịch sử.
+
+**Hiệp bàn giao đúng bản mã đã sửa; Chung kiểm lại trên máy mình.** Đầu vào gồm bản mới có hai sửa lỗi, instance SQL Server local, Python 3.13 và ODBC 17/18. Thử hai tab để xác nhận form cũ không bật lại NV05 hoặc phục hồi hạn giấy NV01. Thao tác cuối buổi: đăng nhập `demo_nv01` và thấy CA01 đã công bố sau khi kiểm lượt chặn NV02, xếp NV01/NV05 và công bố. Khi nhận từ GitHub, lấy bản mới trên `main` theo mục đồng bộ hai máy bên dưới và ghi `git rev-parse HEAD`; riêng commit nền `fe09b78` chưa gồm hai sửa lỗi này.
 
 Hiệp chuẩn bị bản mã và kết quả kiểm; Chung ghi chính tên máy, phiên bản, thao tác và minh chứng của mình. Hai bạn bổ sung sản phẩm cá nhân vào nhật ký M1 và nhận phản hồi Q1–Q6 cho M2 theo [danh sách còn chờ](12_HOAN_THIEN_M1_M3.md#việc-cần-xác-nhận-thực-tế). Không ghi kết quả máy Chung hay trạng thái đã duyệt trước khi có bằng chứng.
 

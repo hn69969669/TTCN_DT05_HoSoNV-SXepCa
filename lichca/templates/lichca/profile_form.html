@@ -17,5 +17,8 @@
         {% csrf_token %}
         {{ form.as_div }}
         <button type="submit">{{ submit_label }}</button>
+        {% if form.errors and reload_url %}
+            <a href="{{ reload_url }}">Tải lại dữ liệu mới nhất</a>
+        {% endif %}
     </form>
 {% endblock %}

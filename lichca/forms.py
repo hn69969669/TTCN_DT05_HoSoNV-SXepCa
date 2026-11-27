@@ -8,13 +8,17 @@ from .models import (
     DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS, SHIFT_TIME_FIELDS,
     Branch, Employee, Evidence, Shift,
 )
-from .state_tokens import shift_edit_token, sunday_edit_token
+from .state_tokens import employee_edit_token, evidence_edit_token, shift_edit_token, sunday_edit_token
 
 
 WEEK = timedelta(weeks=1)
 
 
 class EmployeeForm(forms.ModelForm):
+    expected_state = forms.CharField(
+        label="Dữ liệu đối chiếu", widget=forms.HiddenInput,
+        error_messages={"required": "Biểu mẫu thiếu thông tin đối chiếu. Hãy tải lại trước khi lưu."},
+    )
     workplaces = forms.ModelMultipleChoiceField(
         label="Chi nhánh được nhận ca", queryset=Branch.objects.order_by("code"), required=False,
         widget=forms.CheckboxSelectMultiple, help_text="Chi nhánh chính luôn được thêm vào danh sách này.",
@@ -36,9 +40,17 @@ class EmployeeForm(forms.ModelForm):
         if self.instance.pk is not None:
             self.fields["code"].disabled = True
             self.initial["workplaces"] = list(self.instance.employeebranch_set.values_list("branch_id", flat=True))
+            self.initial["expected_state"] = employee_edit_token(self.instance, self.initial["workplaces"])
+        else:
+            self.fields.pop("expected_state")
 
 
 class EvidenceForm(forms.ModelForm):
+    expected_state = forms.CharField(
+        label="Dữ liệu đối chiếu", widget=forms.HiddenInput,
+        error_messages={"required": "Biểu mẫu thiếu thông tin đối chiếu. Hãy tải lại trước khi lưu."},
+    )
+
     class Meta:
         model = Evidence
         fields = (*EVIDENCE_DETAILS_FIELDS, "reference")
@@ -56,6 +68,10 @@ class EvidenceForm(forms.ModelForm):
         type_field = self.fields["evidence_type"]
         type_field.queryset = type_field.queryset.order_by("category", "code")
         self.fields["reference"].disabled = self.instance.pk is not None
+        if self.instance.pk is not None:
+            self.initial["expected_state"] = evidence_edit_token(self.instance)
+        else:
+            self.fields.pop("expected_state")
 
 
 class ShiftScheduleForm(forms.ModelForm):

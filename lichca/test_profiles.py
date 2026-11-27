@@ -12,6 +12,7 @@ from django.urls import reverse
 from .demo_dataset import default_manager
 from .models import Branch, Employee, EmployeeBranch, Evidence, EvidenceType, ManagerBranch, ScheduleGate, Shift
 from .services import save_employee, save_evidence
+from .state_tokens import employee_edit_token, evidence_edit_token
 from .test_assignments import employee_errors, seed_ca01
 
 
@@ -22,17 +23,19 @@ def profile_data(employee=None, **changes):
         "home_branch": employee.home_branch_id if employee else Branch.objects.get(code="CN01").pk,
         "started_on": employee.started_on.isoformat() if employee else "2026-11-20",
         "active": "on",
+        **({"expected_state": employee_edit_token(employee)} if employee is not None else {}),
         **changes,
     }
 
 
-def evidence_data(code, reference, **changes):
+def evidence_data(code, reference, *, evidence=None, **changes):
     return {
         "evidence_type": EvidenceType.objects.get(code=code).pk,
         "reference": reference,
         "issued_on": "2026-11-20",
         "valid_from": "2026-11-20",
         "valid_until": "2026-11-23",
+        **({"expected_state": evidence_edit_token(evidence)} if evidence is not None else {}),
         **changes,
     }
 
@@ -196,6 +199,7 @@ class ProfileRuleTests(TestCase):
                 save_employee(
                     self.manager, employee_id=nv05.pk, code=nv05.code, display_name="Must roll back",
                     home_branch=nv05.home_branch, started_on=nv05.started_on, active=False, workplaces=[self.cn02],
+                    expected_state=employee_edit_token(nv05),
                 )
         original_name = nv05.display_name
         nv05.refresh_from_db()
@@ -238,7 +242,9 @@ class ProfileRuleTests(TestCase):
         self.client.force_login(self.other_manager)
         evidence = nv01.evidence_set.get(reference="NV01-GIAY_BEP")
         edit_evidence = reverse("lichca:evidence_edit", args=[nv01.pk, evidence.pk])
-        self.assertRedirects(self.client.post(edit_evidence, evidence_data("GIAY_BEP", "ignored-change")), detail)
+        self.assertRedirects(self.client.post(edit_evidence, evidence_data(
+            "GIAY_BEP", "ignored-change", evidence=evidence,
+        )), detail)
         self.assertEqual(default_manager(), self.manager.username)
         output = StringIO()
         call_command("seed_demo", manager=self.manager.username, allow_profile_edits=True, stdout=output)
