@@ -13,6 +13,10 @@ from dotenv import dotenv_values, load_dotenv, set_key
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def local_env_path():
+    return ROOT / (os.getenv("DT05_ENV_FILE") or ".env")
+
+
 def resolve_manager(username=None):
     """Use a local account, or create the first admin interactively."""
     from django.contrib.auth import get_user_model
@@ -44,6 +48,29 @@ def odbc_value(value):
     return "{" + value.replace("}", "}}") + "}"
 
 
+def prepare_demo(*, seed_if_empty=False, basic_demo=False, manager=None, **demo_options):
+    from django.apps import apps
+    from django.core.management import call_command
+    from django.db import transaction
+    from lichca.models import ScheduleGate
+    from lichca.schedule_lock import lock_schedule
+
+    with transaction.atomic():
+        lock_schedule()
+        if seed_if_empty and any(
+            model.objects.exists() for model in apps.get_app_config("lichca").get_models()
+            if model is not ScheduleGate
+        ):
+            print("Existing business data kept. Demo import/check skipped; use seed_demo explicitly to verify or repair samples.")
+            return False
+        if basic_demo:
+            call_command("seed_demo", manager=resolve_manager(manager), **demo_options)
+        else:
+            call_command("seed_demo", full=True, manager=manager, **demo_options)
+            call_command("check_demo_data", manager=manager, **demo_options)
+        return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--server")
@@ -55,6 +82,7 @@ def main():
     parser.set_defaults(seed_demo=True)
     parser.add_argument("--manager")
     parser.add_argument("--basic-demo", action="store_true", help="Use the original small acceptance dataset instead of the full demo.")
+    parser.add_argument("--seed-if-empty", action="store_true", help="Initialize samples only when no business data exists; preserve existing data at web startup.")
     parser.add_argument("--allow-published-drafts", action="store_true", help="Preserve demo drafts published in the app.")
     parser.add_argument("--allow-draft-edits", action="store_true", help="Preserve changes to the schedule of demo drafts.")
     parser.add_argument("--allow-profile-edits", action="store_true", help="Preserve employee profiles and evidence edited in the app.")
@@ -63,8 +91,10 @@ def main():
         parser.error("--manager cannot be used with --no-seed-demo.")
     if not args.seed_demo and args.basic_demo:
         parser.error("--basic-demo cannot be used with --no-seed-demo.")
+    if not args.seed_demo and args.seed_if_empty:
+        parser.error("--seed-if-empty cannot be used with --no-seed-demo.")
 
-    env_path = ROOT / ".env"
+    env_path = local_env_path()
     local_config = dotenv_values(env_path)
     config = {**dotenv_values(ROOT / ".env.example"), **local_config}
     # Explicit parameters override environment variables, which override the local file.
@@ -136,12 +166,8 @@ def main():
             "allow_draft_edits": args.allow_draft_edits,
             "allow_profile_edits": args.allow_profile_edits,
         }
-        if args.basic_demo:
-            call_command("seed_demo", manager=resolve_manager(args.manager), **demo_options)
-        else:
-            call_command("seed_demo", full=True, manager=args.manager, **demo_options)
-            call_command("check_demo_data", manager=args.manager, **demo_options)
-    print("Database setup completed. Local configuration is saved in .env.")
+        prepare_demo(seed_if_empty=args.seed_if_empty, basic_demo=args.basic_demo, manager=args.manager, **demo_options)
+    print(f"Database setup completed. Local configuration is saved in {env_path.name}.")
 
 
 if __name__ == "__main__":
@@ -150,7 +176,7 @@ if __name__ == "__main__":
     except Exception as error:
         # SQL drivers may echo the connection string. Remove its password before reporting.
         message = str(error)
-        password = os.environ.get("DT05_SQL_PASSWORD") or dotenv_values(ROOT / ".env").get("DT05_SQL_PASSWORD")
+        password = os.environ.get("DT05_SQL_PASSWORD") or dotenv_values(local_env_path()).get("DT05_SQL_PASSWORD")
         if password:
             message = message.replace(password, "***")
         message = re.sub(r"(?i)(PWD|PASSWORD)=([^;]*)", r"\1=***", message)

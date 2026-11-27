@@ -1,15 +1,23 @@
 from datetime import date, timedelta
 from io import StringIO
+import os
+from pathlib import Path
+from runpy import run_path
+import sys
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command, CommandError
 from django.test import SimpleTestCase, TestCase
+from dotenv import dotenv_values
 
 from lichca.models import Assignment, Branch, Employee, Evidence, ScheduleGate, Shift, SundayBaseline, SwapRequest
 from lichca.demo_dataset import table_counts
 from lichca.services import assign_employee, edit_shift, publish_shift, save_employee, save_evidence
+from lichca.state_tokens import shift_edit_token
+from scripts import setup_database
 from scripts.setup_database import resolve_manager
 from scripts.server_startup import prepare_runserver
 
@@ -22,9 +30,7 @@ class ServerStartupTests(SimpleTestCase):
         prepare_runserver(["manage.py", "runserver", "127.0.0.1:8010", "--noreload"])
         self.assertEqual(run.call_count, 2)
         for call in run.call_args_list:
-            self.assertIn("--allow-published-drafts", call.args[0])
-            self.assertIn("--allow-draft-edits", call.args[0])
-            self.assertIn("--allow-profile-edits", call.args[0])
+            self.assertIn("--seed-if-empty", call.args[0])
 
     @patch.dict("os.environ", {"RUN_MAIN": "true"})
     @patch("scripts.server_startup.subprocess.run")
@@ -46,6 +52,36 @@ class ServerStartupTests(SimpleTestCase):
         with self.assertRaises(SystemExit) as error:
             prepare_runserver(["manage.py", "runserver"])
         self.assertEqual(error.exception.code, 1)
+
+    def test_rehearsal_setup_and_django_use_a_separate_env_file(self):
+        project_root = setup_database.ROOT
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            example_env = root / ".env.example"
+            example_env.write_bytes((project_root / ".env.example").read_bytes())
+            default_env = root / ".env"
+            default_config = "DT05_SQL_DATABASE=DT05_Dev\n"
+            default_env.write_text(default_config, encoding="utf-8")
+            rehearsal_env = root / ".env.m3"
+            environment = {key: value or "" for key, value in dotenv_values(example_env).items()}
+            environment["DT05_ENV_FILE"] = str(rehearsal_env)
+
+            with (
+                patch.dict(os.environ, environment),
+                patch.object(setup_database, "ROOT", root),
+                patch.object(sys, "argv", ["setup_database.py", "--database", "DT05_M3", "--no-seed-demo"]),
+                patch.object(sys, "path", sys.path.copy()),
+                patch("scripts.setup_database.pyodbc.drivers", return_value=["ODBC Driver 17 for SQL Server"]),
+                patch("scripts.setup_database.pyodbc.connect"),
+                patch("django.core.management.call_command"),
+                patch("sys.stdout", new_callable=StringIO),
+            ):
+                setup_database.main()
+                os.environ.pop("DT05_SQL_DATABASE")
+                django_settings = run_path(str(project_root / "config" / "settings.py"))
+
+            self.assertEqual(django_settings["DATABASES"]["default"]["NAME"], "DT05_M3")
+            self.assertEqual(default_env.read_text(encoding="utf-8"), default_config)
 
 
 class AutomaticSeedTests(TestCase):
@@ -158,7 +194,7 @@ class FullSeedTests(TestCase):
         ca01 = Shift.objects.get(code="CA01")
         edited_end = ca01.end_at - timedelta(minutes=1)
         edit_shift(
-            manager, "CA01", start_at=ca01.start_at, end_at=edited_end,
+            manager, "CA01", expected_state=shift_edit_token(ca01), start_at=ca01.start_at, end_at=edited_end,
             break_start=ca01.break_start, break_end=ca01.break_end, required_count=3,
         )
         assign_employee(manager, "CA01", "NV04")

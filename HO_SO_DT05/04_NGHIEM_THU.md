@@ -2,11 +2,11 @@
 
 Toàn bộ hồ sơ và lịch dưới đây là dữ liệu hư cấu. [Bộ cơ bản](du_lieu_mau.json) có **2 chi nhánh, 1 vị trí, 5 nhân viên, 14 minh chứng, 52 hàng lịch nền Chủ nhật cho NV01, 4 ca và 1 phân công**. Khi nạp cùng [phần mở rộng](du_lieu_mau_mo_rong.json), bộ đầy đủ có **5 chi nhánh, 5 vị trí, 10 nhân viên, 39 minh chứng, 520 hàng lịch nền Chủ nhật, 15 ca, 11 phân công và 5 đơn đổi ca**. Ba trạng thái đơn trong bộ đầy đủ là dữ liệu đã chuẩn bị để đối chiếu khi thử chức năng.
 
-## Bộ dữ liệu cơ bản
+## Bộ cơ bản dùng khi trao đổi M2
 
 | Dữ liệu | Cách đọc và tình huống cần xem |
 |---|---|
-| CN01, CN02 và BEP | Hai chi nhánh có nhu cầu xếp ca bếp. Hồ sơ NV01 thuộc CN01 và có thể nhận ca ở cả hai nơi. Dùng để kiểm quyền liên chi nhánh và trùng lịch. |
+| CN01, CN02 và BEP | Hai chi nhánh có nhu cầu xếp ca bếp. Hồ sơ NV01 thuộc CN01 và có thể nhận ca ở cả hai nơi. Dùng để trao đổi quyền liên chi nhánh và kiểm trùng lịch. |
 | NV01–NV05 và minh chứng | Vị trí BEP trong mẫu yêu cầu giấy điều kiện bếp (GIAY_BEP), chứng nhận vệ sinh ban đầu (IFSG_DAU) và lần hướng dẫn lại (IFSG_NHAC). NV02 có GIAY_BEP hết hạn ngày 22/11/2026. NV03 thiếu IFSG_NHAC. NV01 và NV05 đủ hồ sơ cho ví dụ CA01. |
 | CA01 và CA02 | Cả hai là ca nháp ngày 23/11. CA01 của CN01 cần 2 người và đang trống, làm từ 09:00 đến 17:30, nghỉ 12:00–12:30. CA02 của CN02 cần 1 người và trùng CA01 trong khoảng 12:00–16:00. |
 | CA03 | Ca ngày 25/11 ở CN01, đã công bố với NV04 trong dữ liệu. Dùng mã phân công DEMO-CA03-NV04 cho tình huống đổi ca với CA01 sau khi CA01 được công bố. |
@@ -24,18 +24,18 @@ Toàn bộ hồ sơ và lịch dưới đây là dữ liệu hư cấu. [Bộ c�
 
 ## Kết quả kiểm bộ dữ liệu
 
-Ngày **20/11/2026**, chạy trên SQL Server cục bộ với mã ứng dụng tại commit `c2f5a99`. Hai lượt kiểm dùng database thử riêng được tạo mới và dọn sau khi chạy.
+Ngày **20/11/2026**, chạy trên SQL Server local của Hiệp với mã ứng dụng tại commit `c2f5a99`. Hai lượt kiểm dùng database thử riêng được tạo mới và dọn sau khi chạy.
 
 | Phần đã chạy | Kết quả thực tế |
 |---|---|
 | Bộ kiểm thử Django `lichca` | **16/16 đạt.** Đối chiếu số dòng bộ cơ bản, nạp lại hai bộ không sinh dòng trùng, kiểm NV02, NV03, CA01, CA03 và lịch nền NV01. Các ca xung đột kiểm tra rollback khi nạp. [Bộ test](../lichca/tests.py) |
 | Import `auto_import.sql` | Kiểm đạt tạo schema và nạp bộ đầy đủ trên database trống, lịch sử migration khớp Django, chạy lại giữ số dòng, bù bản ghi mẫu thiếu, giữ dữ liệu riêng, rollback khi có xung đột, phát hiện ràng buộc bị vô hiệu và nâng từ bộ cơ bản mà giữ tài khoản quản lý. [Script kiểm import](../scripts/verify_sql_import.py) |
 
-Các kết quả trên ghi nhận việc khởi tạo và kiểm bộ mẫu. T01–T15 là kịch bản nghiệm thu chức năng dự kiến.
+Các kết quả trên xác nhận khả năng khởi tạo và kiểm bộ mẫu trên môi trường Hiệp. T01–T15 bên dưới là ca nghiệm thu chức năng của phiên bản tối thiểu đang trình duyệt.
 
 ## Kịch bản và kết quả mong đợi
 
-Các dòng T01–T15 mô tả kết quả dự kiến của sản phẩm theo [quy tắc mô phỏng](02_YEU_CAU.md). Ghi kết quả chạy thực tế khi chức năng đã được triển khai.
+Các dòng T01–T15 mô tả kết quả dự kiến của sản phẩm theo [phương án Q1–Q6 đang trình duyệt](05_XAC_NHAN_M2.md). Ghi kết quả chạy thực tế khi chức năng đã được triển khai.
 
 | Mã | Chuẩn bị và thao tác | Kết quả mong đợi |
 |---|---|---|
@@ -56,3 +56,17 @@ Các dòng T01–T15 mô tả kết quả dự kiến của sản phẩm theo [q
 | T15 | **A.** Sau T01, NV01 thử gửi đơn bằng phân công của NV05 ở CA01 và NV04 ở CA03. Ở lượt riêng, NV01 dùng phân công của mình ở CA01 còn nháp để xin đổi với NV04 ở CA03. **B.** Sau T01, NV01 và NV05 gửi hai đơn khác cặp cùng xin đổi với NV04 ở CA03. Quản lý duyệt đơn của NV01 trước, sau đó thử duyệt đơn của NV05. | **A.** Chặn gửi sai chủ sở hữu hoặc ca nháp, không tạo đơn. **B.** Đơn thứ hai báo lịch đã thay đổi, giữ PENDING và giữ nguyên chủ sở hữu sau lần duyệt đầu. |
 
 **Ghi nhận khi có sản phẩm.** Mỗi kết quả M5 gồm mã ca thử, Git commit, máy/phiên bản SQL Server, thời điểm thử, người chạy, kết quả thực tế, đạt/trượt và liên kết bằng chứng. Khi có lỗi, ghi bước tái hiện, người sửa, phiên bản sửa và kết quả chạy lại trên máy còn lại. Ưu tiên lỗi làm lộ hồ sơ, xếp người không đủ điều kiện, công bố sai hoặc chỉ đổi được một trong hai lịch.
+
+## Ca hồi quy bổ sung sau rà soát M1–M3 ngày 26/11
+
+Các ca sau bổ sung cho T hiện có. Chạy trên SQL Server thử bằng `manage.py test lichca.test_m1_m3`.
+
+| Liên quan | Thao tác và kết quả cần giữ |
+|---|---|
+| T01, T11, T13 | Ngày vào làm 24/11 chặn NV01 vào CA01 ngày 23/11 bằng `EMPLOYEE_NOT_STARTED`; đúng ngày 23/11 đạt. Đổi hồ sơ sau phân công thì công bố kiểm lại và giữ nháp nếu sai. Ngày làm thực đầu tiên tính sau khoảng nghỉ qua nửa đêm. |
+| T12, T14A | Hai form cùng mở nhu cầu 2: phiên A lưu 3, phiên B sửa giờ trên form cũ bị `SHIFT_EDIT_CONFLICT`; DB giữ nhu cầu 3. Hai phiên SQL dùng cùng trạng thái chỉ một lần lưu. Token thiếu, bị sửa hoặc thuộc ca khác đều bị chặn. |
+| T07, CL04 | Sau khi đổi 04/01 thành nghỉ và xếp CA04 thành 1/1, khóa `demo_nv02` rồi mở lại web. Giữ lịch nền, phân công và trạng thái khóa; web vẫn nhận HTTP. Lệnh seed riêng vẫn báo xung đột. |
+| T08, T11 | Tạo hồ sơ và tài khoản mới, gắn bằng `configure_account`, xếp và công bố. Người đó thấy CA01, người khác không xem được bằng sửa tham số. Chặn người cấp quyền sai vai trò và không giành liên kết hồ sơ đã có. |
+| T07, T11 | Hồ sơ mới có 0 dòng Chủ nhật vẫn bị chặn. Quản lý chi nhánh chính nhập đủ các ngày đã xác nhận thì phân được. Năm sai, lựa chọn sai, POST thiếu trường, thiếu CSRF, form cũ và truy cập ngoài phạm vi đều không thay dữ liệu. |
+| T13, CL05 | Ca 25/10/2026 từ 02:45 UTC+02:00 đến 02:15 UTC+01:00 hiện đúng độ lệch trên chi tiết, lịch chi nhánh và lịch cá nhân; thời lượng 30 phút. |
+| YC03–YC05 | Ca PHUC_VU chặn NV01 khi thiếu AN_TOAN_LD và DAO_TAO_PCCC; bổ sung đủ minh chứng thì lưu 1/1. Bộ JSON gốc được giữ nguyên để các T cũ tái lập được. |

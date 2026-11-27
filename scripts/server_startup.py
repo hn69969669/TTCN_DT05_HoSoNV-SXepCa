@@ -19,10 +19,10 @@ def prepare_runserver(argv=None):
     if os.environ.get("RUN_MAIN") == "true":
         return
 
-    print("Checking SQL Server, migrations and required demo data before starting the web...", flush=True)
+    print("Checking SQL Server and migrations; initializing demo only for an empty database...", flush=True)
     result = subprocess.run(
         [sys.executable, "-u", str(ROOT / "scripts" / "setup_database.py"),
-         "--allow-published-drafts", "--allow-draft-edits", "--allow-profile-edits"],
+         "--seed-if-empty"],
         cwd=ROOT,
         check=False,
     )

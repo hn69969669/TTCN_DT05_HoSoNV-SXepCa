@@ -13,9 +13,9 @@ Mở PowerShell trong thư mục dự án. Cấu hình local đã lưu ở .env.
 .\start_server.cmd
 ```
 
-Script chuẩn bị `.venv`/thư viện nếu thiếu, kiểm kết nối SQL Server, tạo database nếu thiếu, chạy migration, nạp các hàng mẫu còn thiếu và xác minh dữ liệu đầy đủ trước khi mở web. Khi SQL lỗi hoặc hàng mẫu có nội dung xung đột, script dừng và báo lý do. Không ghi đè hàng mẫu đã bị sửa.
+Script chuẩn bị `.venv`/thư viện nếu thiếu, kiểm kết nối SQL Server, tạo database nếu thiếu và chạy migration trước khi mở web. Chỉ nạp bộ mẫu khi chưa có dữ liệu nghiệp vụ. Khi database đã có dữ liệu, giữ nguyên hồ sơ, lịch nền, phân công và tài khoản, kể cả tài khoản mẫu đã khóa. Lỗi kết nối hoặc migration vẫn dừng khởi động. Lệnh import/`seed_demo` và `check_demo_data` riêng vẫn đối chiếu mẫu nghiêm ngặt và báo xung đột; dùng các lệnh đó khi chủ động kiểm hoặc phục hồi mẫu.
 
-Lệnh Django quen thuộc cũng tự kiểm SQL/migrate/seed trước khi khởi động (cần có môi trường Python sẵn):
+Lệnh Django quen thuộc cũng tự kiểm SQL/migration và khởi tạo mẫu nếu database trống (cần có môi trường Python sẵn):
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py runserver
@@ -28,6 +28,8 @@ Việc chuẩn bị dữ liệu chỉ chạy một lần khi bật server, khôn
 ```
 
 Thông số SQL truyền vào được lưu trong `.env`. Thêm `-InstallDependencies` nếu vừa cập nhật requirements; `-NoReload` nếu muốn tắt autoreload. Dừng server bằng Ctrl+C. Script này dùng cho phát triển/demo local; kiểm dữ liệu trước khi nhận request, không chạy migration song song với request.
+
+Đặt `$env:DT05_ENV_FILE = '.env.m3-chung'` trước các lệnh nếu muốn dùng cấu hình tổng duyệt riêng. Cài đặt, Django và script kiểm import cùng đọc tệp được chọn; `.env` mặc định được giữ nguyên.
 
 Mở http://127.0.0.1:8000/ hoặc http://127.0.0.1:8000/admin/.
 Database demo local là DT05_Demo, instance localhost\HIEP, Windows Authentication và ODBC Driver 17. Bộ mẫu đầy đủ đã được nạp bằng script import; database DT05_Dev cũ được giữ riêng. Máy khác dùng thông số SQL Server trong `.env` của máy đó.
@@ -91,16 +93,30 @@ Khi triển khai máy chủ dùng chung, cấu hình xác thực và chứng ch�
 
 Bắt đầu từ [việc tiếp theo của Hiệp và Chung](HO_SO_DT05/06_BUOC_TIEP_THEO.md).
 
-- [Hồ sơ kỹ thuật DT05](HO_SO_DT05/README.md)
+- [Hồ sơ trình duyệt M2 và tài liệu thiết kế](HO_SO_DT05/README.md)
 - [Lộ trình 18 buổi](LO_TRINH_DT05.md)
 - [Hướng dẫn làm việc và chuẩn bị M2](BAT_DAU_DT05.md)
 
 Mỗi máy có database riêng. Chia sẻ models, migration và dữ liệu giả lập qua Git.
-Thiết kế nghiệp vụ nằm trong HO_SO_DT05. Lệnh `seed_demo` đọc bộ JSON và nạp dữ liệu thử ngay khi import.
-Models và migration đã có cho 12 bảng nghiệp vụ cùng bảng khóa kỹ thuật `ScheduleGate` trong lichca.
-Hiện app chỉ có route trang chủ; Admin chưa đăng ký các bảng nghiệp vụ. Các màn hình và dịch vụ trong thiết kế vẫn cần triển khai.
-Nhóm triển khai tiếp form, phân quyền chi nhánh và dịch vụ kiểm tra/lưu lịch theo thiết kế.
-Các điều kiện liên bảng như tổng giờ làm, trùng ca và số người trong ca cần được kiểm tra trong dịch vụ ghi.
+
+M3 đã có các màn hình quản lý hồ sơ và minh chứng, tạo và sửa ca nháp, phân công, công bố và xem lịch cá nhân. Dịch vụ kiểm tra quyền chi nhánh, điều kiện hồ sơ, trùng lịch, giờ làm, thời gian nghỉ và số Chủ nhật nghỉ khi lưu. Lệnh `seed_demo` đọc bộ JSON và nạp dữ liệu thử.
+
+Ngày 26/11 bổ sung kiểm ngày vào làm, chặn ghi đè ca từ form cũ, nhập lịch nền Chủ nhật theo năm và gắn tài khoản bằng lệnh quản trị. Giờ ca luôn kèm độ lệch UTC để phân biệt giờ lặp tại Berlin. [Kết quả sửa và các bước hoàn tất M1–M3](HO_SO_DT05/12_HOAN_THIEN_M1_M3.md).
+
+## Tài khoản nghiệp vụ và lịch Chủ nhật
+
+Quản trị kỹ thuật tạo tài khoản nhân viên/quản lý trong **Người sử dụng** của Django Admin, để tắt `is_staff` và `is_superuser`. Dùng tài khoản cài đặt riêng đang hoạt động để gắn hồ sơ hoặc đặt toàn bộ phạm vi chi nhánh:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py configure_account --actor ADMIN_CAI_DAT --username nhanvien_moi --employee NV-MOI
+.\.venv\Scripts\python.exe manage.py configure_account --actor ADMIN_CAI_DAT --username quanly_moi --branches CN01 CN02
+```
+
+Thay tên/mã bằng bản ghi đã tồn tại. Lệnh chạy tại máy quản trị có quyền truy cập database, kiểm quyền tài khoản `--actor` và dùng khóa lịch. Không tự tạo mật khẩu, không đổi liên kết của người khác. `--branches` thay toàn bộ phạm vi cũ; truyền `--branches` không kèm mã để thu hồi hết. Tài khoản quản trị cài đặt không được gắn hồ sơ hoặc chi nhánh. Nhân viên đăng nhập thấy lịch cá nhân từ hồ sơ đã gắn.
+
+Quản lý chi nhánh chính mở **Nhân sự → hồ sơ → Lịch nền Chủ nhật**, chọn năm, rồi ghi những ngày đã có xác nhận. “Chưa có thông tin” giữ ngày đó thiếu dữ liệu; không tự suy ra các ngày trước khi vào làm là nghỉ. Thông báo `SUNDAY_DATA_MISSING` trên ca có liên kết bổ sung nếu người xem được quản lý hồ sơ. Khi hai người cùng sửa, tải lại biểu mẫu nếu hệ thống báo dữ liệu đã thay đổi.
+
+Mở database tổng duyệt với tệp cấu hình riêng và chạy kịch bản CA01 bằng các vai trò quản lý và nhân viên. [Hướng dẫn tổng duyệt M3](HO_SO_DT05/06_BUOC_TIEP_THEO.md#tổng-duyệt-m3-ngày-26112026) · [Kết quả và ảnh minh chứng](HO_SO_DT05/10_BAN_GIAO_M3.md)
 
 ## Kiểm tra khi thay đổi code
 

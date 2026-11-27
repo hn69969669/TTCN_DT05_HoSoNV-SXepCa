@@ -1,4 +1,55 @@
-# Việc tiếp theo sau phiên bản khởi tạo
+# Việc tiếp theo của Hiệp và Chung
+
+## Điểm tiếp tục sau sửa lỗi M1–M3 ngày 26/11/2026
+
+Phần mềm đã bổ sung sáu nhóm sửa trong [báo cáo hoàn thiện](12_HOAN_THIEN_M1_M3.md); bộ SQL Server đạt **99/99 kiểm thử** sau lượt cuối ngày 27/11. Các mục xây trang ở cuối tệp là hướng dẫn lịch sử, không phải phần còn thiếu. Đầu việc tiếp theo là **Chung chạy lại trên máy mình**, với đầu vào gồm bản bàn giao đúng phiên bản, instance SQL Server local, Python 3.13 và ODBC 17/18. Thao tác phải chạy được cuối buổi: đăng nhập `demo_nv01` và thấy CA01 đã công bố sau khi Hiệp kiểm lượt chặn NV02, xếp NV01/NV05 và công bố.
+
+Hiệp chuẩn bị bản mã và kết quả kiểm; Chung ghi chính tên máy, phiên bản, thao tác và minh chứng của mình. Hai bạn bổ sung sản phẩm cá nhân vào nhật ký M1 và nhận phản hồi Q1–Q6 cho M2 theo [danh sách còn chờ](12_HOAN_THIEN_M1_M3.md#việc-cần-xác-nhận-thực-tế). Không ghi kết quả máy Chung hay trạng thái đã duyệt trước khi có bằng chứng.
+
+## Tổng duyệt M3 ngày 26/11/2026
+
+Xem kết quả theo YC01–YC09, phần trình diễn của mỗi thành viên và 11 ảnh chụp từ web, gồm hai ảnh tra cứu Django Admin. [Hồ sơ bàn giao M3](10_BAN_GIAO_M3.md)
+
+### Mở môi trường tổng duyệt
+
+Trên máy Hiệp, database tổng duyệt đã nạp bộ mẫu đầy đủ và CA01 bắt đầu ở mức 0/2. Từ gốc repo, chạy hai lệnh sau trong cùng cửa sổ PowerShell.
+
+```powershell
+$env:DT05_ENV_FILE = '.env.m3-20261126'
+.\start_server.cmd -Address '127.0.0.1:8016'
+```
+
+Mở [trang đăng nhập tổng duyệt](http://127.0.0.1:8016/login/). Thông tin đăng nhập các tài khoản mẫu nằm ở `.local/m3-20261126/tai-khoan.txt` trên máy Hiệp. Dừng server bằng Ctrl+C.
+
+Trên máy Chung, điều kiện đầu vào là đã cài thư viện Python, biết instance SQL Server và có quyền tạo database trên máy của mình. Từ gốc repo, mở một cửa sổ PowerShell riêng. Thay `localhost\TEN_INSTANCE` bằng instance local, rồi chọn một tên database mới cho lần tổng duyệt.
+
+```powershell
+$env:DT05_ENV_FILE = '.env.m3-chung'
+.\.venv\Scripts\python.exe scripts/setup_database.py --server 'localhost\TEN_INSTANCE' --database DT05_M3_TongDuyet
+```
+
+Khi lệnh báo hoàn tất, đặt mật khẩu mẫu trên máy đó cho `quanly01`, `quanly02`, `demo_nv01`, `demo_nv02` và `demo_nv05`. Ví dụ với tài khoản CN01, chạy `.\.venv\Scripts\python.exe manage.py changepassword quanly01`. Mở web bằng `.\start_server.cmd -Address '127.0.0.1:8016'` trong cùng cửa sổ. Thiết lập và khởi động đều dùng tệp được chọn bởi `DT05_ENV_FILE`. Để bắt đầu lại từ 0/2, dùng một tên database mới cùng tệp cấu hình riêng.
+
+### Kịch bản trình diễn
+
+| Người trình diễn | Thao tác | Dấu hiệu đạt |
+|---|---|---|
+| Hiệp · T02, T03 | Dùng `quanly01` mở **Ca làm việc**, lọc CN01 và tuần **23–29/11/2026**. Mở CA01, thử chọn NV02 rồi NV03. | NV02 báo `GIAY_BEP` hết hạn 22/11/2026. NV03 báo thiếu `IFSG_NHAC`. Tải lại vẫn ở 0/2. |
+| Hiệp · T01 | Chọn NV01 và tải lại trang ca. | CA01 hiện 1/2 và còn ở trạng thái nháp. Chỉ hiện nút **Công bố ca** khi đủ hai người. |
+| Chung · T08, T11 | Dùng phiên đăng nhập riêng cho `demo_nv01`, chọn tuần **23–29/11/2026**. Trong phiên `quanly02`, thử mở đường dẫn chi tiết CA01 lấy từ phiên CN01. | Nhân viên chưa thấy CA01. Quản lý CN02 bị từ chối truy cập CA01. |
+| Chung · T01, T08 | Trở lại phiên `quanly01`, thêm NV05 và công bố CA01. Tải lại chi tiết, rồi xem **Lịch của tôi** ở cùng tuần bằng `demo_nv01`, `demo_nv05` và `demo_nv02`. | Ca hiện **Đã công bố**, đúng 2/2 người và có người, giờ công bố. NV01 và NV05 thấy ca, NV02 không thấy. |
+
+Để diễn cảnh báo Q4 trong buổi 27/11, dùng ca bếp mới ở CN01 ngày **30/11/2026** từ **09:00 đến 13:00** giờ Berlin và nhu cầu 1 người. Xếp NV01, công bố, rồi trong hồ sơ NV01 sửa hạn của `NV01-GIAY_BEP` về 29/11. Mở lại chi tiết ca mới để thấy cảnh báo và trạng thái **Đã công bố**. Sửa hạn về 31/12/2026 và tải lại để kiểm cảnh báo đã hết.
+
+### Ghi nhận buổi thử
+
+Ngày 26/11, bản làm việc và bản sao mã nguồn chạy bằng môi trường Python thứ hai trên máy Hiệp đều đạt **79/79 kiểm thử SQL Server**. Database trình diễn của Hiệp giữ CA01 ở 0/2 để bắt đầu từ đầu.
+
+**Chung trình diễn Django Admin.** Mở [Admin trên máy Hiệp](http://127.0.0.1:8016/admin/) và dùng tài khoản tra cứu kỹ thuật trong tệp riêng `.local/m3-20261126/admin-tra-cuu.txt` của máy đó. Chọn **Evidences**, tìm **NV02** để thấy giấy **GIAY_BEP** hết hạn 22/11/2026. Chọn **Shifts**, tìm **CA01** để đọc trạng thái **Nháp** và cột **Đã xếp / cần** ở mức **0/2**.
+
+Trên máy Chung, quản trị viên cài đặt có thể tra cứu trực tiếp hoặc cấp tài khoản kỹ thuật riêng bằng **Người sử dụng** trong Django Admin. Với tài khoản chỉ tra cứu, bật trạng thái nhân viên quản trị (`is_staff`), cấp các quyền `view` của ứng dụng `lichca`, để trống quyền quản trị tối cao và liên kết hồ sơ hay chi nhánh. Từng bảng hiển thị theo quyền xem đã cấp. Tài khoản quản lý và nhân viên có liên kết nghiệp vụ dùng giao diện của chi nhánh hoặc lịch cá nhân.
+
+Hồ sơ bàn giao đã có ảnh minh chứng cho hai phần trình diễn. Chung thử lại T01–T03, T08, T11, T12 và Q4 trên SQL Server của mình, rồi ghi mã phiên bản và kết quả thực tế. Thao tác cuối buổi là đăng nhập NV01 và mở đúng tuần để thấy CA01 đã công bố. [Bộ kiểm công bố và lịch cá nhân](../lichca/test_publication.py) · [Kịch bản T01–T15](04_NGHIEM_THU.md)
 
 ## Tiến độ M3 ngày 20/11/2026
 
@@ -37,7 +88,7 @@ Chạy lại T02, T03 và phần hồ sơ của T11 bằng `\.venv\Scripts\pytho
 
 Chạy lại Q4 bằng `\.venv\Scripts\python.exe manage.py test lichca.test_publication`. Cảnh báo xuất hiện trên chi tiết ca đã công bố và còn sắp tới, dựa trên điều kiện hiện tại của từng người. [Bộ kiểm công bố và cảnh báo](../lichca/test_publication.py)
 
-**Việc tiếp theo**. Chung chạy lại T01–T03, T08, T11, T12 và Q4 trên SQL Server của mình. Hiệp đối chiếu kết quả và chuẩn bị dữ liệu cho buổi tổng duyệt M3.
+**Cập nhật tổng duyệt ngày 26/11.** Phần chuẩn bị và kết quả trên máy Hiệp đã ghi trong [hồ sơ bàn giao M3](10_BAN_GIAO_M3.md). Chung đối chiếu lại trên máy của mình.
 
 ## 1. Đồng bộ hai máy trước khi chia code
 
@@ -68,7 +119,7 @@ Dừng máy chủ bằng Ctrl+C sau khi thử. Ghi commit, kết quả và lỗi
 
 Các phần có thể triển khai trước gồm danh mục, nhập hồ sơ, hiển thị dữ liệu và form ca theo cấu trúc hiện có. Đối với ngưỡng giờ, Chủ nhật, công bố và đổi ca, lưu quyết định Q1–Q6 cạnh mã yêu cầu chịu ảnh hưởng. Nếu chưa nhận phản hồi, ghi rõ quy tắc demo đang áp dụng khi trình diễn.
 
-## 3. Hiệp kiểm tra lệnh nạp bộ mẫu
+## 3. Lịch sử triển khai lệnh nạp bộ mẫu
 
 Lệnh đã có trong lichca/management/commands/seed_demo.py, đọc [du_lieu_mau.json](du_lieu_mau.json). Script [import trên máy mới](../scripts/HUONG_DAN_IMPORT.md) đã tự nạp mẫu. Để kiểm khả năng chạy lặp, dùng lại đúng tài khoản của lần import:
 
@@ -92,11 +143,11 @@ Tham số manager trỏ đến tài khoản đang có trên máy. Lệnh phải 
 
 **Chung kiểm tra độc lập.** Chạy migrate rồi seed_demo trên máy mình. Đối chiếu được 2 chi nhánh, 1 vị trí, 5 nhân viên, 3 loại minh chứng, 3 yêu cầu theo vị trí, 14 minh chứng, 52 hàng Chủ nhật, 4 ca và 1 phân công. Chạy seed_demo lần hai, số bản ghi giữ nguyên. Cố tình đổi một tham chiếu trong bản JSON dùng riêng để thử, bảo đảm lỗi chỉ rõ bản ghi và database giữ nguyên.
 
-## 4. Chung dựng màn hình đọc dữ liệu
+## 4. Lịch sử triển khai màn hình đọc dữ liệu
 
 Trong lúc Hiệp kiểm tra lệnh nạp hiện có, **Chung** làm ba việc theo thứ tự.
 
-1. Đăng ký các bảng nghiệp vụ ở lichca/admin.py với chế độ chỉ xem để hai bạn đối chiếu dữ liệu nạp. Hiện các cột mã, tên, ngày hiệu lực và trạng thái, có ô tìm mã nhân viên và mã ca. Các thao tác sửa lịch sẽ đi qua dịch vụ được thiết kế ở bước 5.
+1. Tra cứu 12 bảng nghiệp vụ và hàng khóa kỹ thuật trong Django Admin theo hướng dẫn tổng duyệt ở đầu tài liệu. Đối chiếu mã nhân viên, giấy còn hiệu lực, trạng thái ca và số người. Thao tác thay đổi lịch đi qua dịch vụ nghiệp vụ.
 2. Tạo trang /nhan-su/ và /nhan-su/{id}/ để quản lý xem nhân viên, nơi được làm và minh chứng. Dùng quan hệ ManagerBranch, home_branch và EmployeeBranch đúng phạm vi trong thiết kế. Kiểm quyền ở máy chủ khi người dùng thay ID trên đường dẫn.
 3. Tạo trang /ca/{id}/ hiển thị CA01 gồm chi nhánh, vị trí, ngày/giờ, khoảng nghỉ, trạng thái và số người đã xếp/cần. Màn hình mở ra ở mức 0/2 trên dữ liệu gốc. Chuẩn bị form chọn nhân viên nhưng chỉ báo lưu thành công khi bước 5 đã thực sự ghi được xuống database.
 
@@ -104,7 +155,7 @@ Trong lúc Hiệp kiểm tra lệnh nạp hiện có, **Chung** làm ba việc t
 
 **Cách biết đã xong.** Mở NV02 và thấy GIAY_BEP hết hạn 22/11/2026, mở NV03 và nhận ra còn thiếu IFSG_NHAC, mở CA01 và thấy nhu cầu hai người. Một quản lý CN02 không thể mở hồ sơ chi tiết thuộc CN01 bằng cách đổi URL.
 
-## 5. Hai bạn cùng hoàn thành phân công đầu tiên
+## 5. Lịch sử triển khai phân công đầu tiên
 
 **Hiệp** tạo lichca/services.py. Chung gọi các hàm đó từ form POST. Hợp đồng chi tiết có trong [thiết kế](03_THIET_KE.md). Trước tiên hoàn thành đúng ví dụ CA01, sau đó bổ sung từng quy tắc còn lại.
 

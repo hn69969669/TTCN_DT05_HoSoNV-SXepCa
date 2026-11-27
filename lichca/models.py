@@ -161,6 +161,11 @@ class SundayBaseline(models.Model):
             ),
         ]
 
+    def clean(self):
+        super().clean()
+        if isinstance(self.sunday_date, date) and self.sunday_date.weekday() != 6:
+            raise ValidationError({"sunday_date": "Lịch nền chỉ nhận ngày Chủ nhật."})
+
 
 class Shift(models.Model):
     class Status(models.TextChoices):

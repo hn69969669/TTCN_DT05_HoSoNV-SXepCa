@@ -8,6 +8,7 @@ from .models import (
     DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS, SHIFT_TIME_FIELDS,
     Branch, Employee, Evidence, Shift,
 )
+from .state_tokens import shift_edit_token, sunday_edit_token
 
 
 WEEK = timedelta(weeks=1)
@@ -118,6 +119,56 @@ class ShiftCreateForm(ShiftScheduleForm):
         self.fields["branch"].queryset = managed_branches(actor).order_by("code")
         position_field = self.fields["position"]
         position_field.queryset = position_field.queryset.order_by("code")
+
+
+class ShiftEditForm(ShiftScheduleForm):
+    expected_state = forms.CharField(
+        widget=forms.HiddenInput,
+        error_messages={"required": "Biểu mẫu thiếu thông tin đối chiếu. Hãy tải lại trước khi lưu."},
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["expected_state"] = shift_edit_token(self.instance)
+
+
+class SundayYearForm(forms.Form):
+    year = forms.IntegerField(label="Năm", min_value=1900, max_value=9998)
+
+
+class SundayBaselineForm(forms.Form):
+    year = forms.IntegerField(min_value=1900, max_value=9998, widget=forms.HiddenInput)
+    expected_state = forms.CharField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, employee, year, records, **kwargs):
+        super().__init__(*args, **kwargs)
+        records = list(records)
+        self.initial["year"] = year
+        self.initial["expected_state"] = sunday_edit_token(employee.pk, year, records)
+        baseline = {record.sunday_date: record.worked_elsewhere for record in records}
+        first_day = date(year, 1, 1)
+        first_sunday = first_day + timedelta(days=(6 - first_day.weekday()) % 7)
+        self.day_fields = {}
+        day = first_sunday
+        while day.year == year:
+            field = "day_" + day.strftime("%Y%m%d")
+            self.day_fields[field] = day
+            self.fields[field] = forms.ChoiceField(
+                label=day.strftime("%d/%m/%Y"),
+                choices=[("unknown", "Chưa có thông tin"), ("off", "Không làm ngoài ứng dụng"),
+                         ("worked", "Có làm ngoài ứng dụng")],
+                initial="worked" if baseline.get(day) else ("off" if day in baseline else "unknown"),
+            )
+            day += timedelta(days=7)
+
+    def clean(self):
+        cleaned = super().clean()
+        days = {}
+        for field, day in self.day_fields.items():
+            value = cleaned.pop(field, "unknown")
+            days[day] = {"unknown": None, "off": False, "worked": True}.get(value)
+        cleaned["days"] = days
+        return cleaned
 
 
 class AssignmentForm(forms.Form):

@@ -16,38 +16,31 @@ skinparam activityBorderColor #385B70
 skinparam stateBackgroundColor #EFF5F8
 skinparam stateBorderColor #385B70
 hide footbox
-skinparam maxMessageSize 430
-actor "Quản lý chi nhánh" as QL
-boundary "Form phân công" as UI
+actor "Quản lý" as QL
+boundary "Form" as UI
 control "Dịch vụ xếp ca" as S
 database "SQL Server" as DB
-QL -> UI : Chọn nhân viên và ca
-UI -> S : assign_employee(...)
+QL -> UI : Chọn người và ca
+UI -> S : assign_employee
 group transaction.atomic()
-  S -> DB : Khóa ScheduleGate(id=1); đọc lại quyền, ca, hồ sơ và lịch
-  DB --> S : Dữ liệu hiện hành
-  alt Sai quyền, ca không nháp, trùng người hoặc hết chỗ
-    S -> S : Chuẩn bị kết quả từ chối
-  else Kiểm tra sơ bộ đạt
-    S -> S : evaluate_assignment trên lịch dự kiến\n(hồ sơ suốt ca; trùng giờ; nghỉ; tổng giờ; Chủ nhật)
-    alt OK
-      S -> DB : Tạo Assignment và đếm lại số phân công
-      alt Ghi và commit thành công
-        S -> DB : COMMIT khi thoát atomic thành công
-        S -> S : Chuẩn bị kết quả thành công
-      else Lỗi ghi hoặc commit
-        S -> DB : ROLLBACK toàn bộ
-        S -> S : Chuẩn bị kết quả lỗi
+  S -> DB : Khóa ScheduleGate(1)
+  S -> DB : Đọc quyền, ca và nhân viên
+  alt Sai quyền, ca khóa, sai chi nhánh hoặc trùng người
+    S -> S : Dừng, giữ nguyên ca
+  else Đủ điều kiện sơ bộ
+    S -> S : evaluate_assignment (Hình 10)
+    alt BLOCKED / NEED_DATA
+      S -> S : Giữ nguyên ca, trả lý do
+    else OK
+      S -> DB : Đếm người hiện tại
+      alt Hết chỗ
+        S -> S : CAPACITY_FULL
+      else Còn chỗ
+        S -> DB : Tạo Assignment
       end
-    else BLOCKED hoặc NEED_DATA
-      S -> S : Chuẩn bị danh sách lý do; không ghi phân công
     end
   end
 end
-S --> UI : Kết quả sau khi giao dịch kết thúc
-UI --> QL : Hiển thị lý do hoặc chuyển về chi tiết ca\nđể đọc lại số người từ DB
-note over S, DB
-  Không báo thành công trước commit.
-  Kết thúc nhánh không ghi vẫn giải phóng khóa.
-end note
+S --> UI : Kết quả sau giao dịch
+UI --> QL : Lý do hoặc số người khi tải lại
 @enduml

@@ -1,6 +1,6 @@
 # Quy ước đối chiếu sơ đồ DT05
 
-Bộ nguồn chính là 13 file PlantUML trong [diagram_bao_cao](README.md), kèm SVG, PNG và trang xem. Các ghi chú dưới đây giữ tên trường, trạng thái và phạm vi thống nhất với code và thiết kế.
+Bộ nguồn chính là 14 file PlantUML trong [diagram_bao_cao](README.md), kèm SVG, PNG và trang xem. Các ghi chú dưới đây giữ tên trường, trạng thái và phạm vi thống nhất với code và thiết kế.
 
 ## Các điểm cần giữ đúng khi phát triển
 

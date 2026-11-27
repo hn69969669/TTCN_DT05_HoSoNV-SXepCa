@@ -1,9 +1,11 @@
 {% extends "lichca/base.html" %}
+{% load lichca_time %}
 
 {% block title %}Lịch của tôi{% endblock %}
 
 {% block content %}
     <h1>Lịch của tôi</h1>
+    <p>{{ employee.code }} · {{ employee.display_name }} · Tài khoản {{ user.get_username }}</p>
     <p>{{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }} · Europe/Berlin</p>
     <nav aria-label="Chọn tuần">
         {% if previous_week %}
@@ -37,11 +39,11 @@
                             <th scope="row">{{ shift.code }}</th>
                             <td>{{ shift.branch }}</td>
                             <td>{{ shift.position.name }}</td>
-                            <td>{{ shift.start_at|date:"d/m/Y H:i" }}</td>
-                            <td>{{ shift.end_at|date:"d/m/Y H:i" }}</td>
+                            <td>{{ shift.start_at|branch_datetime }}</td>
+                            <td>{{ shift.end_at|branch_datetime }}</td>
                             <td>
                                 {% if shift.break_start %}
-                                    {{ shift.break_start|date:"d/m/Y H:i" }} – {{ shift.break_end|date:"d/m/Y H:i" }}
+                                    {{ shift.break_start|branch_datetime }} – {{ shift.break_end|branch_datetime }}
                                 {% else %}—{% endif %}
                             </td>
                         </tr>

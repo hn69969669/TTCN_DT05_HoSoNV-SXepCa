@@ -16,39 +16,30 @@ skinparam activityBorderColor #385B70
 skinparam stateBackgroundColor #EFF5F8
 skinparam stateBorderColor #385B70
 hide footbox
-skinparam maxMessageSize 350
-actor "Quản lý chi nhánh" as QL
-boundary "Form xử lý đơn" as UI
+actor "Quản lý" as QL
+boundary "Form" as UI
 control "Dịch vụ đổi ca" as S
 database "SQL Server" as DB
-QL -> UI : Chọn quyết định và lý do nếu từ chối
-UI -> S : decide_swap(...)
+QL -> UI : Chọn quyết định
+UI -> S : decide_swap
 group transaction.atomic()
-  S -> DB : Khóa ScheduleGate(id=1);\nđọc lại quyền, đơn và hai phân công
-  DB --> S : Dữ liệu hiện hành
+  S -> DB : Khóa ScheduleGate(1), đọc đơn và hai lịch
   alt Sai quyền
-    S -> S : Chuẩn bị lỗi truy cập; không ghi
-  else Đã APPROVED hoặc REJECTED
-    S -> S : Dùng kết quả đang lưu
-  else PENDING và quyết định từ chối
-    S -> S : Kiểm lý do bắt buộc; chỉ chuẩn bị\nREJECTED khi có lý do
-  else PENDING và quyết định duyệt
-    S -> S : Kiểm ca tương lai đã công bố, cùng chi nhánh,\nhai chủ gốc; dựng và kiểm lịch của cả hai người
-    alt Không đạt hoặc thiếu dữ liệu
-      S -> S : Chuẩn bị lý do; giữ PENDING và hai lịch
-    else Cả hai OK
-      S -> S : Chuẩn bị hai chủ mới và APPROVED
-    end
-  end
-  opt Có quyết định mới hợp lệ
-    S -> DB : Ghi hai Assignment nếu duyệt;\nghi quyết định, người, thời điểm và lý do
-    alt Ghi và commit thành công
-      S -> DB : COMMIT khi thoát atomic thành công
-    else Lỗi ghi hoặc commit
-      S -> DB : ROLLBACK toàn bộ; trả kết quả lỗi
+    S -> S : Từ chối truy cập
+  else Đã xử lý
+    S -> S : Lấy quyết định đã lưu
+  else Từ chối đơn PENDING
+    S -> DB : Ghi REJECTED khi có lý do
+  else Duyệt đơn PENDING
+    S -> S : Kiểm hai ca và chủ gốc
+    S -> S : Kiểm lịch sau đổi của cả hai người
+    alt Hai người đạt, đơn còn hiệu lực
+      S -> DB : Đổi hai phân công và ghi APPROVED
+    else Không đạt
+      S -> S : Giữ đơn PENDING và lịch cũ
     end
   end
 end
-S --> UI : Kết quả sau khi giao dịch kết thúc
-UI --> QL : Hiển thị kết quả trong phạm vi được xem
+S --> UI : Kết quả sau giao dịch
+UI --> QL : Quyết định hoặc lý do
 @enduml

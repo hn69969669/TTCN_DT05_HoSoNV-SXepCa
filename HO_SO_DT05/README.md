@@ -1,11 +1,39 @@
-# Hồ sơ kỹ thuật DT05
+# Hồ sơ trình duyệt M2 DT05
 
-Nhóm N01 xây dựng ứng dụng hồ sơ nhân viên và xếp ca cho chi nhánh nhà hàng. Quản lý lập nhu cầu, chọn người và công bố lịch sau khi kiểm tra điều kiện. Nhân viên xem lịch cá nhân và đề nghị đổi ca.
+**Hồ sơ nhân viên và xếp ca · Nhóm N01 · Bản 0.3 ngày 20/11/2026**
 
-| Tài liệu | Nội dung |
-|---|---|
-| [Đặc tả yêu cầu rút gọn](08_DAC_TA_YEU_CAU_RUT_GON.md) · [Word](DAC_TA_YEU_CAU_RUT_GON_DT05.docx) · [PDF](DAC_TA_YEU_CAU_RUT_GON_DT05.pdf) | Bản kỹ thuật ngày 20/11/2026. Yêu cầu YC01–YC11, quy tắc mô phỏng, yêu cầu chất lượng và tiêu chí nghiệm thu. |
-| [Yêu cầu chi tiết](02_YEU_CAU.md) và [thiết kế hệ thống](03_THIET_KE.md) | Luồng nghiệp vụ, dữ liệu, phân quyền, điểm vào và hợp đồng xử lý. |
-| [Sơ đồ quy trình](07_SO_DO_QUY_TRINH_BAO_CAO.md) và [sơ đồ phân tích, thiết kế](diagram_bao_cao/README.md) | Các hình tổng quan, phân công và công bố, gửi và duyệt đổi ca. |
-| [Dữ liệu giả lập và kịch bản nghiệm thu](04_NGHIEM_THU.md) | Bộ cơ bản, phần mở rộng, hướng dẫn nạp và các trường hợp T01–T15. |
-| [Hướng dẫn cài đặt](../scripts/HUONG_DAN_IMPORT.md) và [bước tiếp theo](06_BUOC_TIEP_THEO.md) | Khởi tạo SQL Server và trình tự nối giao diện với nghiệp vụ. |
+**Cập nhật kỹ thuật ngày 26/11:** đặc tả Markdown/Word/PDF được đối chiếu ở bản **0.4**, phản ánh đúng phạm vi M3 sau sửa lỗi. Biên bản và phạm vi trình duyệt 0.3 bên dưới vẫn chờ xác nhận; không tự coi bản 0.4 là đã được duyệt. [Kết quả hoàn thiện M1–M3 và việc còn chờ](12_HOAN_THIEN_M1_M3.md).
+
+Nguyễn Hữu Hiệp và Lê Thành Chung đề nghị người hướng dẫn và người phụ trách nghiệp vụ rà quy trình, trả lời Q1–Q6 và xác nhận phạm vi tối thiểu. Hạn M2 trong bảng chương trình là **18/11/2026**. Hồ sơ hiện ở trạng thái **Trình duyệt**. [Bảng Mốc, dòng M2](https://docs.google.com/spreadsheets/d/1NY6msgE6lJuXRuEuBP4bVPVmSU7FKnFBtdhE9q2dKEU/edit?gid=634100402#gid=634100402&range=A8:F8) · [Đề bài DT05](https://docs.google.com/spreadsheets/d/1NY6msgE6lJuXRuEuBP4bVPVmSU7FKnFBtdhE9q2dKEU/edit?gid=97601406#gid=97601406&range=A9:H9)
+
+## Năm đầu ra M2
+
+| Đầu ra | Tài liệu | Trạng thái bản 0.3 |
+|---|---|---|
+| Biên bản trao đổi với người phụ trách nghiệp vụ | [Biên bản và phiếu xác nhận M2](05_XAC_NHAN_M2.md) | Có sẵn mẫu ghi hiện trạng, tình huống và nơi lưu ý kiến. Nhóm chưa có trao đổi hoặc phản hồi thực tế để điền kết luận Q1–Q6. |
+| Sơ đồ quy trình | [Sơ đồ và thuyết minh](07_SO_DO_QUY_TRINH_BAO_CAO.md) | Có ba sơ đồ đề xuất gồm tổng quan, phân công và công bố, gửi và duyệt đổi ca. Mỗi sơ đồ có tình huống cần đối chiếu với nghiệp vụ. |
+| Bộ dữ liệu giả lập | [Bộ cơ bản](du_lieu_mau.json), [phần mở rộng](du_lieu_mau_mo_rong.json), [hướng dẫn đọc và kịch bản](04_NGHIEM_THU.md) | Dùng bộ cơ bản khi trao đổi. Phần mở rộng bổ sung chi nhánh, tài khoản và ảnh chụp dữ liệu đổi ca để thử trên SQL Server. |
+| Tài liệu đặc tả yêu cầu rút gọn | [Bản nguồn](08_DAC_TA_YEU_CAU_RUT_GON.md), [Word](DAC_TA_YEU_CAU_RUT_GON_DT05.docx), [PDF](DAC_TA_YEU_CAU_RUT_GON_DT05.pdf) | Bản 0.3 trình duyệt gồm YC01–YC11, CL01–CL05, phương án Q1–Q6 và kết quả mong đợi của T01–T15. |
+| Phạm vi phiên bản tối thiểu được duyệt | [Phạm vi tối thiểu trình duyệt](09_PHAM_VI_TOI_THIEU_M2.md) | Đã nêu chức năng, tiêu chí và mốc đề xuất. Chờ người hướng dẫn và người phụ trách nghiệp vụ xác nhận cùng phiên bản. |
+
+## Cách ghi nhận phản hồi
+
+1. Khi gửi bộ hồ sơ, Chung ghi phiên bản, người nhận, ngày gửi và đường dẫn đúng bản gửi vào biên bản. Hiệp dùng các tình huống mẫu để người duyệt đối chiếu quy trình và kết quả dự kiến.
+2. Chung ghi lại cách đơn vị đang làm, các điểm đã thống nhất và mục còn mở. Với mỗi ý kiến, ghi người trả lời, thời điểm và nơi lưu minh chứng. Hai vai trò có cột phản hồi riêng cho từng Q1–Q6.
+3. Hiệp và Chung cập nhật phần bị ảnh hưởng trong sơ đồ, dữ liệu, đặc tả, phạm vi và ca nghiệm thu. Dùng biên bản thực tế và phản hồi của cả hai vai trò trên cùng phiên bản để đề nghị người hướng dẫn cập nhật mốc M2 ở trang Tiến độ. [Hướng dẫn chương trình](https://docs.google.com/spreadsheets/d/1NY6msgE6lJuXRuEuBP4bVPVmSU7FKnFBtdhE9q2dKEU/edit?gid=448416432#gid=448416432&range=A7:B10)
+
+## Nội dung gửi duyệt
+
+> Em chào anh/chị,
+>
+> Nhóm N01 gồm Nguyễn Hữu Hiệp và Lê Thành Chung xin gửi bộ hồ sơ M2 DT05 bản 0.3. Hồ sơ kèm sơ đồ quy trình, dữ liệu giả lập, đặc tả rút gọn, phạm vi đề xuất và phiếu trao đổi Q1–Q6.
+>
+> Nhóm xin lịch trao đổi với người phụ trách nghiệp vụ để đối chiếu quy trình đang dùng và xác nhận quy tắc xếp ca. Sau buổi trao đổi, nhóm sẽ gửi lại biên bản để xác nhận. Nhóm nhờ người hướng dẫn cho ý kiến về phạm vi tối thiểu và tiêu chí trình diễn M3/M4, đồng thời hướng dẫn cách nộp bổ sung M2.
+>
+> Em cảm ơn anh/chị.
+
+## Tài liệu triển khai
+
+- [Yêu cầu chi tiết](02_YEU_CAU.md) và [thiết kế hệ thống](03_THIET_KE.md).
+- [Kế hoạch nhóm](01_KE_HOACH.md), [bước tiếp theo](06_BUOC_TIEP_THEO.md) và [lộ trình](../LO_TRINH_DT05.md).
+- [Bộ sơ đồ báo cáo](diagram_bao_cao/README.md) và [hướng dẫn nạp mẫu SQL Server](../scripts/HUONG_DAN_IMPORT.md).

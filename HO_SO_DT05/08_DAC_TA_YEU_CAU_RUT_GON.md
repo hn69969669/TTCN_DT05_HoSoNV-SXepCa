@@ -2,19 +2,19 @@
 
 ## Hồ sơ nhân viên và xếp ca cho chi nhánh nhà hàng
 
-**Đề tài DT05 · Nhóm N01 · Bản kỹ thuật ngày 20/11/2026**
+**Đề tài DT05 · Nhóm N01 · Bản 0.4 ngày 26/11/2026**
 
-Tài liệu mô tả thiết kế và tiêu chí nghiệm thu của ứng dụng.
+Nguyễn Hữu Hiệp và Lê Thành Chung trình duyệt M2. Q1–Q6 và phạm vi tối thiểu chờ người hướng dẫn và người phụ trách nghiệp vụ xác nhận.
 
 ## 1 Mục tiêu và phạm vi
 
 Ứng dụng web hỗ trợ quản lý chi nhánh lưu hồ sơ nhân viên, xác định nhu cầu nhân sự và phân công ca có kiểm tra điều kiện. Nhân viên xem lịch cá nhân đã công bố, gửi đề nghị hoán đổi và theo dõi kết quả. Mục tiêu là ngăn phân công không hợp lệ, thể hiện rõ số người còn thiếu và giữ lịch nhất quán khi công bố hoặc đổi ca.
 
-**Phạm vi mô phỏng.** Quản lý đăng nhập theo quyền chi nhánh, lưu hồ sơ, giấy tờ và đào tạo, lập nhu cầu, tạo ca nháp và phân công thủ công. Hệ thống kiểm tra hồ sơ, trùng giờ, tổng giờ, nghỉ giữa ca và Chủ nhật. Nhân viên xem lịch đã công bố và đề nghị hoán đổi hai ca cùng chi nhánh. Hệ thống lưu quyết định duyệt hoặc từ chối.
+**Phạm vi đề xuất.** Quản lý đăng nhập theo quyền chi nhánh, lưu hồ sơ, giấy tờ và đào tạo, lập nhu cầu, tạo ca nháp và phân công thủ công. Hệ thống kiểm tra hồ sơ, trùng giờ, tổng giờ, nghỉ giữa ca và Chủ nhật. Nhân viên xem lịch đã công bố và đề nghị hoán đổi hai ca cùng chi nhánh. Hệ thống lưu quyết định duyệt hoặc từ chối.
 
-**Giới hạn mô phỏng.** Mỗi ca dành cho một vị trí và có tối đa một khoảng nghỉ. Xếp ca theo lựa chọn của quản lý. Dữ liệu minh chứng dùng thông tin có cấu trúc và lịch đổi ca áp dụng trong cùng chi nhánh.
+**Đề nghị hoãn** xếp ca tối ưu tự động, chấm công, tính lương, ứng dụng di động riêng, lưu bản scan hồ sơ và triển khai Internet. Ca gãy, bù bình quân, nghỉ bù, ngoại lệ ngành, đổi xuyên chi nhánh và điều chỉnh khẩn cấp sau công bố cần được chốt riêng trước khi bổ sung.
 
-**Mốc triển khai dự kiến.** M3 gồm YC01–YC09 đến công bố và xem lịch. M4 bổ sung YC10–YC11. M5 kiểm thử và tái lập trên hai máy. M6 trình diễn sản phẩm.
+**Mốc đề xuất.** M3 gồm YC01–YC09 đến công bố và xem lịch. M4 bổ sung YC10–YC11 và các trường hợp đặc biệt được duyệt. M5 kiểm thử và tái lập trên hai máy. M6 báo cáo và trình diễn.
 
 ### Tác nhân và giới hạn quyền
 
@@ -22,7 +22,7 @@ Tài liệu mô tả thiết kế và tiêu chí nghiệm thu của ứng dụng
 |---|---|---|
 | Quản lý chi nhánh | Sửa hồ sơ thuộc chi nhánh chủ quản; lập ca, phân công, công bố và duyệt đổi tại chi nhánh được giao. | Với nhân viên được chia sẻ, chỉ xem tên, vị trí đủ điều kiện và lý do cần cho phân công; không sửa hồ sơ chi tiết của chi nhánh khác. |
 | Nhân viên | Xem lịch đã công bố của chính mình, gửi đơn bằng phân công mình sở hữu và xem kết quả đơn có liên quan. | Không tự sửa lịch, duyệt đơn, xem lịch riêng hoặc hồ sơ chi tiết của người khác. |
-| Quản trị kỹ thuật | Tạo tài khoản, gán vai trò, phạm vi quản lý và cấu hình danh mục. | Tài khoản cài đặt tách khỏi tài khoản thử phân quyền. Thay đổi nghiệp vụ phải tuân theo cùng dịch vụ và giao dịch kiểm tra. |
+| Quản trị kỹ thuật | Tạo tài khoản trong Django Admin; gắn hồ sơ và phạm vi bằng lệnh configure_account. Danh mục chỉ tra cứu ở M3; giao diện sửa thuộc đề xuất M4. | Tài khoản cài đặt tách khỏi tài khoản thử phân quyền. Thay đổi nghiệp vụ phải tuân theo cùng dịch vụ và giao dịch kiểm tra. |
 
 ### Thuật ngữ và quy trình chính
 
@@ -62,13 +62,13 @@ Hai nhân viên trao đổi mã phân công; một người gửi đơn. Đơn c
 
 ## 3 Quy tắc nghiệp vụ
 
-Q1–Q6 mô tả quy tắc của bản mô phỏng dành cho nhân viên trưởng thành. Các ngưỡng 480 phút, 660 phút và 15 Chủ nhật là thiết lập của bộ mẫu.
+Q1–Q6 là phương án mô phỏng cho nhân viên trưởng thành. Nhóm đề nghị xác nhận các ngưỡng 480 phút, 660 phút và 15 Chủ nhật cùng phạm vi áp dụng tại M2.
 
 ### Q1 Điều kiện hồ sơ
 
-Nhân viên phải đang hoạt động, được nhận ca tại chi nhánh và có đủ loại minh chứng theo vị trí. Hồ sơ phải còn hiệu lực từ ngày đầu đến hết ngày địa phương cuối cùng thực sự làm. Ngày hết hạn được tính bao gồm ngày đó; ca kết thúc đúng 00:00 không sử dụng ngày tiếp theo. Loại yêu cầu có hạn không được để trống hạn; thiếu thông tin để xác minh phải yêu cầu bổ sung.
+Nhân viên đang hoạt động, được nhận ca và đủ minh chứng theo vị trí. Ngày làm thực đầu tiên ở Berlin phải từ ngày vào làm trở đi; kiểm khi phân mới, sửa ca và công bố. Minh chứng phủ từ ngày đầu đến hết ngày làm thực cuối; ngày hết hạn được tính trọn ngày, ca kết thúc đúng 00:00 không dùng ngày tiếp theo. Loại có hạn phải có ngày hết hạn; chưa đủ căn cứ thì yêu cầu bổ sung. Ngày cấp hồi tố chờ Q1.
 
-Vị trí BEP trong bộ mẫu yêu cầu GIAY_BEP, IFSG_DAU và IFSG_NHAC. Chứng nhận ban đầu, hướng dẫn lại và ngày bắt đầu làm được ghi riêng.
+Vị trí BEP trong bộ mẫu yêu cầu GIAY_BEP, IFSG_DAU và IFSG_NHAC. Chứng nhận ban đầu, hướng dẫn lại và ngày bắt đầu làm được ghi riêng. Người có trách nhiệm xác minh hồ sơ được chốt tại Q1.
 
 ### Q2 Thời gian làm và nghỉ
 
@@ -76,21 +76,23 @@ Hiển thị theo Europe/Berlin, lưu thời điểm theo UTC và tính phút đ
 
 Trần demo là **480 phút làm thực cho cả ca và tổng từng ngày địa phương**; giữa hai ca riêng phải nghỉ ít nhất **660 phút**. Kiểm cả ca liền trước và liền sau, gồm ca nháp lẫn đã công bố ở mọi chi nhánh. Khoảng nghỉ vẫn thuộc ca khi xét trùng giờ; khi cộng phút làm phải trừ nghỉ đúng ngày. Ví dụ 09:00–17:30 nghỉ 30 phút là 480 phút; kết thúc 17:31 là 481 phút và bị chặn.
 
+Giờ ca, giờ nghỉ và lịch cá nhân hiển thị độ lệch UTC ở từng mốc. Ngày lùi đồng hồ có thể thấy 02:45 UTC+02:00 đến 02:15 UTC+01:00; thời lượng thực là 30 phút.
+
 ### Q3 Chủ nhật
 
-Chỉ yêu cầu lịch nền cho những năm có Chủ nhật bị tác động bởi thay đổi. Mỗi Chủ nhật của năm cần một hàng xác nhận có hoặc không có làm việc ngoài ca ứng dụng. Một ngày được tính là làm nếu lịch nền ghi có làm hoặc lịch dự kiến có phút làm thực; nhiều ca cùng ngày chỉ tính một lần.
+Mỗi năm có Chủ nhật bị tác động cần lịch nền đủ từng Chủ nhật, xác nhận có/không làm ngoài ca ứng dụng. Quản lý chi nhánh chính nhập tại hồ sơ, mục Lịch nền Chủ nhật; chưa biết thì giữ thiếu, kể cả trước ngày vào làm. Cách tính năm vào làm chờ Q3. Một ngày có làm khi lịch nền hoặc ca dự kiến có phút làm thực; nhiều ca chỉ tính một lần.
 
 Sau thay đổi, mỗi năm bị tác động phải còn ít nhất **15 Chủ nhật nghỉ**. Thiếu hàng nền trả NEED_DATA; đủ dữ liệu nhưng dưới ngưỡng thì chặn. Khi đổi ca phải xét cả ngày bị bỏ lẫn ngày được thêm, kể cả hai năm. Dữ liệu nền không được đếm trùng phần ca ứng dụng quản lý.
 
 ### Q4 Ca nháp và công bố
 
-Một ca chỉ có một vị trí, nhu cầu là số nguyên dương, giờ kết thúc sau giờ bắt đầu. Nếu có nghỉ thì phải đủ hai đầu, nằm trong ca và ngắn hơn ca. Ca nháp có thể thiếu người; thêm vượt sức chứa hoặc trùng nhân viên bị chặn. Sửa giờ, vị trí, nhu cầu hoặc khoảng nghỉ của ca đã có người phải kiểm lại các phân công bị ảnh hưởng.
+Ca có một vị trí, nhu cầu nguyên dương, kết thúc sau bắt đầu. Khoảng nghỉ phải đủ hai đầu, nằm trong và ngắn hơn ca. Nháp được thiếu người; chặn thừa hoặc trùng người. Form M3 sửa giờ, nhu cầu, nghỉ; giữ vị trí và chi nhánh. Kiểm lại người đã xếp; form cũ gặp dữ liệu đã đổi trả SHIFT_EDIT_CONFLICT và giữ dữ liệu hiện hành.
 
-Chỉ công bố khi số người bằng nhu cầu và mọi người đạt điều kiện. Ca đã công bố cố định thời gian, vị trí và nhu cầu; thay nhân sự trong bản đầu qua luồng hoán đổi. Khi hồ sơ thay đổi làm ca sắp tới cần rà soát, hiển thị cảnh báo cho quản lý.
+Chỉ công bố khi số người bằng nhu cầu và mọi người đạt điều kiện. Ca đã công bố cố định thời gian, vị trí và nhu cầu; thay nhân sự trong bản đầu qua luồng hoán đổi. Khi hồ sơ thay đổi làm ca sắp tới cần rà soát, hiển thị cảnh báo cho quản lý; quy trình xử lý khẩn cấp chờ Q4.
 
 ### Q5 Điều kiện hoán đổi
 
-Hai phân công thuộc hai ca khác nhau đã công bố và chưa bắt đầu, của hai người khác nhau trong cùng chi nhánh. Người gửi sở hữu phân công thứ nhất. Khi duyệt, hệ thống kiểm chủ sở hữu gốc, lịch dự kiến của cả hai người và việc trùng phân công. Số người mỗi ca giữ nguyên.
+Hai phân công thuộc hai ca khác nhau đã công bố và chưa bắt đầu, của hai người khác nhau trong cùng chi nhánh. Người gửi sở hữu phân công thứ nhất. Khi duyệt, hệ thống kiểm chủ sở hữu gốc, lịch dự kiến của cả hai người và việc trùng phân công. Số người mỗi ca giữ nguyên. Việc đối tác xác nhận trong ứng dụng chờ Q5.
 
 ### Q6 Phạm vi quản lý
 
@@ -165,7 +167,7 @@ Windows/PowerShell, Python 3.13, Django 5.2, SQL Server qua mssql-django và ODB
 
 <!-- PAGE_BREAK -->
 
-## 6 Dữ liệu mẫu và nghiệm thu
+## 6 Nghiệm thu và quyết định còn mở
 
 ### Dữ liệu và tiêu chí nghiệm thu
 
@@ -189,14 +191,14 @@ Dùng mẫu hư cấu gồm **2 chi nhánh, 5 nhân viên, 4 ca, 14 minh chứng
 | T14 | Hai phiên tranh chỗ cuối không vượt nhu cầu; duyệt đồng thời chỉ đổi một lần; lỗi giữa hai lần ghi rollback toàn bộ. |
 | T15 | Chặn gửi đơn sai chủ sở hữu hoặc dùng ca nháp. Thử duyệt đơn lỗi thời phải giữ PENDING và giữ hai lịch. |
 
-Các dòng trên là **kết quả kỳ vọng**. Một ca thử đạt khi kết quả quan sát và dữ liệu sau thao tác khớp với tiêu chí đã mô tả.
+Các dòng trên là **kết quả kỳ vọng**. Bản triển khai được nghiệm thu khi các yêu cầu trong phạm vi được duyệt vượt qua ca thử tương ứng, dữ liệu sau thao tác đúng và có bằng chứng. Báo cáo ghi mã T, phiên bản Git, máy/SQL Server, người/lúc chạy, thực tế, đạt/trượt và lỗi cần sửa.
 
-### Ghi kết quả thử
+### Nội dung cần xác nhận trước khi chốt M2
 
-Mỗi ca thử bắt đầu từ bộ mẫu gốc. Ghi mã T, phiên bản Git, môi trường SQL Server, người và thời điểm chạy, kết quả thực tế, trạng thái đạt hoặc trượt và minh chứng.
+**Q1** Người xác minh và hiệu lực hồ sơ. **Q2** Ngưỡng giờ và nghỉ, ca gãy và ngoại lệ. **Q3** Quỹ Chủ nhật, lịch nền và nghỉ bù. **Q4** Điều chỉnh khẩn cấp và giấy mất hiệu lực sau công bố. **Q5** Xác nhận của đối tác và đổi xuyên chi nhánh. **Q6** Quyền và thông tin chia sẻ giữa chi nhánh.
 
-Kiểm lại dữ liệu sau thao tác. Phân công bị chặn phải giữ nguyên. Luồng đổi ca phải cập nhật cả hai phân công trong cùng giao dịch. Tách kết quả kiểm bộ mẫu khỏi kết quả nghiệm thu chức năng.
+Người phụ trách nghiệp vụ xác nhận quy trình và quy tắc. Người hướng dẫn xác nhận phạm vi, mốc và tiêu chí. Biên bản 05_XAC_NHAN_M2.md ghi riêng ý kiến, ngày và minh chứng của hai vai trò. Cập nhật yêu cầu, thiết kế và ca nghiệm thu theo quyết định.
 
 ### Tài liệu liên quan
 
-Xem 02_YEU_CAU.md cho yêu cầu chức năng, 03_THIET_KE.md cho thiết kế hệ thống, 04_NGHIEM_THU.md cho dữ liệu và ca thử, 07_SO_DO_QUY_TRINH_BAO_CAO.md cho sơ đồ.
+Mục lục trong HO_SO_DT05/README.md dẫn đến đủ năm đầu ra M2. Xem 04_NGHIEM_THU.md để đọc dữ liệu và ca thử, 05_XAC_NHAN_M2.md để ghi phản hồi và 09_PHAM_VI_TOI_THIEU_M2.md để duyệt phạm vi.

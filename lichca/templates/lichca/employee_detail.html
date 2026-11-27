@@ -7,6 +7,7 @@
     <h1>{{ employee.display_name }}</h1>
     <p>{{ employee.code }} · {{ employee.home_branch }} · {{ employee.active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</p>
     <a class="button" href="{% url 'lichca:employee_edit' employee.pk %}">Sửa hồ sơ</a>
+    <a class="button" href="{% url 'lichca:employee_sundays' employee.pk %}?year={{ baseline_year }}">Lịch nền Chủ nhật</a>
     <dl class="shift-summary panel">
         <div><dt>Ngày vào làm</dt><dd>{{ employee.started_on|date:"d/m/Y" }}</dd></div>
         <div>

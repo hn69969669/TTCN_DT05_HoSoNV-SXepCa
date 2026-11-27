@@ -38,28 +38,38 @@ class PublicationAcceptanceTests(TransactionTestCase):
         self.assertIsNone(shift.published_by_id)
         self.assertEqual(shift.assignment_set.count(), headcount)
 
-    def test_t01_t08_publish_full_ca01_then_show_it_to_nv01_and_nv05(self):
+    def test_m3_rehearsal_blocks_ineligible_staff_then_publishes_ca01(self):
         ScheduleGate.objects.get_or_create(id=1)
-        manager, shift = seed_ca01(self.password)
+        call_command("seed_demo", full=True, stdout=StringIO())
+        manager = get_user_model().objects.get(username="quanly01")
+        shift = Shift.objects.get(code="CA01")
+        employees = {
+            employee.code: employee
+            for employee in Employee.objects.select_related("user").order_by("code")
+        }
+        for user in [manager, *(employee.user for employee in employees.values())]:
+            user.set_password(self.password)
+            user.save(update_fields=["password"])
+
         personal = reverse("lichca:personal_schedule")
         detail = reverse("lichca:shift_detail", args=[shift.pk])
         assign = reverse("lichca:shift_assign", args=[shift.pk])
         publish = reverse("lichca:shift_publish", args=[shift.pk])
         week = {"tuan": "2026-11-23"}
         manager_client = self.login_client(manager, reverse("lichca:shift_list"))
-        employees = {}
-        for employee in Employee.objects.order_by("code"):
-            employee.user = get_user_model().objects.create_user(
-                username=f"demo_{employee.code.lower()}", password=self.password,
-            )
-            employee.save(update_fields=["user"])
-            employees[employee.code] = employee
         nv01_client = self.login_client(employees["NV01"].user, personal)
         nv05_client = self.login_client(employees["NV05"].user, personal)
 
         response = manager_client.get(detail)
         self.assertContains(response, "0/2 người")
         self.assertNotContains(response, f'action="{publish}"')
+        response = self.post(manager_client, assign, employee="NV02")
+        self.assertContains(response, "GIAY_BEP của NV02 hết hạn ngày 22/11/2026")
+        self.assert_draft(shift, 0)
+        response = self.post(manager_client, assign, employee="NV03")
+        self.assertContains(response, "NV03 thiếu minh chứng IFSG_NHAC")
+        self.assert_draft(shift, 0)
+
         response = self.post(manager_client, assign, employee="NV01")
         self.assertRedirects(response, detail, fetch_redirect_response=False)
         self.assertContains(manager_client.get(detail), "1/2 người")

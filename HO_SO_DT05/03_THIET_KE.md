@@ -23,7 +23,7 @@ Sơ đồ dùng tên model để hai bạn đặt tên thống nhất khi tạo 
 
 ```mermaid
 erDiagram
-    User ||--o| Employee : owns
+    User |o--o| Employee : owns
     User ||--o{ ManagerBranch : manages
     Branch ||--o{ ManagerBranch : delegates
     Branch ||--o{ Employee : home
@@ -68,10 +68,11 @@ Tạo chỉ mục cho Shift(branch_id, start_at), Assignment(employee_id, shift_
 | Đăng nhập | GET/POST /login/ dùng Django Auth | Người dùng hợp lệ vào lịch phù hợp vai trò. |
 | Danh sách và hồ sơ | GET /nhan-su/ và /nhan-su/{id}/. GET/POST /nhan-su/tao/ và /nhan-su/{id}/sua/ | Quản lý sửa hồ sơ thuộc chi nhánh chính được giao. Hồ sơ luôn có chi nhánh chính trong danh sách nơi được nhận ca. Chuyển chi nhánh chính cần quyền ở cả hai nơi. |
 | Minh chứng | GET/POST /nhan-su/{id}/minh-chung/them/ và /nhan-su/{id}/minh-chung/{minh_chung_id}/sua/ | Quản lý chi nhánh chính ghi người xác minh từ phiên đăng nhập. Mỗi lần gia hạn thêm bản ghi với mã chứng từ mới và giữ lịch sử. |
+| Lịch nền Chủ nhật M3 | GET/POST /nhan-su/{id}/chu-nhat/?year=2026 | Quản lý chi nhánh chính ghi có làm/không làm ngoài ứng dụng cho từng Chủ nhật. Chưa biết thì để thiếu; kiểm ngày, năm và biểu mẫu cũ phía máy chủ. |
 | Lịch chi nhánh | GET /lich/?chi_nhanh=CN01&tuan=2026-11-23; GET/POST /ca/tao/ | Quản lý chọn tuần, thấy mỗi dòng gồm ngày, vị trí, giờ, số đã xếp/cần, trạng thái. Tuần rỗng có nút tạo ca. |
-| Sửa ca nháp | GET/POST /ca/{id}/sua/ | Quản lý của ca cập nhật giờ, khoảng nghỉ và số người cần. Máy chủ kiểm lại từng người theo lịch dự kiến trước khi lưu. |
+| Sửa ca nháp | GET/POST /ca/{id}/sua/ | Quản lý của ca cập nhật giờ, khoảng nghỉ và số người cần. Máy chủ đối chiếu bản dữ liệu lúc mở form dưới khóa, báo `SHIFT_EDIT_CONFLICT` khi đã đổi và kiểm lại từng người trước khi lưu. Vị trí và chi nhánh không sửa qua form M3. |
 | Chi tiết ca | GET /ca/{id}/; POST /ca/{id}/phan-cong/, /ca/{id}/bo-phan-cong/, /ca/{id}/cong-bo/ | Quản lý của ca. Chọn ứng viên từ chi nhánh được phép. Hiện lỗi cạnh ô chọn. Sau thành công chuyển về chi tiết và đọc số người từ DB. |
-| Lịch cá nhân | GET /lich-cua-toi/?tuan=… | Máy chủ suy ra nhân viên từ User. Chỉ trả phân công đã công bố. Ca tương lai có mã phân công của chính mình và nút đề nghị đổi. |
+| Lịch cá nhân | GET /lich-cua-toi/?tuan=… | Máy chủ suy ra nhân viên từ User. Chỉ trả phân công đã công bố. M3 hiện mã hồ sơ và tài khoản; mã chia sẻ phân công và nút đề nghị đổi thuộc M4. |
 | Gửi đơn và xem kết quả | GET/POST /doi-ca/tao/; GET /doi-ca/cua-toi/ | Nhân viên chọn phân công của mình, nhập mã đối tác. Chỉ hiển thị phần cần cho giao dịch, kiểm quyền ở cả POST. |
 | Duyệt | GET /quan-ly/doi-ca/; POST /quan-ly/doi-ca/{id}/duyet/ hoặc /tu-choi/ | Quản lý chi nhánh hai ca. Thấy lịch trước/sau dự kiến, lý do thất bại hoặc quyết định đã ghi. |
 
@@ -83,11 +84,13 @@ Chung viết forms/views/templates trong app lichca. Hiệp viết models, migra
 
 | Hàm | Đầu vào | Đầu ra và tác động |
 |---|---|---|
-| evaluate_assignment | Nhân viên, ca, lịch dự kiến sau thay đổi, ngày đánh giá | Trả kết quả và danh sách lý do. Chỉ đọc dữ liệu. |
+| evaluate_assignment | M3: `employee, shift, *, previous_work_days=()` | Chỉ đọc; đọc lịch DB ở mọi chi nhánh, loại ca đang xét và kiểm ca đề xuất. `previous_work_days` giữ các năm Chủ nhật bị ảnh hưởng khi bỏ/sửa ca. M4 cần bổ sung hợp đồng lịch sau cả hai thay đổi trước khi nối đổi ca; chưa nhận đối số lịch dự kiến hoặc ngày đánh giá. |
 | save_employee | Người thao tác, hồ sơ và chi nhánh được nhận ca | Lấy khóa lịch theo quy ước chung, kiểm quyền chi nhánh chính và lưu hồ sơ cùng các quan hệ `EmployeeBranch` trong một giao dịch. |
 | save_evidence | Người thao tác, hồ sơ, loại, ngày hiệu lực, hạn và mã chứng từ | Kiểm quyền dưới khóa lịch. Lưu minh chứng của đúng hồ sơ, gắn người xác minh và kiểm ngày hết hạn theo loại. |
 | assign_employee / remove_assignment | Người thao tác, mã ca, mã nhân viên hoặc phân công | Kiểm quyền và trạng thái nháp. Khi thêm, kiểm điều kiện và sức chứa. Trả phân công và số người sau giao dịch. |
-| edit_shift | Người thao tác, mã ca, giờ, khoảng nghỉ và nhu cầu mới | Khóa lịch, kiểm quyền và trạng thái nháp. Chỉ cập nhật ca khi nhu cầu đủ cho số người đã xếp và mọi phân công vẫn đạt. |
+| edit_shift | Người thao tác, mã ca, `expected_state` có chữ ký từ `shift_edit_token`, giờ, khoảng nghỉ và nhu cầu mới | Khóa lịch, kiểm quyền, trạng thái và dữ liệu so với lúc mở form. Xung đột giữ nguyên DB. Chỉ lưu khi nhu cầu đủ cho số người đã xếp và mọi phân công vẫn đạt. |
+| save_sunday_baseline | Người thao tác, ID hồ sơ, năm, các ngày đã xác nhận, `expected_state` | Khóa lịch, kiểm chi nhánh chính và đối chiếu lịch nền đã mở. Chỉ nhận Chủ nhật đúng năm và giá trị có/không/chưa biết; lưu toàn bộ hoặc rollback. |
+| configure_account | Quản trị kỹ thuật, username, mã hồ sơ hoặc toàn bộ mã chi nhánh | Lệnh CLI M3 dùng cùng khóa lịch; chỉ superuser cài đặt riêng đang hoạt động. Không ghi đè liên kết hồ sơ của người khác; đặt hoặc thu hồi phạm vi chi nhánh nguyên tử. Admin nghiệp vụ vẫn chỉ đọc. |
 | publish_shift | Người thao tác, mã ca | Kiểm lại toàn bộ ca. Khi đạt thì ghi người và thời điểm công bố. |
 | request_swap | Người gửi, mã phân công của mình và của đối tác | Kiểm quyền sở hữu, cùng chi nhánh, hai ca tương lai đã công bố, hai người khác nhau. Chặn đơn chờ trùng cùng cặp kể cả thứ tự đảo. Lưu yêu cầu chờ. |
 | decide_swap | Người duyệt, mã đơn, quyết định, lý do nếu từ chối | Kiểm lại quyền, trạng thái và lịch. Đơn đã xử lý trả kết quả đang lưu, không áp dụng thay đổi lần hai. |
@@ -104,7 +107,7 @@ Ba kết quả là OK, BLOCKED và NEED_DATA. Khi cùng có lỗi chắc chắn 
 
 1. Chuẩn hóa ngày giờ theo Europe/Berlin, lưu UTC và hiển thị lại giờ Đức. Khoảng thời gian dùng quy ước [bắt đầu, kết thúc). Với giờ chuyển mùa bị lặp hoặc không tồn tại, form yêu cầu chọn thời điểm có độ lệch UTC rõ ràng hoặc sửa giờ. Thời lượng tính bằng phút đã trôi qua. Ngày hết hạn và Chủ nhật xét theo lịch Đức.
 2. Tạo tập phân công dự kiến từ cả nháp và đã công bố của những người liên quan ở mọi chi nhánh. Khi kiểm một phân công đã lưu, loại chính bản ghi đó trước khi thêm ứng viên. Khi đổi, thay cả hai phân công trong bản dự kiến trước khi kiểm ai. Khi xét lịch cá nhân chỉ hiển thị lịch đã công bố.
-3. Xác nhận trạng thái nhân viên, quyền nhận ca tại chi nhánh, đủ hồ sơ theo vị trí phủ thời gian ca. Có giấy sai hạn trả DOCUMENT_EXPIRED, thiếu bằng chứng bắt buộc trả EVIDENCE_MISSING. Thiếu trường để xác minh trả NEED_DATA. Đợt hướng dẫn ban đầu và hướng dẫn lại được đối chiếu theo dữ liệu đã xác minh ở Q1.
+3. Xác nhận trạng thái nhân viên, quyền nhận ca tại chi nhánh, ngày làm thực đầu tiên tại Berlin từ `Employee.started_on` trở đi và đủ hồ sơ theo vị trí phủ thời gian ca. Trước ngày vào làm trả `EMPLOYEE_NOT_STARTED` khi phân mới, sửa ca hoặc công bố. Có giấy sai hạn trả DOCUMENT_EXPIRED, thiếu bằng chứng bắt buộc trả EVIDENCE_MISSING. Thiếu trường để xác minh trả NEED_DATA. Đợt hướng dẫn ban đầu, hướng dẫn lại và ngày cấp hồi tố còn chờ quyết định Q1.
 4. Hai khoảng trùng khi đầu A < cuối B và đầu B < cuối A. Khoảng nghỉ được coi là thời gian vẫn thuộc ca khi xét trùng. Sau đó so ca liền trước và liền sau với mức nghỉ Q2, trả OVERLAP hoặc REST_SHORT. Cộng phút làm thực của các phần ca giao với từng ngày địa phương, trừ phần nghỉ giao với ngày đó. So trần cho cả ca và từng ngày, trả HOURS_EXCEEDED.
 5. Với ca chạm Chủ nhật, xác định ngày có phút làm thực. Lấy tất cả Chủ nhật của năm đó, một ngày được tính làm nếu baseline ghi làm hoặc lịch dự kiến có phút làm ngày đó. Nhiều ca cùng ngày chỉ tính một lần. Thiếu một hàng nền trả SUNDAY_DATA_MISSING; đủ dữ liệu nhưng dưới ngưỡng trả SUNDAY_QUOTA. Kiểm cả hai năm nếu thay đổi tác động hai năm. Ca ngày thường không đòi hồ sơ Chủ nhật cho năm không bị tác động.
 6. Đếm phân công riêng biệt. Thêm người khi ca đã đủ trả CAPACITY_FULL. Công bố khi số lượng chưa đúng trả HEADCOUNT_MISMATCH. Chỉ ghi dữ liệu sau khi toàn bộ điều kiện của thao tác đạt.

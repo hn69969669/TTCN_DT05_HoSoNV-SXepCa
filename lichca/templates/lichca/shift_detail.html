@@ -1,4 +1,5 @@
 {% extends "lichca/base.html" %}
+{% load lichca_time %}
 
 {% block title %}Ca {{ shift.code }}{% endblock %}
 
@@ -10,18 +11,33 @@
         <a class="button" href="{% url 'lichca:shift_edit' shift.pk %}">Sửa ca nháp</a>
     {% endif %}
     <dl class="shift-summary panel">
-        <div><dt>Đã xếp / cần</dt><dd class="headcount">{{ headcount }}/{{ shift.required_count }} người</dd></div>
-        <div><dt>Bắt đầu</dt><dd>{{ shift.start_at|date:"d/m/Y H:i" }}</dd></div>
-        <div><dt>Kết thúc</dt><dd>{{ shift.end_at|date:"d/m/Y H:i" }}</dd></div>
+        <div>
+            <dt>Đã xếp / cần</dt>
+            <dd class="headcount">{{ headcount }}/{{ shift.required_count }} người</dd>
+            {% if remaining_count > 0 %}
+                <dd class="muted">Còn thiếu {{ remaining_count }} người</dd>
+            {% endif %}
+        </div>
+        <div><dt>Bắt đầu</dt><dd>{{ shift.start_at|branch_datetime }}</dd></div>
+        <div><dt>Kết thúc</dt><dd>{{ shift.end_at|branch_datetime }}</dd></div>
+        <div><dt>Thời lượng ca (gồm nghỉ)</dt><dd>{{ shift|elapsed_time }}</dd></div>
         {% if shift.break_start %}
-            <div><dt>Nghỉ nội ca</dt><dd>{{ shift.break_start|date:"d/m/Y H:i" }} – {{ shift.break_end|date:"d/m/Y H:i" }}</dd></div>
+            <div><dt>Nghỉ nội ca</dt><dd>{{ shift.break_start|branch_datetime }} – {{ shift.break_end|branch_datetime }}</dd></div>
         {% endif %}
         <div><dt>Múi giờ</dt><dd>Europe/Berlin</dd></div>
         {% if shift.published_at %}
-            <div><dt>Công bố lúc</dt><dd>{{ shift.published_at|date:"d/m/Y H:i" }}</dd></div>
+            <div><dt>Công bố lúc</dt><dd>{{ shift.published_at|branch_datetime }}</dd></div>
             <div><dt>Người công bố</dt><dd>{{ shift.published_by.get_username }}</dd></div>
         {% endif %}
     </dl>
+
+    {% if baseline_links %}
+        <div class="panel" role="status">
+            {% for link in baseline_links %}
+                <p><a href="{% url 'lichca:employee_sundays' link.employee.pk %}?year={{ link.year }}">Bổ sung lịch nền Chủ nhật {{ link.year }} cho {{ link.employee.code }}</a></p>
+            {% endfor %}
+        </div>
+    {% endif %}
 
     {% if review_issues %}
         <section class="panel review-warning" aria-labelledby="review-title">

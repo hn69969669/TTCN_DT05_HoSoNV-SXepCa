@@ -35,7 +35,7 @@ flowchart TD
   end
 ```
 
-**Đối tượng và quyền.** Quản lý nhập hồ sơ nhân viên thuộc chi nhánh quản lý chính, xếp người được phép làm tại chi nhánh mình và duyệt đơn nội bộ chi nhánh. Đối với nhân viên được chia sẻ giữa hai chi nhánh, quản lý nơi nhận có thể xem tên, vị trí đủ điều kiện và lý do có thể phân công. Hệ thống xét xung đột trên toàn bộ lịch của người đó. Nhân viên chỉ sửa hành động do chính mình khởi tạo thông qua form gửi đơn, xem lịch của mình và kết quả đơn có liên quan. Tài khoản quản trị kỹ thuật được dùng để tạo tài khoản, phân vai và cấu hình danh mục.
+**Đối tượng và quyền.** Quản lý nhập hồ sơ nhân viên thuộc chi nhánh quản lý chính, xếp người được phép làm tại chi nhánh mình và duyệt đơn nội bộ chi nhánh. Đối với nhân viên được chia sẻ giữa hai chi nhánh, quản lý nơi nhận có thể xem tên, vị trí đủ điều kiện và lý do có thể phân công. Hệ thống xét xung đột trên toàn bộ lịch của người đó. Nhân viên chỉ sửa hành động do chính mình khởi tạo thông qua form gửi đơn, xem lịch của mình và kết quả đơn có liên quan. Ở M3, quản trị kỹ thuật tạo tài khoản, phân vai và tra cứu các bảng nghiệp vụ trong Django Admin. Cấu hình danh mục qua giao diện ghi thuộc thiết kế đề xuất.
 
 ### Yêu cầu chức năng và tiêu chí chấp nhận
 
@@ -55,7 +55,7 @@ flowchart TD
 
 ### Quy tắc dùng cho bản mô phỏng
 
-Các quyết định Q1–Q6 dưới đây cần nghiệp vụ xác nhận. Các ví dụ kiểm thử áp dụng cho phương án đề xuất. Các hồ sơ đều là dữ liệu hư cấu.
+Các phương án Q1–Q6 dưới đây chờ người phụ trách nghiệp vụ xác nhận điều kiện áp dụng và người hướng dẫn xác nhận phạm vi, mốc và tiêu chí. Ghi phản hồi vào [biên bản M2](05_XAC_NHAN_M2.md). Các ví dụ kiểm thử áp dụng cho phương án đề xuất và dùng hồ sơ hư cấu.
 
 | Quyết định | Phương án nhóm dùng để ước tính | Ví dụ hoặc ranh giới |
 |---|---|---|

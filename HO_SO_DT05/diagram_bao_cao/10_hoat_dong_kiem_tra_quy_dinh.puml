@@ -16,10 +16,10 @@ skinparam activityBorderColor #385B70
 skinparam stateBackgroundColor #EFF5F8
 skinparam stateBorderColor #385B70
 start
-:Nhận nhân viên, ca, lịch dự kiến sau toàn bộ thay đổi\nvà ngày đánh giá; khởi tạo danh sách vấn đề;
+:M3: nhận nhân viên, ca và previous_work_days;\nđọc lịch DB trừ ca đang xét; khởi tạo danh sách vấn đề;
 :Chuẩn hóa UTC / Europe/Berlin;\nxác định các ngày thực sự làm trong ca;
 partition "Hồ sơ" {
-  :Kiểm hoạt động, quyền nhận ca tại chi nhánh;\nkiểm minh chứng theo vị trí và hiệu lực suốt ca;
+  :Kiểm hoạt động, quyền nhận ca và ngày vào làm;\nkiểm minh chứng theo vị trí và hiệu lực suốt ca;
   :Ghi lỗi chắc chắn hoặc dữ liệu còn thiếu;
 }
 partition "Thời gian" {
@@ -43,7 +43,8 @@ endif
 stop
 legend bottom
   Lịch dự kiến gồm nháp và đã công bố ở mọi chi nhánh.
-  Loại phân công đang xét trước khi thêm; đổi cả hai người trước khi kiểm.
+  M3 loại ca đang xét trước khi kiểm ca đề xuất.
+  M4 cần truyền lịch sau cả hai thay đổi trước khi kiểm đổi ca.
   Hàm chỉ đọc. Quyền người thao tác, trạng thái ca và sức chứa do dịch vụ kiểm.
   480 phút, 660 phút, 15 Chủ nhật là ngưỡng demo Q1–Q3 chờ xác nhận.
 endlegend

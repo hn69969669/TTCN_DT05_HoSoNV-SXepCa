@@ -65,16 +65,20 @@ class DraftShiftRuleTests(TestCase):
         response = self.client.post(publish)
         self.assertEqual([issue.code for issue in response.context["publication_issues"]], ["HEADCOUNT_MISMATCH"])
         self.assertContains(response, "1/2 người")
+        self.assertContains(response, "Còn thiếu 1 người")
         self.ca01.refresh_from_db()
         self.assertEqual(self.ca01.status, Shift.Status.DRAFT)
         self.assertIsNone(self.ca01.published_at)
         self.assertEqual(self.ca01.assignment_set.count(), 1)
 
         self.assertEqual(self.client.post(assign, {"employee": "NV05"}).status_code, 302)
+        expired = self.client.post(assign, {"employee": "NV02"})
+        self.assertEqual(employee_errors(expired), ["DOCUMENT_EXPIRED"])
         response = self.client.post(assign, {"employee": "NV04"})
 
         self.assertEqual(employee_errors(response), ["CAPACITY_FULL"])
         self.assertContains(response, "2/2 người")
+        self.assertNotContains(response, "Còn thiếu")
         self.assertCountEqual(self.ca01.assignment_set.values_list("employee__code", flat=True), ["NV01", "NV05"])
 
     def test_creation_checks_branch_scope_and_rejects_a_duplicate_code(self):

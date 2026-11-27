@@ -24,14 +24,14 @@ rectangle "Hồ sơ nhân viên và xếp ca — DT05" {
   usecase "Khai báo nhu cầu ca" as DEMAND
   usecase "Xem lịch chi nhánh" as BRANCHVIEW
   usecase "Xếp ca làm việc" as SHIFT
-  usecase "Xử lý đề nghị đổi ca" as REVIEW
+  usecase "Xử lý đề nghị đổi ca (M4)" as REVIEW
   usecase "Đăng nhập hệ thống" as LOGIN
   usecase "Xem lịch cá nhân" as MINE
-  usecase "Gửi đề nghị đổi ca" as SWAP
-  usecase "Xem kết quả đổi ca" as RESULT
+  usecase "Gửi đề nghị đổi ca (M4)" as SWAP
+  usecase "Xem kết quả đổi ca (M4)" as RESULT
   usecase "Tạo tài khoản" as ACC
-  usecase "Phân vai tài khoản" as ROLE
-  usecase "Cấu hình danh mục" as CAT
+  usecase "Gắn hồ sơ / phạm vi (M3)\nbằng configure_account" as ROLE
+  usecase "Tra cứu dữ liệu (M3)\ntrong Django Admin" as CAT
 }
 QL -- PROFILE
 QL -- DEMAND

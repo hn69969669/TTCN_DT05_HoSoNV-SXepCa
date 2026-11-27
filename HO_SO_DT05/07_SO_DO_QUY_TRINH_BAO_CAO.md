@@ -1,6 +1,14 @@
-# Sơ đồ quy trình nghiệp vụ DT05
+# Sơ đồ quy trình nghiệp vụ — Hồ sơ nhân viên và xếp ca
 
-Ba hình mô tả thiết kế quản lý hồ sơ, xếp ca, công bố lịch và xử lý đổi ca theo YC01–YC11. Quản lý chọn nhân viên và hệ thống kiểm tra điều kiện trước khi lưu phân công hoặc công bố.
+**Nhóm N01 · Sơ đồ quy trình đề xuất trong hồ sơ M2 bản 0.3**
+
+Ba hình mô tả cách ứng dụng dự kiến hỗ trợ quản lý chi nhánh và nhân viên theo YC01–YC11. Khi trao đổi, dùng các tình huống sau để đối chiếu với cách đơn vị đang làm. Ghi điểm khác, người trả lời và quyết định vào [biên bản và phiếu M2](05_XAC_NHAN_M2.md).
+
+| Sơ đồ | Điểm cần đối chiếu với nghiệp vụ |
+|---|---|
+| Hình 1 · Tổng quan | Ai lập nhu cầu, xác minh hồ sơ, lập ca và thông báo lịch. Xác nhận quyền của chi nhánh chủ quản và chi nhánh nhận người. **Q1, Q4, Q6** |
+| Hình 2 · Phân công và công bố | Dùng CA01 để đi qua lượt chọn NV02 và NV01. Xác nhận điều kiện hồ sơ, giờ/nghỉ, Chủ nhật và cách xử lý ca thiếu người hoặc thiếu dữ liệu. **Q1–Q4, Q6** |
+| Hình 3 · Gửi và duyệt đổi ca | Dùng CA01 và CA03 để hỏi ai phải đồng ý, ai duyệt và xử lý thế nào khi một phân công đổi chủ hoặc điều kiện thay đổi trước khi duyệt. **Q5, Q6** |
 
 ## 1. Quy trình tổng quan
 
@@ -18,9 +26,9 @@ Quản lý có thể lưu ca nháp chưa đủ người và tiếp tục vào ph
 
 *Hình 2. Kiểm tra điều kiện khi phân công và kiểm tra lại trước khi công bố ca.*
 
-**Thuyết minh:** Hệ thống kiểm tra quyền quản lý chi nhánh, trạng thái nháp và sức chứa trước khi đánh giá nhân viên. Điều kiện gồm trạng thái hoạt động, quyền làm tại chi nhánh, hồ sơ và đào tạo theo vị trí, trùng giờ, thời gian nghỉ, tổng giờ làm và quỹ nghỉ Chủ nhật khi bị tác động. Kết quả `OK` cho phép lưu phân công; `BLOCKED` hoặc `NEED_DATA` giữ nguyên phân công và trả lý do. Sau khi đủ số người, quản lý thực hiện một yêu cầu công bố riêng. Hệ thống đọc lại dữ liệu và kiểm tra toàn ca; chỉ khi mọi điều kiện đạt mới chuyển từ `DRAFT` sang `PUBLISHED`, đồng thời lưu người và thời điểm công bố.
+**Thuyết minh:** Hệ thống kiểm tra quyền quản lý chi nhánh, trạng thái nháp, phạm vi của nhân viên và trùng người trước khi đánh giá nhân viên. Điều kiện gồm trạng thái hoạt động, quyền làm tại chi nhánh, hồ sơ và đào tạo theo vị trí, trùng giờ, thời gian nghỉ, tổng giờ làm và quỹ nghỉ Chủ nhật khi bị tác động. Kết quả `BLOCKED` hoặc `NEED_DATA` giữ nguyên ca và trả lý do. Với `OK`, hệ thống đếm lại số người trong cùng giao dịch. Ca còn chỗ mới ghi phân công, ca đã đầy trả `CAPACITY_FULL`. Sau khi đủ số người, quản lý thực hiện một yêu cầu công bố riêng. Hệ thống đọc lại dữ liệu và kiểm tra toàn ca; chỉ khi mọi điều kiện đạt mới chuyển từ `DRAFT` sang `PUBLISHED`, đồng thời lưu người và thời điểm công bố.
 
-**Ví dụ minh họa:** CA01 cần 2 người, ban đầu có 0/2. Chọn NV02 bị chặn vì giấy điều kiện bếp hết hạn ngày 22/11/2026, trước ngày ca 23/11/2026. Chọn NV01 hợp lệ thì lưu thành 1/2. Ca vẫn nháp cho tới khi đủ 2/2 và kiểm tra công bố thành công. Đây là kết quả mong đợi theo bộ mẫu, chưa phải kết quả chạy thực tế.
+**Ví dụ minh họa:** CA01 cần 2 người, ban đầu có 0/2. Chọn NV02 bị chặn vì giấy điều kiện bếp hết hạn ngày 22/11/2026, trước ngày ca 23/11/2026. Chọn NV01 hợp lệ thì lưu thành 1/2. Ca vẫn nháp cho tới khi đủ 2/2 và kiểm tra công bố thành công. Nhóm đã đối chiếu các bước này khi [tổng duyệt M3](10_BAN_GIAO_M3.md).
 
 Khi thêm người bị chặn, quản lý có thể sửa dữ liệu hoặc chọn người khác. Khi công bố bị chặn, ca vẫn nháp. Quản lý sửa dữ liệu hoặc bỏ phân công lỗi, kiểm số người còn lại rồi yêu cầu công bố lại khi đủ. Sau khi lưu nháp, quản lý cũng có thể dừng và tiếp tục sau.
 
@@ -34,7 +42,7 @@ Khi thêm người bị chặn, quản lý có thể sửa dữ liệu hoặc ch
 
 Nếu chủ sở hữu đã thay đổi, thao tác duyệt báo lịch đã thay đổi và giữ đơn chờ. Quản lý có thể từ chối đơn cũ, sau đó nhân viên lập đơn mới khi cần. Khi xử lý lặp một đơn đã có quyết định, hệ thống trả kết quả đã lưu. Lỗi trong lúc ghi phải hoàn tác toàn bộ giao dịch và báo xử lý chưa thành công.
 
-Luồng mô phỏng áp dụng cho hai ca trong cùng chi nhánh. Một nhân viên gửi đơn và quản lý quyết định.
+Sơ đồ dùng phương án một người gửi, quản lý quyết định. Yêu cầu đối tác xác nhận riêng trong ứng dụng vẫn là câu hỏi Q5 chưa được chốt.
 
 ## 4. Quy ước và điều kiện áp dụng
 
@@ -49,7 +57,7 @@ Luồng mô phỏng áp dụng cho hai ca trong cùng chi nhánh. Một nhân vi
 | Giao dịch ghi | Các đường ghi ảnh hưởng lịch dùng cùng dịch vụ và khóa `ScheduleGate(id=1)` bên trong `transaction.atomic()`, rồi đọc lại điều kiện trước khi ghi. Sơ đồ giản lược bước kỹ thuật này để dễ đọc. |
 | Lỗi khi ghi | Rollback toàn bộ giao dịch và báo lỗi; không báo thành công trước khi commit. Điều này áp dụng cả lưu phân công, công bố và duyệt đổi. |
 | Thời gian | Hiển thị theo `Europe/Berlin`, lưu UTC; xét ca qua nửa đêm, khoảng nghỉ và chuyển giờ mùa. |
-| Ngưỡng mô phỏng | Q2 đề xuất tối đa 480 phút làm thực mỗi ca/ngày và nghỉ ít nhất 660 phút giữa hai ca riêng. Q3 đề xuất ít nhất 15 Chủ nhật nghỉ/năm; thiếu lịch nền thì chặn để bổ sung. Các số này là thiết lập của bộ mẫu. |
+| Ngưỡng demo chờ xác nhận | Q2 đề xuất tối đa 480 phút làm thực mỗi ca/ngày và nghỉ ít nhất 660 phút giữa hai ca riêng. Q3 đề xuất ít nhất 15 Chủ nhật nghỉ/năm; thiếu lịch nền thì chặn để bổ sung. Các số này là giả định của bản mô phỏng, chưa được ghi nhận là quyết định nghiệp vụ đã duyệt. |
 
 ## 5. Chèn vào báo cáo và chỉnh sửa
 
@@ -74,4 +82,4 @@ Thay tham số bằng thư mục `node_modules` thực tế có hai gói trên. 
 | Hình 2 | YC03–YC09; YC01 về quyền | T01–T08, T11–T14 |
 | Hình 3 | YC10–YC11; CL02–CL03 | T09–T10, T14–T15 |
 
-Nguồn nội bộ: [đặc tả YC01–YC11](02_YEU_CAU.md), [thiết kế và trạng thái](03_THIET_KE.md), [kịch bản nghiệm thu](04_NGHIEM_THU.md), [điểm tiếp tục triển khai](06_BUOC_TIEP_THEO.md). Sơ đồ chưa bổ sung xếp ca tối ưu tự động, chấm công hoặc tính lương vì nằm ngoài phạm vi đề xuất.
+Nguồn nội bộ: [đặc tả YC01–YC11](02_YEU_CAU.md), [thiết kế và trạng thái](03_THIET_KE.md), [kịch bản nghiệm thu](04_NGHIEM_THU.md), [các câu hỏi chờ xác nhận Q1–Q6](05_XAC_NHAN_M2.md), [điểm tiếp tục triển khai](06_BUOC_TIEP_THEO.md). Sơ đồ chưa bổ sung xếp ca tối ưu tự động, chấm công hoặc tính lương vì nằm ngoài phạm vi đề xuất.

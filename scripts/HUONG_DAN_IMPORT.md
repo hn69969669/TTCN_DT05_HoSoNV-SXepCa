@@ -2,15 +2,15 @@
 
 ## Tự kiểm SQL mỗi lần chạy web
 
-Từ thư mục dự án, chạy `start_server.cmd` hoặc bấm đúp file đó. Script `scripts/start_server.ps1` tự chuẩn bị môi trường Python nếu thiếu rồi gọi `manage.py runserver`. Chính lệnh `runserver` cũng có bước chuẩn bị SQL: tạo database nếu thiếu → migrate → seed đầy đủ → kiểm schema/mẫu → mở web khi tất cả đạt. Vì vậy chạy trực tiếp `.\.venv\Scripts\python.exe manage.py runserver` cũng được kiểm như nhau.
+Từ thư mục dự án, chạy `start_server.cmd` hoặc bấm đúp file đó. Script `scripts/start_server.ps1` tự chuẩn bị môi trường Python nếu thiếu rồi gọi `manage.py runserver`. Lệnh `runserver` tạo database nếu thiếu, migrate và gọi chế độ `--seed-if-empty`: chỉ seed/kiểm mẫu đầy đủ khi chưa có dữ liệu nghiệp vụ. Với database đã có dữ liệu, mở web mà không đối chiếu hay phục hồi các hàng mẫu.
 
 Mặc định lấy SQL từ `.env`, web ở `127.0.0.1:8000`. Có thể chạy `start_server.cmd -Server '.\SQLEXPRESS' -Database 'DT05_Demo' -Address '127.0.0.1:8001'`; tham số SQL được lưu vào `.env`. `-InstallDependencies` cài lại requirements khi cần, `-NoReload` tắt autoreload. Bước SQL chạy trước khi web nhận request và không lặp theo mỗi lần Django tải lại code.
 
-Nếu mất kết nối, thiếu quyền, migration lỗi hoặc dữ liệu cùng khóa đã bị sửa khác bộ mẫu, server không mở; sửa lỗi được báo rồi chạy lại. Dữ liệu mẫu còn thiếu sẽ được bổ sung, dữ liệu đúng không tạo trùng. Đây là kiểm bộ mẫu demo; các hàng mẫu đã sửa để thử nghiệp vụ sẽ báo xung đột thay vì bị tự ghi đè.
+Nếu mất kết nối, thiếu quyền hoặc migration lỗi, server không mở; sửa lỗi được báo rồi chạy lại. Các thay đổi hợp lệ sau T07, dữ liệu tự nhập và tài khoản đã khóa không chặn lần mở web kế tiếp.
 
-Khi mở lại web, ca mẫu vốn nháp giữ giờ, khoảng nghỉ và nhu cầu đã lưu trong ứng dụng. Ca đã công bố phải có đúng số người theo nhu cầu hiện tại, người công bố và thời điểm công bố. Mã ca, chi nhánh và vị trí vẫn được đối chiếu với bộ mẫu. Lệnh import chạy riêng mặc định đối chiếu cả giờ và nhu cầu với bộ mẫu.
+Lệnh import, `seed_demo` và `check_demo_data` chạy riêng vẫn đối chiếu bộ mẫu nghiêm ngặt. Chúng bổ sung hàng thiếu khi được yêu cầu nhập, giữ hàng riêng và rollback khi cùng khóa nhưng khác dữ liệu. Chỉ chạy khi chủ động nạp/kiểm mẫu; dùng database mới nếu cần khởi tạo lại buổi trình diễn. Không dùng khởi động web như thao tác sửa dữ liệu.
 
-Bước mở lại web cũng giữ hồ sơ, danh sách chi nhánh được nhận ca và minh chứng đã cập nhật. Chi nhánh chính luôn có trong danh sách được nhận ca. Bước này vẫn đối chiếu chủ hồ sơ của từng minh chứng mẫu theo mã chứng từ và bổ sung minh chứng mẫu còn thiếu. Lệnh import chạy riêng tiếp tục đối chiếu dữ liệu theo bộ mẫu.
+Mặc định các lệnh đọc/ghi `.env`. Đặt biến môi trường `DT05_ENV_FILE` trước khi chạy nếu dùng cấu hình riêng, ví dụ `.env.m3-chung`; tệp mặc định được giữ nguyên. Xem [cách gắn tài khoản và nhập lịch nền](../README.md#tài-khoản-nghiệp-vụ-và-lịch-chủ-nhật) cho hồ sơ ngoài bộ mẫu.
 
 ## Cách 1 — Chạy một file SQL trong SSMS
 

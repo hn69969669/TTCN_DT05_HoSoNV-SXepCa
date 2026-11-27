@@ -12,11 +12,12 @@ from .models import (
     DRAFT_SCHEDULE_FIELDS, SHIFT_TIME_FIELDS, Branch, Employee, Evidence, ManagerBranch, ScheduleGate, Shift, SundayBaseline,
 )
 from .services import assign_employee
+from .state_tokens import shift_edit_token
 from .test_assignments import berlin_time, seed_ca01
 
 
 def edit_data(shift, **changes):
-    data = {"required_count": shift.required_count}
+    data = {"required_count": shift.required_count, "expected_state": shift_edit_token(shift)}
     for field in SHIFT_TIME_FIELDS:
         value = getattr(shift, field)
         data[field] = timezone.localtime(value).isoformat() if value is not None else ""
@@ -208,7 +209,10 @@ class BranchScheduleFilterTests(TestCase):
         response = self.client.get(self.url, {"tuan": "2026-11-25", "chi_nhanh": "CN01"})
         shifts = list(response.context["shifts"])
         self.assertEqual([shift.code for shift in shifts], ["OVERLAPS-WEEK", "CA01", "CA03", "CA04"])
-        self.assertEqual(next(shift.headcount for shift in shifts if shift.code == "CA01"), 1)
+        ca01 = next(shift for shift in shifts if shift.code == "CA01")
+        self.assertEqual(ca01.headcount, 1)
+        self.assertEqual(ca01.remaining_count, 1)
+        self.assertContains(response, "Còn thiếu 1 người")
         self.assertContains(response, "23/11/2026 – 29/11/2026")
         self.assertNotContains(response, "Chi nhánh ngoài phạm vi")
 

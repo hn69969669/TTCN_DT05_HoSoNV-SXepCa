@@ -21,8 +21,9 @@ const escape = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAl
     const base = path.join(__dirname, d.file);
     const svg = fs.readFileSync(base + '.svg', 'utf8');
     if (svg.includes('Syntax Error')) throw new Error('PlantUML lỗi: ' + d.file);
-    await sharp(Buffer.from(svg), { density: 216 }).flatten({ background: 'white' }).png().toFile(base + '.png');
-    const size = await sharp(base + '.png').metadata();
+    const png = await sharp(Buffer.from(svg), { density: 216 }).flatten({ background: 'white' }).png().toBuffer();
+    fs.writeFileSync(base + '.png', png);
+    const size = await sharp(png).metadata();
     if (d.page === 'auto') {
       d.page = size.width / size.height > 1.32 ? 'landscape' : 'portrait';
     }
@@ -49,11 +50,11 @@ figure.portrait img{max-height:222mm}h2{font-size:14pt}small,figcaption{font-siz
 }
 </style></head>
 <body><main><header><small>DT05 / NHÓM N01</small><h1>Hồ sơ nhân viên và xếp ca</h1>
-<p>Bộ 13 sơ đồ chính dùng cho báo cáo DT05. ERD theo model hiện hành; Use Case, hoạt động, trạng thái và tương tác theo thiết kế đề xuất.</p>
+<p>Bộ ${manifest.length} sơ đồ của DT05. Mỗi hình ghi rõ mốc triển khai hoặc thiết kế tương ứng.</p>
 <p><a href="README.md">Hướng dẫn và chú thích</a> · <a href="QUY_UOC_SO_DO.md">Quy ước đối chiếu sơ đồ</a></p>
 <nav>${manifest.map((d,i) => '<a href="#h'+(i+1)+'">'+(i+1)+'. '+escape(d.title)+'</a>').join('')}</nav>
 <p>Nhấn vào hình để mở SVG ở kích thước đầy đủ. Dùng chức năng in của trình duyệt để in mỗi sơ đồ trên một trang.</p></header>
-${manifest.map((d,i) => '<figure id="h'+(i+1)+'" class="'+d.page+'"><small>DT05 / '+(i===4||i===5?'MÔ HÌNH DỮ LIỆU HIỆN HÀNH':'THIẾT KẾ ĐỀ XUẤT')+'</small><h2>Hình '+(i+1)+'. '+escape(d.title)+'</h2><div class="visual"><a href="'+d.file+'.svg"><img src="'+d.file+'.svg" alt="'+escape(d.title)+'"></a></div><figcaption>'+escape(d.caption)+'</figcaption><p class="links"><a href="'+d.file+'.svg">SVG</a> · <a href="'+d.file+'.png">PNG</a> · <a href="'+d.file+'.puml">Nguồn PlantUML</a></p></figure>').join('\n')}
+${manifest.map((d,i) => '<figure id="h'+(i+1)+'" class="'+d.page+'"><small>DT05 / '+escape(d.stage)+'</small><h2>Hình '+(i+1)+'. '+escape(d.title)+'</h2><div class="visual"><a href="'+d.file+'.svg"><img src="'+d.file+'.svg" alt="'+escape(d.title)+'"></a></div><figcaption>'+escape(d.caption)+'</figcaption><p class="links"><a href="'+d.file+'.svg">SVG</a> · <a href="'+d.file+'.png">PNG</a> · <a href="'+d.file+'.puml">Nguồn PlantUML</a></p></figure>').join('\n')}
 </main></body></html>`;
   fs.writeFileSync(path.join(__dirname, 'index.html'), html + '\n');
 })().catch(error => { console.error(error); process.exitCode = 1; });

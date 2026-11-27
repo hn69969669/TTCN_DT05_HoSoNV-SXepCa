@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView as DjangoLoginView
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Count
+from django.db.models import Count, F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -14,12 +14,12 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from .access import managed_branches, managed_profiles, managed_shifts
 from .forms import (
     WEEK, AssignmentForm, BranchScheduleForm, EmployeeForm, EvidenceForm, RemoveAssignmentForm, ScheduleWeekForm,
-    ShiftCreateForm, ShiftScheduleForm,
+    ShiftCreateForm, ShiftEditForm, SundayBaselineForm, SundayYearForm,
 )
 from .models import Employee, Shift
 from .services import (
     AssignmentRejected, assign_employee, create_shift, edit_shift, local_midnight_utc, publish_shift,
-    published_shift_review, remove_assignment, save_employee, save_evidence,
+    published_shift_review, remove_assignment, save_employee, save_evidence, save_sunday_baseline,
 )
 
 
@@ -60,7 +60,10 @@ def shift_list(request):
     else:
         shifts = shifts.none()
 
-    shifts = shifts.select_related("branch", "position").annotate(headcount=Count("assignment"))
+    shifts = shifts.select_related("branch", "position").annotate(
+        headcount=Count("assignment"),
+        remaining_count=F("required_count") - Count("assignment"),
+    )
     return render(request, "lichca/shift_list.html", {
         "form": form,
         "shifts": shifts.order_by("start_at", "code"),
@@ -99,7 +102,7 @@ def shift_edit(request, shift_id):
     if shift.status != Shift.Status.DRAFT:
         raise PermissionDenied("Chỉ có thể sửa ca nháp.")
 
-    form = ShiftScheduleForm(request.POST if request.method == "POST" else None, instance=shift)
+    form = ShiftEditForm(request.POST if request.method == "POST" else None, instance=shift)
     if form.is_valid():
         try:
             edit_shift(request.user, shift.code, **form.cleaned_data)
@@ -118,18 +121,29 @@ def shift_edit(request, shift_id):
     return render(request, "lichca/shift_form.html", {"form": form, "shift": shift, "page_title": "Sửa ca nháp"})
 
 
-def _render_shift(request, shift, form=None, *, removal_form=None, publication_issues=()):
+def _render_shift(request, shift, form=None, *, removal_form=None, publication_issues=(), eligibility_issues=()):
     assignments = list(shift.assignment_set.select_related("employee").order_by("employee__code"))
+    headcount = len(assignments)
     if form is None and shift.status == Shift.Status.DRAFT:
         form = AssignmentForm(branch_id=shift.branch_id)
+    review_issues = published_shift_review(shift, assignments)
+    missing_sundays = {issue.employee: issue.actual[:4]
+                      for issue in (*publication_issues, *eligibility_issues, *review_issues)
+                      if issue.code == "SUNDAY_DATA_MISSING"}
+    baseline_links = [
+        {"employee": employee, "year": missing_sundays[employee.code]}
+        for employee in managed_profiles(request.user).filter(code__in=missing_sundays)
+    ]
     return render(request, "lichca/shift_detail.html", {
         "shift": shift,
-        "headcount": len(assignments),
+        "headcount": headcount,
+        "remaining_count": shift.required_count - headcount,
         "assignments": assignments,
         "form": form,
         "removal_form": removal_form,
         "publication_issues": publication_issues,
-        "review_issues": published_shift_review(shift, assignments),
+        "review_issues": review_issues,
+        "baseline_links": baseline_links,
     })
 
 
@@ -145,17 +159,19 @@ def shift_detail(request, shift_id):
 def shift_assign(request, shift_id):
     shift = _managed_shift(request.user, shift_id)
     form = AssignmentForm(request.POST, branch_id=shift.branch_id)
+    eligibility_issues = ()
     if form.is_valid():
         try:
             assignment, _ = assign_employee(request.user, shift.code, form.cleaned_data["employee"])
         except AssignmentRejected as error:
+            eligibility_issues = error.evaluation.issues
             for issue in error.evaluation.issues:
                 form.add_error("employee", ValidationError(issue.message, code=issue.code))
         else:
             messages.success(request, f"Đã phân công {assignment.employee.code} vào {shift.code}.")
             return redirect("lichca:shift_detail", shift_id=shift.pk)
 
-    return _render_shift(request, shift, form)
+    return _render_shift(request, _managed_shift(request.user, shift_id), form, eligibility_issues=eligibility_issues)
 
 
 @login_required
@@ -212,6 +228,7 @@ def personal_schedule(request):
 
     previous_week = week_start - WEEK
     return render(request, "lichca/personal_schedule.html", {
+        "employee": employee,
         "form": form,
         "shifts": shifts.order_by("start_at", "code"),
         "week_start": week_start,
@@ -243,6 +260,38 @@ def employee_detail(request, employee_id):
         "employee": employee,
         "evidence": evidence,
         "workplaces": workplaces,
+        "baseline_year": timezone.localdate(timezone=timezone.get_default_timezone()).year,
+    })
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def employee_sundays(request, employee_id):
+    employee = _managed_employee(request.user, employee_id)
+    current_year = timezone.localdate(timezone=timezone.get_default_timezone()).year
+    year_data = request.POST if request.method == "POST" else (request.GET or {"year": current_year})
+    year_form = SundayYearForm(year_data)
+    form = None
+    known_count = 0
+    if year_form.is_valid():
+        year = year_form.cleaned_data["year"]
+        records = list(employee.sundaybaseline_set.filter(sunday_date__year=year))
+        known_count = len(records)
+        form = SundayBaselineForm(
+            request.POST if request.method == "POST" else None,
+            employee=employee, year=year, records=records,
+        )
+        if request.method == "POST" and form.is_valid():
+            try:
+                save_sunday_baseline(request.user, employee.pk, **form.cleaned_data)
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                messages.success(request, f"Đã lưu lịch nền Chủ nhật năm {year} của {employee.code}.")
+                return redirect(reverse("lichca:employee_sundays", args=[employee.pk]) + f"?year={year}")
+    return render(request, "lichca/sunday_baseline.html", {
+        "employee": employee, "year_form": year_form, "form": form, "known_count": known_count,
     })
 
 

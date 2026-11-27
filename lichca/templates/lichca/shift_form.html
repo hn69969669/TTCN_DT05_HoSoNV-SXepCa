@@ -11,6 +11,7 @@
     <h1>{{ page_title }}</h1>
     {% if shift %}
         <p>{{ shift.code }} · {{ shift.branch }} · {{ shift.position.name }}</p>
+        <p><a href="{% url 'lichca:shift_edit' shift.pk %}">Tải lại biểu mẫu từ dữ liệu đã lưu</a></p>
     {% endif %}
     <p class="muted">Giờ Europe/Berlin. Nếu ca có nghỉ, hãy nhập cả hai mốc nghỉ.</p>
     <form class="panel entry-form" method="post">

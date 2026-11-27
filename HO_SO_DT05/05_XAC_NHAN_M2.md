@@ -1,31 +1,62 @@
-# Phiếu làm việc với người hướng dẫn và phụ trách nghiệp vụ
+# Biên bản trao đổi nghiệp vụ và xác nhận M2
 
-**Trạng thái ngày 12/11/2026 — bản chuẩn bị họp, chờ ý kiến thực tế.** Nhóm N01 ghi ngày họp, người tham gia và nội dung họ xác nhận ngay trong buổi trao đổi. Hiệp trình bày dữ liệu và quy tắc. Chung ghi quyết định, thay đổi phạm vi và người cần trả lời tiếp.
+**DT05 · Nhóm N01 · Bản trình duyệt 0.3 ngày 20/11/2026**
 
-Ngày/giờ và kênh trao đổi: …
+**Trạng thái biên bản** · Ngày 20/11/2026, nhóm xác nhận chưa có trao đổi hoặc phản hồi M2 để ghi nhận. Hai ô người hướng dẫn và người phụ trách nghiệp vụ của N01 còn trống khi đối chiếu bảng chương trình. Hiệp chuẩn bị ví dụ và căn cứ. Chung ghi ý kiến, quyết định và việc còn mở. [Đăng ký nhóm N01](https://docs.google.com/spreadsheets/d/1NY6msgE6lJuXRuEuBP4bVPVmSU7FKnFBtdhE9q2dKEU/edit?gid=1611919510#gid=1611919510&range=I5:J5)
 
-Người hướng dẫn: …
+## Thông tin và nội dung còn chờ ghi nhận
 
-Người phụ trách nghiệp vụ: …
-
-Người tham gia khác: …
-
-Phiên bản tài liệu gửi duyệt: …
-
-| Mục | Đưa tình huống này cho người phụ trách | Đề xuất hiện tại | Kết luận thực tế, người xác nhận, ngày và việc còn mở |
-|---|---|---|---|
-| Q1 · Hồ sơ | Nhân viên bếp có giấy hết hạn đúng ngày ca kết thúc. Ai xác minh hồ sơ và lần hướng dẫn vệ sinh? | Dùng ngày hết hạn bao gồm ngày cuối. Chứng nhận ban đầu và hướng dẫn lại được ghi riêng. | Chờ trao đổi |
-| Q2 · Giờ và nghỉ | 22:00 kết thúc, 08:59/09:00 bắt đầu hôm sau. Ca qua 00:00 hoặc ngày có hai đợt làm thì tính thế nào? | 480 phút làm thực cho ca/ngày, nghỉ 660 phút giữa hai ca riêng, dùng khoảng nghỉ thực trong ca. Xin xác nhận ngoại lệ, ca gãy và mức kiểm tra nghỉ giữa giờ. | Chờ trao đổi |
-| Q3 · Chủ nhật | Có đủ lịch năm và chỉ còn 15 ngày nghỉ. Nếu thiếu lịch một ngày hoặc cần tính nghỉ bù thì làm sao? | Dùng dữ liệu nền cả năm cho người bị tác động, chặn khi thiếu hoặc xuống dưới 15. Xin quyết định có bổ sung kiểm tra nghỉ bù trong M4. | Chờ trao đổi |
-| Q4 · Công bố | Ca cần hai người nhưng mới có một. Giấy của nhân viên mất hiệu lực sau khi công bố thì ai được sửa? | Công bố từng ca khi đủ người, kiểm lại ở lúc công bố. Hiện cảnh báo khi xem lại. Xin quy trình điều chỉnh khẩn cấp. | Chờ trao đổi |
-| Q5 · Đổi ca | A và B có hai ca tương lai cùng chi nhánh. Có cần B xác nhận trong ứng dụng trước khi quản lý duyệt? | Hai người trao đổi mã phân công, một người gửi, quản lý duyệt. Xin chốt có cần nút đồng ý của B hoặc đổi xuyên chi nhánh. | Chờ trao đổi |
-| Q6 · Phân quyền | NV01 thuộc CN01 nhưng được làm tại CN02. Quản lý CN02 cần thấy gì để quyết định xếp? | Xem thông tin cần để xếp và lý do bị chặn. Quản lý CN01 sửa hồ sơ chi tiết. | Chờ trao đổi |
-
-**Xác nhận phạm vi.** Đối chiếu YC01–YC11, CL01–CL05, mốc M3/M4 và các phần hoãn lại trong [đặc tả](02_YEU_CAU.md). Với mỗi ý kiến mới, ghi mã bị ảnh hưởng, lựa chọn đã thống nhất, người thực hiện, hạn xử lý và ca kiểm thử cần cập nhật.
-
-| Vai trò | Kết luận về phạm vi và đầu ra M2 | Ngày / bằng chứng xác nhận |
+| Mục | Nội dung cần ghi | Trạng thái |
 |---|---|---|
-| Người phụ trách nghiệp vụ | Chờ xác nhận | … |
-| Người hướng dẫn | Chờ xác nhận | … |
+| Cuộc trao đổi | Ngày, giờ, kênh hoặc địa điểm. Ghi người tham gia thực tế và vai trò của từng người. | **Chờ ghi nhận thực tế** |
+| Người hướng dẫn | Họ tên, ý kiến về đầu ra M2, phạm vi tối thiểu và tiêu chí trình diễn M3/M4. | **Chờ người hướng dẫn** |
+| Người phụ trách nghiệp vụ | Họ tên, vai trò tại đơn vị, cách đơn vị đang quản lý hồ sơ, lập ca và xử lý đổi ca. | **Chờ nghiệp vụ** |
+| Thông tin còn thiếu và ngoại lệ | Nguồn giấy tờ và lịch nền, ai cập nhật, ai xử lý khi thiếu thông tin hoặc ca đã công bố cần sửa. Ghi ví dụ đơn vị cung cấp nếu có. | **Chờ nghiệp vụ xác nhận hiện trạng** |
+| Bản hồ sơ đã gửi | Ngày gửi, người nhận, kênh và đường dẫn hoặc commit của đúng [bộ hồ sơ](README.md) đã gửi. | **Chờ ghi nhận lần gửi thực tế** |
+| Kết luận và minh chứng | Tóm tắt điểm đã thống nhất, điểm cần làm rõ, người trả lời tiếp và hạn phản hồi. Đính kèm đường dẫn ghi chú, email hoặc tin nhắn theo kênh đã dùng. | **Chờ phản hồi của cả hai vai trò** |
 
-Khi gửi lại biên bản, đính kèm đường dẫn sơ đồ, đặc tả và bộ mẫu đúng phiên bản. Đối với mục còn mở, ghi ngày cần câu trả lời để nhóm quyết định có đưa vào kế hoạch M3/M4 hay điều chỉnh với người hướng dẫn.
+## Hiện trạng cần ghi trong buổi trao đổi
+
+Ghi thứ tự bước, người thực hiện, đầu vào đang dùng và kết quả bàn giao ở từng dòng. Ghi ví dụ hoặc nguồn kèm người cung cấp nếu có. Khi khác với [quy trình đề xuất](07_SO_DO_QUY_TRINH_BAO_CAO.md), mô tả điểm khác và người sẽ quyết định sửa hay giữ.
+
+| Công việc | Câu hỏi để ghi hiện trạng | Nội dung đã được xác nhận |
+|---|---|---|
+| Hồ sơ và đào tạo | Ai nhập và xác minh? Dùng loại giấy, khóa đào tạo và căn cứ hiệu lực nào cho từng vị trí? | **Chờ nghiệp vụ** |
+| Nhu cầu và phân công | Chi nhánh lấy nhu cầu từ đâu, ai lập ca và đối chiếu lịch giữa các chi nhánh? Khi thiếu người hoặc dữ liệu thì làm gì? | **Chờ nghiệp vụ** |
+| Công bố và điều chỉnh | Ai công bố, nhân viên nhận lịch qua kênh nào, ai xử lý khi giấy hết hạn hoặc cần thay người sau công bố? | **Chờ nghiệp vụ** |
+| Đề nghị đổi ca | Nhân viên đề nghị bằng cách nào, ai phải xác nhận và ai cập nhật hai lịch? Khi đơn lỗi thời thì xử lý ra sao? | **Chờ nghiệp vụ** |
+
+## Q1–Q6 cần xác nhận
+
+| Mục và tình huống trao đổi | Phương án nhóm trình | Người phụ trách nghiệp vụ cần xác nhận | Người hướng dẫn cần xác nhận |
+|---|---|---|---|
+| **Q1 Hồ sơ và đào tạo**. NV02 hết hạn giấy ngày 22/11 trước CA01 ngày 23/11. NV03 thiếu lần hướng dẫn lại. Thử thêm ca kết thúc đúng nửa đêm. | Xét hiệu lực đến hết ngày địa phương cuối cùng thực sự làm. Lưu riêng chứng nhận ban đầu và hướng dẫn lại. Chặn khi giấy hết hạn hoặc thiếu loại bắt buộc. | Ai xác minh từng loại minh chứng và xác minh từ nguồn nào. Làm rõ mốc chứng nhận ban đầu khi vào việc, hạn hướng dẫn lại, trường nào phần mềm cần tự kiểm và xử lý hồ sơ thiếu căn cứ. | Các trường hợp hồ sơ cần thể hiện trong M3 và tiêu chí cho YC03–YC04, T02, T03, T13. |
+| **Q2 Giờ làm và nghỉ**. Ca trước kết thúc 22:00, ca sau bắt đầu 08:59 hoặc 09:00. Thử ca qua nửa đêm và hai ca trong ngày. | Dữ liệu demo dùng trần 480 phút làm thực mỗi ca và mỗi ngày, nghỉ ít nhất 660 phút giữa hai ca riêng. Trừ nghỉ nội ca theo phần giao với từng ngày. | Chốt cách tính nghỉ nội ca, ngày có nhiều đợt làm và ca qua đêm. Xác định có kiểm thời lượng nghỉ tối thiểu, cơ chế bình quân hay ngoại lệ rút ngắn nghỉ trong phạm vi đề tài. | Ngưỡng dùng trong mô phỏng, ca biên phải thử ở M3 và nội dung cần đưa sang M4 nếu có. YC07, T05, T06, T13. |
+| **Q3 Chủ nhật**. Thêm CA04 vào một trong 15 Chủ nhật nghỉ của NV01. Thử lại khi thiếu một hàng lịch nền. | Đếm theo từng năm bị tác động, mỗi ngày tính một lần từ lịch nền và lịch dự kiến. Chặn dưới 15 ngày nghỉ hoặc trả `NEED_DATA` khi thiếu căn cứ. | Cách tính quỹ nghỉ, ai cung cấp và bổ sung lịch nền, cách xử lý thiếu dữ liệu, nghỉ bù và ngoại lệ. | Phạm vi kiểm Chủ nhật ở M3 và việc đưa nghỉ bù hoặc ngoại lệ vào M4. YC08, T07. |
+| **Q4 Công bố và điều chỉnh**. CA01 mới có 1/2 người hoặc giấy tờ mất hiệu lực sau khi công bố. | Lưu nháp khi thiếu người. Công bố từng ca khi đủ số người và mọi phân công đạt điều kiện lúc kiểm lại. Cảnh báo cho quản lý khi ca sắp tới cần rà soát. | Ai được công bố, xử lý khi giấy mất hiệu lực hay cần thay người khẩn cấp, cách báo thay đổi cho nhân viên. | Tiêu chí công bố trong M3 và phạm vi xử lý sau công bố của phiên bản tối thiểu. YC05, YC06, YC09 và T01, T08, T12. |
+| **Q5 Đổi ca**. Hai người muốn hoán đổi hai ca tương lai đã công bố. Một phân công vừa đổi chủ hoặc một người không còn đủ điều kiện. | Một người gửi bằng mã phân công đối tác. Quản lý duyệt hai ca cùng chi nhánh, hệ thống kiểm lại cả hai lịch trước khi đổi đồng thời. Lỗi duyệt giữ đơn chờ và lịch hiện tại. | Có cần đối tác đồng ý trong ứng dụng, có cho đổi xuyên chi nhánh, ai duyệt và cách xử lý đơn lỗi thời. | Luồng đổi ca đưa vào M4 và tiêu chí nghiệm thu của YC10–YC11, T09, T10, T14, T15. |
+| **Q6 Quyền liên chi nhánh**. NV01 thuộc CN01 và được nhận ca tại CN02. Quản lý CN02 cần chọn người mà vẫn giữ giới hạn xem hồ sơ. | Quản lý CN01 sửa hồ sơ. Quản lý CN02 xem thông tin cần để phân công. Hệ thống kiểm trùng toàn lịch và chỉ báo thông tin trong phạm vi được xem. | Ai được xem, sửa và phân công theo từng chi nhánh. Xác nhận trường nào và lý do nào được hiển thị với nhân viên làm ở nhiều nơi. | Tiêu chí kiểm quyền đọc/ghi và trình diễn bằng hai tài khoản quản lý khác chi nhánh cùng tài khoản nhân viên. YC01–YC02, CL01, T04, T08, T11. |
+
+## Phản hồi và việc theo dõi
+
+**Tình huống bổ sung ngày 26/11, chưa phải quyết định đã duyệt.** Q1 cần trả lời riêng việc giấy cấp 24/11 nhưng ghi hiệu lực 20/11 có được dùng cho ca 23/11 hay không. Bản kỹ thuật đã kiểm ngày vào làm theo ngày làm thực đầu tiên ở Berlin. Q3 cần xác định nguồn lịch nền cả năm và cách xử lý năm nhân viên mới vào làm. Màn hình mới giữ các ngày chưa có xác nhận ở trạng thái thiếu; không tự suy diễn ngày trước khi vào làm là nghỉ. Khi trả lời, ghi người trả lời và minh chứng tại bảng dưới.
+
+Ở mỗi ô phản hồi, ghi **ý kiến hoặc quyết định, người trả lời, ngày và minh chứng**. Nếu hai ý kiến khác nhau, ghi cả hai và hẹn thời điểm thống nhất. Với mục còn mở, ghi người theo dõi, hạn phản hồi và mã YC/CL/T cần cập nhật. Dùng [căn cứ và câu hỏi chuẩn bị](../BAT_DAU_DT05.md) để rà Q1–Q3 khi nghiệp vụ đề xuất áp dụng ngoại lệ.
+
+| Mục | Phản hồi của người phụ trách nghiệp vụ | Phản hồi của người hướng dẫn | Việc tiếp theo, người phụ trách và hạn |
+|---|---|---|---|
+| Q1 | **Chờ nghiệp vụ** | **Chờ người hướng dẫn** | Cập nhật sau trao đổi |
+| Q2 | **Chờ nghiệp vụ** | **Chờ người hướng dẫn** | Cập nhật sau trao đổi |
+| Q3 | **Chờ nghiệp vụ** | **Chờ người hướng dẫn** | Cập nhật sau trao đổi |
+| Q4 | **Chờ nghiệp vụ** | **Chờ người hướng dẫn** | Cập nhật sau trao đổi |
+| Q5 | **Chờ nghiệp vụ** | **Chờ người hướng dẫn** | Cập nhật sau trao đổi |
+| Q6 | **Chờ nghiệp vụ** | **Chờ người hướng dẫn** | Cập nhật sau trao đổi |
+
+## Xác nhận biên bản và phạm vi M2
+
+Đối chiếu [phạm vi trình duyệt](09_PHAM_VI_TOI_THIEU_M2.md) và [đặc tả 0.3](08_DAC_TA_YEU_CAU_RUT_GON.md). Ghi tên người xác nhận, kết luận, điều kiện nếu có, ngày, phiên bản hồ sơ và đường dẫn phản hồi. Có thể ghi **Đồng ý**, **Đồng ý có điều kiện** hoặc **Cần chỉnh sửa** theo đúng lời xác nhận. Nếu có điều kiện, ghi người xử lý, hạn và kết quả đối chiếu. Nếu chỉnh hồ sơ sau góp ý, ghi phiên bản được duyệt thực tế.
+
+| Vai trò | Nội dung xin xác nhận | Kết luận, ngày, phiên bản và minh chứng |
+|---|---|---|
+| Người phụ trách nghiệp vụ | Biên bản phản ánh đúng trao đổi. Quy trình, quy tắc áp dụng và phạm vi vận hành tối thiểu phù hợp với đơn vị. | **Chờ nghiệp vụ xác nhận** |
+| Người hướng dẫn | Bộ hồ sơ đủ đầu ra M2. Phạm vi tối thiểu, ca thử và mốc M3/M4 phù hợp với đề tài. | **Chờ người hướng dẫn xác nhận** |

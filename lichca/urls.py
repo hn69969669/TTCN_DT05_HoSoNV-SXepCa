@@ -21,6 +21,7 @@ urlpatterns = [
     path("nhan-su/tao/", views.employee_write, name="employee_create"),
     path("nhan-su/<int:employee_id>/", views.employee_detail, name="employee_detail"),
     path("nhan-su/<int:employee_id>/sua/", views.employee_write, name="employee_edit"),
+    path("nhan-su/<int:employee_id>/chu-nhat/", views.employee_sundays, name="employee_sundays"),
     path("nhan-su/<int:employee_id>/minh-chung/them/", views.employee_evidence, name="evidence_add"),
     path("nhan-su/<int:employee_id>/minh-chung/<int:evidence_id>/sua/", views.employee_evidence, name="evidence_edit"),
 ]

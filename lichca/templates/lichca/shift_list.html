@@ -1,4 +1,5 @@
 {% extends "lichca/base.html" %}
+{% load lichca_time %}
 
 {% block title %}Ca làm việc{% endblock %}
 
@@ -35,9 +36,14 @@
                             <th scope="row"><a href="{% url 'lichca:shift_detail' shift.pk %}">{{ shift.code }}</a></th>
                             <td>{{ shift.branch.code }}</td>
                             <td>{{ shift.position.name }}</td>
-                            <td>{{ shift.start_at|date:"d/m/Y H:i" }}</td>
-                            <td>{{ shift.end_at|date:"d/m/Y H:i" }}</td>
-                            <td>{{ shift.headcount }}/{{ shift.required_count }}</td>
+                            <td>{{ shift.start_at|branch_datetime }}</td>
+                            <td>{{ shift.end_at|branch_datetime }}</td>
+                            <td>
+                                {{ shift.headcount }}/{{ shift.required_count }}
+                                {% if shift.remaining_count > 0 %}
+                                    <br><small class="muted">Còn thiếu {{ shift.remaining_count }} người</small>
+                                {% endif %}
+                            </td>
                             <td>{{ shift.get_status_display }}</td>
                         </tr>
                     {% endfor %}

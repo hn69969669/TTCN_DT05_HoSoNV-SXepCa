@@ -16,37 +16,27 @@ skinparam activityBorderColor #385B70
 skinparam stateBackgroundColor #EFF5F8
 skinparam stateBorderColor #385B70
 hide footbox
-skinparam maxMessageSize 430
 actor "Nhân viên" as NV
-boundary "Form đề nghị đổi ca" as UI
+boundary "Form" as UI
 control "Dịch vụ đổi ca" as S
 database "SQL Server" as DB
-NV -> UI : Chọn phân công của mình và nhập mã đối tác
-UI -> S : request_swap(...)
+NV -> UI : Chọn ca mình và mã đối tác
+UI -> S : request_swap
 group transaction.atomic()
-  S -> DB : Khóa ScheduleGate(id=1); đọc lại hai phân công và chủ sở hữu
-  DB --> S : Dữ liệu hiện hành
-  S -> S : Kiểm sở hữu, hai ca / hai người khác nhau,\ncùng chi nhánh, ca tương lai đã công bố
-  S -> DB : Kiểm đơn PENDING trùng cặp, kể cả thứ tự đảo
-  DB --> S : Kết quả kiểm cặp
-  alt Sai quyền, dữ liệu không hợp lệ hoặc trùng cặp
-    S -> S : Chuẩn bị lý do; không tạo đơn
+  S -> DB : Khóa ScheduleGate(1), đọc hai phân công
+  S -> S : Kiểm người gửi và chủ sở hữu
+  S -> S : Hai người, hai ca tương lai đã công bố\ntrong cùng chi nhánh
+  alt Sai quyền hoặc sai điều kiện
+    S -> S : Từ chối tạo đơn
   else Hợp lệ
-    S -> DB : Tạo PENDING; lưu hai phân công, hai chủ gốc,\nngười gửi và created_at; giữ nguyên Assignment
-    alt Ghi và commit thành công
-      S -> DB : COMMIT khi thoát atomic thành công
-      S -> S : Chuẩn bị kết quả đã gửi
-    else Lỗi ghi hoặc commit
-      S -> DB : ROLLBACK toàn bộ
-      S -> S : Chuẩn bị kết quả lỗi
+    S -> DB : Tìm cặp PENDING theo cả hai thứ tự
+    alt Cặp đang chờ
+      S -> S : Báo trùng
+    else Cặp mới
+      S -> DB : Lưu PENDING và hai chủ gốc
     end
   end
 end
-S --> UI : Kết quả sau khi giao dịch kết thúc
-UI --> NV : Hiển thị trạng thái đơn hoặc lý do
-note over S, DB
-  Chỉ kiểm cấu trúc và quyền khi gửi.
-  Lịch dự kiến của cả hai người được đánh giá
-  trên dữ liệu mới nhất khi quản lý duyệt.
-end note
+S --> UI : Kết quả sau giao dịch
+UI --> NV : Trạng thái đơn hoặc lý do
 @enduml

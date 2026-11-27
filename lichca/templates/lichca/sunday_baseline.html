@@ -1,0 +1,30 @@
+{% extends "lichca/base.html" %}
+
+{% block title %}Lịch nền Chủ nhật · {{ employee.code }}{% endblock %}
+
+{% block content %}
+    <a href="{% url 'lichca:employee_detail' employee.pk %}">Về hồ sơ {{ employee.code }}</a>
+    <h1>Lịch nền Chủ nhật · {{ employee.code }}</h1>
+    <p>{{ employee.display_name }} · {{ employee.home_branch }}</p>
+    <p>Chỉ ghi việc làm ngoài các ca trong ứng dụng. Chọn “Chưa có thông tin” khi chưa được xác nhận;
+       lựa chọn này xóa thông tin của ngày đó nếu đã có. Không tự coi ngày trước khi vào làm là ngày nghỉ.</p>
+    <form class="panel entry-form" method="get">
+        {{ year_form.as_div }}
+        <button type="submit">Xem năm</button>
+    </form>
+    {% if form %}
+        <p>Đã có thông tin cho {{ known_count }}/{{ form.day_fields|length }} Chủ nhật.</p>
+        <p class="muted">Dữ liệu thiếu vẫn chặn phân ca. Quy tắc demo yêu cầu ít nhất 15 Chủ nhật nghỉ mỗi năm;
+           cách xử lý năm vào làm chờ xác nhận Q3.</p>
+        <form class="panel entry-form baseline-form" method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for hidden in form.hidden_fields %}{{ hidden.errors }}{{ hidden }}{% endfor %}
+            <div class="sunday-grid">
+                {% for field in form.visible_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}
+            </div>
+            <button type="submit">Lưu lịch nền</button>
+        </form>
+        <p><a href="?year={{ form.initial.year }}">Tải lại lịch nền đã lưu</a></p>
+    {% endif %}
+{% endblock %}

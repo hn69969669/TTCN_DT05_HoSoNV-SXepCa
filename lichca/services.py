@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core import signing
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
@@ -10,9 +12,10 @@ from django.utils import timezone
 from .access import employees_at, managed_branches, managed_profiles, managed_shifts
 from .models import (
     DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS,
-    Assignment, Employee, Evidence, PositionRequirement, Shift, SundayBaseline,
+    Assignment, Branch, Employee, Evidence, ManagerBranch, PositionRequirement, Shift, SundayBaseline,
 )
 from .schedule_lock import lock_schedule
+from .state_tokens import SHIFT_STATE_SALT, SUNDAY_STATE_SALT, shift_state, sunday_state
 
 
 DEMO_MAX_WORK_MINUTES = 480
@@ -204,7 +207,8 @@ def _sunday_issues(employee, affected_days, other_shifts, branch_timezone, *, pr
             yield AssignmentIssue(
                 "SUNDAY_DATA_MISSING",
                 f"Cần bổ sung lịch nền của {employee.code} cho {len(missing)} Chủ nhật năm {year}. "
-                f"Ngày đầu tiên còn thiếu là {first_missing:%d/%m/%Y}.",
+                f"Ngày đầu tiên còn thiếu là {first_missing:%d/%m/%Y}. "
+                "Bổ sung tại hồ sơ → Lịch nền Chủ nhật hoặc liên hệ quản lý chi nhánh chính.",
                 employee=employee.code, field="sunday_date", actual=first_missing.isoformat(),
             )
             continue
@@ -249,8 +253,16 @@ def evaluate_assignment(employee, shift, *, previous_work_days=()):
 
     branch_timezone = timezone.get_default_timezone()
     work_by_day = _work_by_day(shift, branch_timezone)
+    first_day = min(work_by_day)
+    if first_day < employee.started_on:
+        issues.append(AssignmentIssue(
+            "EMPLOYEE_NOT_STARTED",
+            f"Nhân viên {employee.code} vào làm ngày {employee.started_on:%d/%m/%Y}; "
+            f"ca có ngày làm thực {first_day:%d/%m/%Y} trước ngày vào làm.",
+            employee=employee.code, field="started_on", actual=employee.started_on.isoformat(),
+        ))
     other_shifts = _other_shifts(employee, shift)
-    issues.extend(_evidence_issues(employee, shift, min(work_by_day), max(work_by_day)))
+    issues.extend(_evidence_issues(employee, shift, first_day, max(work_by_day)))
     issues.extend(_work_and_rest_issues(employee, shift, work_by_day, other_shifts, branch_timezone))
     issues.extend(_sunday_issues(
         employee, work_by_day.keys() | set(previous_work_days), other_shifts, branch_timezone,
@@ -322,6 +334,72 @@ def save_evidence(actor, employee_id, *, evidence_type, issued_on, valid_from, v
 
 
 @transaction.atomic
+def save_sunday_baseline(actor, employee_id, *, year, days, expected_state):
+    """Store only explicitly supplied Sunday facts; absent information stays unknown."""
+    lock_schedule()
+    employee = _managed_employee_for_write(actor, employee_id)
+    if not isinstance(year, int) or not 1900 <= year <= 9998:
+        raise ValidationError("Năm lịch nền không hợp lệ.")
+    records = list(employee.sundaybaseline_set.filter(sunday_date__year=year))
+    try:
+        opened_state = signing.loads(expected_state, salt=SUNDAY_STATE_SALT)
+    except (signing.BadSignature, TypeError, ValueError):
+        opened_state = None
+    if opened_state != sunday_state(employee.pk, year, records):
+        raise ValidationError("Lịch nền đã thay đổi hoặc biểu mẫu không hợp lệ. Hãy tải lại trước khi lưu.")
+    for day, worked in days.items():
+        if not isinstance(day, date) or day.year != year or day.weekday() != 6:
+            raise ValidationError("Lịch nền chỉ nhận ngày Chủ nhật thuộc năm đang chọn.")
+        if worked is not None and not isinstance(worked, bool):
+            raise ValidationError("Hãy chọn có làm, không làm hoặc chưa có thông tin.")
+    for day, worked in days.items():
+        lookup = {"employee": employee, "sunday_date": day}
+        if worked is None:
+            SundayBaseline.objects.filter(**lookup).delete()
+        else:
+            SundayBaseline.objects.update_or_create(**lookup, defaults={"worked_elsewhere": worked})
+    return employee
+
+
+@transaction.atomic
+def configure_account(actor, username, *, employee_code=None, branch_codes=None):
+    """Technical setup only: link one employee or replace a manager's branch scope."""
+    lock_schedule()
+    users = get_user_model().objects
+    if not users.filter(pk=actor.pk, is_active=True, is_superuser=True).exists():
+        raise PermissionDenied("Chỉ quản trị kỹ thuật đang hoạt động được gắn tài khoản.")
+    if Employee.objects.filter(user_id=actor.pk).exists() or ManagerBranch.objects.filter(user_id=actor.pk).exists():
+        raise PermissionDenied("Dùng tài khoản quản trị kỹ thuật riêng, không gắn vai trò nghiệp vụ.")
+    if (employee_code is None) == (branch_codes is None):
+        raise ValidationError("Chọn gắn hồ sơ hoặc cấp phạm vi chi nhánh.")
+    try:
+        user = users.get(username=username, is_active=True, is_staff=False, is_superuser=False)
+    except get_user_model().DoesNotExist as error:
+        raise ValidationError("Cần tài khoản nghiệp vụ đang hoạt động, không có quyền staff/superuser.") from error
+    if employee_code is not None:
+        try:
+            employee = Employee.objects.get(code=employee_code)
+        except Employee.DoesNotExist as error:
+            raise ValidationError("Không tìm thấy mã nhân viên.") from error
+        if employee.user_id not in (None, user.pk):
+            raise ValidationError("Hồ sơ đã gắn với tài khoản khác. Không tự thay chủ hồ sơ.")
+        if Employee.objects.filter(user=user).exclude(pk=employee.pk).exists():
+            raise ValidationError("Tài khoản đã gắn với hồ sơ khác.")
+        employee.user = user
+        employee.full_clean()
+        employee.save(update_fields=["user"])
+    else:
+        branch_codes = set(branch_codes)
+        branches = list(Branch.objects.filter(code__in=branch_codes))
+        if {branch.code for branch in branches} != branch_codes:
+            raise ValidationError("Có mã chi nhánh không tồn tại. Phạm vi cũ được giữ nguyên.")
+        ManagerBranch.objects.filter(user=user).exclude(branch__in=branches).delete()
+        for branch in branches:
+            ManagerBranch.objects.get_or_create(user=user, branch=branch)
+    return user
+
+
+@transaction.atomic
 def create_shift(actor, *, code, branch, position, start_at, end_at, required_count, break_start=None, break_end=None):
     """Create a draft from the supplied schedule fields."""
     lock_schedule()
@@ -358,11 +436,30 @@ def published_shift_review(shift, assignments):
 
 
 @transaction.atomic
-def edit_shift(actor, shift_code, *, start_at, end_at, required_count, break_start=None, break_end=None):
+def edit_shift(actor, shift_code, *, expected_state, start_at, end_at, required_count, break_start=None, break_end=None):
     """Validate the projected schedule before updating a draft."""
     shift = _lock_managed_shift(actor, shift_code)
     if shift.status != Shift.Status.DRAFT:
         raise AssignmentRejected(AssignmentIssue("SHIFT_NOT_DRAFT", "Chỉ có thể sửa ca nháp."))
+
+    try:
+        opened_state = signing.loads(expected_state, salt=SHIFT_STATE_SALT)
+    except (signing.BadSignature, TypeError, ValueError):
+        opened_state = None
+    current_state = shift_state(shift)
+    if opened_state != current_state:
+        labels = {
+            "start_at": "bắt đầu ca", "end_at": "kết thúc ca", "break_start": "bắt đầu nghỉ",
+            "break_end": "kết thúc nghỉ", "required_count": "số người cần",
+        }
+        changed = [label for field, label in labels.items()
+                   if isinstance(opened_state, dict) and opened_state.get(field) != current_state[field]]
+        details = " Trường đã thay đổi: " + ", ".join(changed) + "." if changed else ""
+        raise AssignmentRejected(AssignmentIssue(
+            "SHIFT_EDIT_CONFLICT",
+            "Ca đã thay đổi hoặc biểu mẫu không còn hợp lệ." + details
+            + " Hãy tải lại biểu mẫu và đối chiếu trước khi lưu lại.",
+        ))
 
     assignments = list(shift.assignment_set.select_related("employee").order_by("employee__code"))
     previous_work_days = _work_by_day(shift, timezone.get_default_timezone()).keys() if assignments else ()

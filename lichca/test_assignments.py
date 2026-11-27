@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from io import StringIO
 from threading import Barrier
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
@@ -12,7 +13,7 @@ from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from .models import Assignment, Branch, Employee, Evidence, ManagerBranch, ScheduleGate, Shift, SundayBaseline
-from .services import AssignmentRejected, assign_employee, evaluate_assignment
+from .services import AssignmentRejected, assign_employee, evaluate_assignment, publish_shift
 
 
 def seed_ca01(password=None):
@@ -139,20 +140,40 @@ class AssignmentRuleTests(TestCase):
         self.assertEqual([issue.code for issue in result.issues], ["NEED_DATA", "EVIDENCE_MISSING"])
         self.assertFalse(self.shift.assignment_set.exists())
 
-    def test_expiry_uses_last_working_day_in_berlin(self):
-        Evidence.objects.filter(reference="NV01-GIAY_BEP").update(valid_until=date(2026, 11, 23))
-        employee = Employee.objects.get(code="NV01")
-        self.shift.start_at = datetime(2026, 11, 23, 21, tzinfo=UTC)
-        self.shift.end_at = datetime(2026, 11, 23, 23, tzinfo=UTC)  # 00:00 in Berlin
-        self.shift.break_start = self.shift.break_end = None
-        self.assertEqual(evaluate_assignment(employee, self.shift).status, "OK")
+    def test_t13_expiry_uses_the_last_working_day_in_berlin(self):
+        document = Evidence.objects.filter(reference="NV01-GIAY_BEP")
+        document.update(valid_until=date(2026, 11, 23))
+        self.client.force_login(self.manager)
+        assign = reverse("lichca:shift_assign", args=[self.shift.pk])
+        detail = reverse("lichca:shift_detail", args=[self.shift.pk])
 
-        self.shift.end_at = datetime(2026, 11, 24, 5, tzinfo=UTC)
-        result = evaluate_assignment(employee, self.shift)
-        self.assertEqual(result.status, "BLOCKED")
-        self.assertEqual(result.issues[0].code, "DOCUMENT_EXPIRED")
-        self.assertEqual(result.issues[0].actual, "2026-11-23")
-        self.assertEqual(result.issues[0].required_through, "2026-11-24")
+        self.shift.start_at = berlin_time(11, 23, 22)
+        self.shift.end_at = berlin_time(11, 24, 0)
+        self.shift.break_start = self.shift.break_end = None
+        self.shift.save()
+        with transaction.atomic():
+            response = self.client.post(assign, {"employee": "NV01"})
+            self.assertRedirects(response, detail, fetch_redirect_response=False)
+            self.assertContains(self.client.get(detail), "1/2 người")
+            transaction.set_rollback(True)
+
+        self.shift.end_at = berlin_time(11, 24, 6)
+        self.shift.break_start = berlin_time(11, 23, 23, 45)
+        self.shift.break_end = berlin_time(11, 24, 0, 15)
+        self.shift.save()
+        response = self.client.post(assign, {"employee": "NV01"})
+        self.assertEqual(employee_errors(response), ["DOCUMENT_EXPIRED"])
+        self.assertContains(response, "hết hạn ngày 23/11/2026")
+        self.assertContains(response, "hiệu lực đến hết ngày 24/11/2026")
+        self.assertFalse(self.shift.assignment_set.exists())
+
+        document.update(valid_until=date(2026, 11, 24))
+        response = self.client.post(assign, {"employee": "NV01"})
+        self.assertRedirects(response, detail, fetch_redirect_response=False)
+        response = self.client.get(detail)
+        for value in ("1/2 người", "23/11/2026 22:00", "23/11/2026 23:45", "24/11/2026 00:15", "24/11/2026 06:00"):
+            self.assertContains(response, value)
+        self.assertEqual(self.shift.assignment_set.get().employee.code, "NV01")
 
     def test_cross_branch_manager_can_pick_employee_without_access_to_main_profile(self):
         nv01 = Employee.objects.get(code="NV01")
@@ -220,6 +241,24 @@ class AssignmentRuleTests(TestCase):
         self.assertContains(published, "Chỉ có thể phân công vào ca nháp.")
         self.assertNotContains(published, "Lưu phân công")
         self.assertEqual(Assignment.objects.count(), 2)
+
+    def test_rejected_assignment_shows_publication_from_a_concurrent_request(self):
+        self.client.force_login(self.manager)
+        assign_employee(self.manager, self.shift.code, "NV01")
+        assign_employee(self.manager, self.shift.code, "NV05")
+
+        def publish_then_assign(actor, shift_code, employee_code):
+            publish_shift(actor, shift_code)
+            return assign_employee(actor, shift_code, employee_code)
+
+        assign = reverse("lichca:shift_assign", args=[self.shift.pk])
+        with patch("lichca.views.assign_employee", side_effect=publish_then_assign):
+            response = self.client.post(assign, {"employee": "NV04"})
+
+        self.assertEqual(employee_errors(response), ["SHIFT_NOT_DRAFT"])
+        self.assertContains(response, "Đã công bố")
+        self.assertNotContains(response, "Lưu phân công")
+        self.assertCountEqual(self.shift.assignment_set.values_list("employee__code", flat=True), ["NV01", "NV05"])
 
 
 class DemoScheduleRuleTests(TestCase):

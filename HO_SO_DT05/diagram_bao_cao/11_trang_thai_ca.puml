@@ -15,20 +15,14 @@ skinparam activityBackgroundColor #EFF5F8
 skinparam activityBorderColor #385B70
 skinparam stateBackgroundColor #EFF5F8
 skinparam stateBorderColor #385B70
-left to right direction
 hide empty description
-state "DRAFT\nCa nháp" as DRAFT
-state "PUBLISHED\nCa đã công bố" as PUBLISHED
-[*] --> DRAFT : Tạo ca hợp lệ
-DRAFT --> DRAFT : Thêm / bỏ người hoặc sửa ca\n[đạt điều kiện áp dụng] / lưu thay đổi
-DRAFT --> DRAFT : Yêu cầu công bố\n[chưa đủ người hoặc có lỗi] / trả lý do
-DRAFT --> PUBLISHED : Công bố [đúng số người, mọi phân công đạt]\n/ lưu người và published_at
-PUBLISHED --> PUBLISHED : Duyệt đổi ca [cả hai người đạt]\n/ đổi người trong cùng giao dịch
-PUBLISHED --> PUBLISHED : Công bố lặp / trả trạng thái đã có
-note bottom of PUBLISHED
-  Cố định giờ, vị trí và nhu cầu.
-  Khi ca đã qua, status vẫn là PUBLISHED.
-  Không có bước hủy công bố hoặc trạng thái CANCELLED
-  trong phạm vi hiện tại.
-end note
+state "DRAFT · Ca nháp" as DRAFT
+state "PUBLISHED · Ca đã công bố" as PUBLISHED
+[*] --> DRAFT : Tạo ca
+DRAFT : Thêm, bỏ người hoặc sửa ca hợp lệ → lưu nháp
+DRAFT : Công bố khi còn thiếu người hoặc có lỗi → trả lý do
+DRAFT --> PUBLISHED : Công bố [đúng số người và mọi phân công đạt]\n/ lưu người và thời điểm công bố
+PUBLISHED : Công bố lặp → trả kết quả đã lưu
+PUBLISHED : Ca sắp tới có vấn đề → hiển thị cảnh báo
+PUBLISHED : M4 · Duyệt hoán đổi hợp lệ → đổi hai người
 @enduml

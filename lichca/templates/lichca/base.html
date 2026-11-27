@@ -11,6 +11,7 @@
     <header class="site-header">
         <a class="brand" href="{% url 'lichca:home' %}">DT05</a>
         {% if user.is_authenticated %}
+            <span class="account-name">Tài khoản: {{ user.get_username }}</span>
             <nav aria-label="Điều hướng chính">
                 {% if user.managerbranch_set.exists %}
                     <a href="{% url 'lichca:shift_list' %}">Ca làm việc</a>
