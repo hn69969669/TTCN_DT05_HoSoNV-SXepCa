@@ -13,7 +13,7 @@ from django.core.management.base import CommandError
 from lichca.models import (
     DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS,
     Assignment, Branch, Employee, EmployeeBranch, Evidence, EvidenceType,
-    ManagerBranch, Position, PositionRequirement, ScheduleGate, Shift,
+    ManagerBranch, Position, PositionRequirement, ScheduleGate, Shift, ShiftBreak, ShiftEvent,
     SundayBaseline, SwapRequest,
 )
 
@@ -56,7 +56,7 @@ def build_dataset(*, full=False, manager="quanly01"):
         return result
 
     if full:
-        usernames = [f"quanly{i:02}" for i in range(1, 6)]
+        usernames = [row["user"] for row in data["managers"] + extra["managers"]]
         usernames += [row["user"] for row in data["employees"] + extra["employees"]]
         for name in usernames:
             # A caller-selected local account is referenced, never modified.
@@ -84,13 +84,14 @@ def build_dataset(*, full=False, manager="quanly01"):
         for code in row["branches"]:
             add(ManagerBranch, f"ManagerBranch:{row['user']}:{code}", {
                 "user": user(row["user"]), "branch": Ref(f"Branch:{code}"),
-            }, {})
+            }, {"role": row.get("role", ManagerBranch.Role.MANAGER)})
 
     employees = data["employees"] + extra.get("employees", [])
     for row in employees:
         values = {
             "display_name": row["display_name"], "home_branch": Ref(f"Branch:{row['home_branch']}"),
             "started_on": date.fromisoformat(row["started_on"]), "active": row["active"],
+            "first_food_activity_on": date.fromisoformat(row["first_food_activity_on"]) if row.get("first_food_activity_on") else None,
         }
         if full:
             values["user"] = user(row["user"])
@@ -115,6 +116,8 @@ def build_dataset(*, full=False, manager="quanly01"):
             "issued_on": date.fromisoformat(row["issued_on"]), "valid_from": date.fromisoformat(row["valid_from"]),
             "valid_until": date.fromisoformat(row["valid_until"]) if row["valid_until"] else None,
             "verified_by": user(row["verified_by"]),
+            "issuer_kind": row.get("issuer_kind", ""), "issuer_name": row.get("issuer_name", ""),
+            "participation_documented": row.get("participation_documented", False),
         })
     sundays = data["sunday_baseline"][:]
     if full:
@@ -139,11 +142,24 @@ def build_dataset(*, full=False, manager="quanly01"):
             "required_count": row["required_count"], "status": row["status"],
             "published_by": user(row["published_by"]) if row["published_by"] else None,
         })
+        pauses = row.get("breaks", [{"start_at": row["break_start"], "end_at": row["break_end"]}] if row["break_start"] else [])
+        for sequence, pause in enumerate(pauses):
+            add(ShiftBreak, f"ShiftBreak:{row['code']}:{sequence}", {
+                "shift": Ref(f"Shift:{row['code']}"), "sequence": sequence,
+            }, {"start_at": timestamp(pause["start_at"]), "end_at": timestamp(pause["end_at"])})
+        if row["status"] == Shift.Status.PUBLISHED:
+            add(ShiftEvent, f"ShiftEvent:{row['code']}:PUBLISHED", {
+                "shift": Ref(f"Shift:{row['code']}"), "kind": ShiftEvent.Kind.PUBLISHED,
+            }, {
+                "occurred_at": times["published_at"], "actor": user(row["published_by"]), "reason": "",
+            })
     assignments = data["assignments"] + extra.get("assignments", [])
     for row in assignments:
         code = row.get("public_code") or sample_code(row["shift"])
         add(Assignment, f"Assignment:{row['shift']}", {"public_code": code}, {
             "shift": Ref(f"Shift:{row['shift']}"), "employee": Ref(f"Employee:{row['employee']}"),
+            "state": Assignment.State.ACTIVE,
+            "swap_available": False,
         })
     for row in extra.get("swap_requests", []):
         add(SwapRequest, f"SwapRequest:{row['code']}", {
@@ -185,8 +201,9 @@ def _preserved_draft_fields(record, expected, *, allow_draft_edits, allow_publis
         return ()
 
     editable = DRAFT_SCHEDULE_FIELDS if allow_draft_edits else ()
+    roster_count = record.assignment_set.filter(removed_at__isnull=True).count()
     if record.status == Shift.Status.DRAFT:
-        if editable and record.assignment_set.count() <= record.required_count:
+        if editable and roster_count <= record.required_count:
             return editable
         return ()
 
@@ -196,7 +213,7 @@ def _preserved_draft_fields(record, expected, *, allow_draft_edits, allow_publis
         and record.status == Shift.Status.PUBLISHED
         and record.published_at is not None
         and record.published_by_id is not None
-        and record.assignment_set.count() == needed
+        and roster_count == needed
     ):
         return (*editable, "status", "published_at", "published_by")
     return ()
@@ -209,6 +226,13 @@ def sync_dataset(
     """Check every sample key, not just counts. Failures roll back in the caller."""
     cache = {}
     preserved_workplaces = set()
+    preserved_break_shifts = set()
+    expected_breaks = {}
+    for row in rows:
+        if row.model is ShiftBreak:
+            expected_breaks.setdefault(row.lookup["shift"].key, set()).add(
+                (row.lookup["sequence"], row.values["start_at"], row.values["end_at"]),
+            )
     if manager not in {row.lookup.get("username") for row in rows if row.model == get_user_model()}:
         account = get_user_model().objects.filter(username=manager, is_active=True).first()
         if account is None:
@@ -221,6 +245,8 @@ def sync_dataset(
 
         lookup, values = resolve(row.lookup), resolve(row.values)
         if row.model is EmployeeBranch and lookup["employee"].pk in preserved_workplaces:
+            continue
+        if row.model is ShiftBreak and lookup["shift"].pk in preserved_break_shifts:
             continue
         matches = list(row.model.objects.filter(**lookup)[:2])
         if len(matches) > 1:
@@ -252,6 +278,8 @@ def sync_dataset(
                 preserved_fields = _preserved_draft_fields(
                     record, values, allow_draft_edits=allow_draft_edits, allow_published_drafts=allow_published_drafts,
                 )
+                if allow_draft_edits and preserved_fields:
+                    preserved_break_shifts.add(record.pk)
             elif allow_profile_edits and row.model is Employee:
                 preserved_fields = EMPLOYEE_PROFILE_FIELDS
                 preserved_workplaces.add(record.pk)
@@ -276,12 +304,16 @@ def sync_dataset(
                     continue
                 raise CommandError(f"{row.key}: {name} differs from the sample. Import rolled back.")
         cache[row.key] = record
+        if row.model is Shift and record.pk not in preserved_break_shifts:
+            actual = set(record.breaks.values_list("sequence", "start_at", "end_at"))
+            if actual - expected_breaks.get(row.key, set()):
+                raise CommandError(f"{row.key}: breaks differ from the sample. Import rolled back.")
     return created, attached
 
 
 def table_counts(*, full=False):
     models = [Branch, Position, ManagerBranch, Employee, EmployeeBranch, EvidenceType,
-              PositionRequirement, Evidence, SundayBaseline, Shift, Assignment, SwapRequest, ScheduleGate]
+              PositionRequirement, Evidence, SundayBaseline, Shift, ShiftBreak, Assignment, ShiftEvent, SwapRequest, ScheduleGate]
     counts = []
     for model in models:
         count = model.objects.count()

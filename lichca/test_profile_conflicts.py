@@ -10,10 +10,10 @@ from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
-from .models import Branch, Employee, Evidence, ManagerBranch, ScheduleGate
+from .models import Branch, Employee, Evidence, ScheduleGate
 from .services import AssignmentRejected, assign_employee, save_employee, save_evidence
 from .state_tokens import employee_edit_token, evidence_edit_token
-from .test_assignments import seed_ca01
+from .test_assignments import make_hr, seed_ca01
 
 
 def form_data(form, **changes):
@@ -45,14 +45,14 @@ class ProfileConflictTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.manager, cls.shift = seed_ca01()
-        cls.second_manager = get_user_model().objects.create_user(username="second_cn01_manager")
-        ManagerBranch.objects.create(user=cls.second_manager, branch=cls.shift.branch)
+        cls.hr = make_hr(cls.shift.branch)
+        cls.second_hr = make_hr(cls.shift.branch, username="second_cn01_hr")
 
     def setUp(self):
         self.a = Client(enforce_csrf_checks=True)
         self.b = Client(enforce_csrf_checks=True)
-        self.a.force_login(self.manager)
-        self.b.force_login(self.manager)
+        self.a.force_login(self.hr)
+        self.b.force_login(self.hr)
 
     def post(self, client, url, data):
         return client.post(url, data | {"csrfmiddlewaretoken": client.cookies["csrftoken"].value})
@@ -131,7 +131,7 @@ class ProfileConflictTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertTrue(response.context["form"].errors)
                 with self.assertRaises(ValidationError) as error:
-                    save_employee(self.manager, **employee_values(employee, active=False, expected_state=token))
+                    save_employee(self.hr, **employee_values(employee, active=False, expected_state=token))
                 self.assertEqual(error.exception.code, "EMPLOYEE_EDIT_CONFLICT")
                 self.assertEqual(Employee.objects.filter(pk=employee.pk).values().get(), saved)
                 self.assertEqual(list(employee.employeebranch_set.values_list("branch_id", flat=True)), workplaces)
@@ -140,7 +140,7 @@ class ProfileConflictTests(TestCase):
         employee = Employee.objects.get(code="NV01")
         evidence = employee.evidence_set.get(reference="NV01-GIAY_BEP")
         url = reverse("lichca:evidence_edit", args=[employee.pk, evidence.pk])
-        self.a.force_login(self.second_manager)
+        self.a.force_login(self.second_hr)
         first = form_data(self.a.get(url).context["form"], valid_until="2026-11-22")
         stale = form_data(self.b.get(url).context["form"], issued_on="2026-11-19")
         self.assertEqual(self.post(self.a, url, first).status_code, 302)
@@ -150,7 +150,7 @@ class ProfileConflictTests(TestCase):
             self.assertEqual(Evidence.objects.filter(pk=evidence.pk).values().get(), saved)
         evidence.refresh_from_db()
         self.assertEqual(evidence.valid_until, date(2026, 11, 22))
-        self.assertEqual(evidence.verified_by_id, self.second_manager.pk)
+        self.assertEqual(evidence.verified_by_id, self.second_hr.pk)
         self.assert_assignment_rejected(employee, "DOCUMENT_EXPIRED")
 
         refreshed = self.b.get(url)
@@ -161,18 +161,18 @@ class ProfileConflictTests(TestCase):
         evidence.refresh_from_db()
         self.assertEqual(evidence.valid_until, date(2026, 11, 22))
         self.assertEqual(evidence.issued_on, date(2026, 11, 19))
-        self.assertEqual(evidence.verified_by_id, self.manager.pk)
+        self.assertEqual(evidence.verified_by_id, self.hr.pk)
 
     def test_stale_evidence_detects_a_change_only_to_verifier(self):
         employee = Employee.objects.get(code="NV01")
         evidence = employee.evidence_set.get(reference="NV01-GIAY_BEP")
         url = reverse("lichca:evidence_edit", args=[employee.pk, evidence.pk])
-        self.a.force_login(self.second_manager)
+        self.a.force_login(self.second_hr)
         first = form_data(self.a.get(url).context["form"])
         stale = form_data(self.b.get(url).context["form"], issued_on="2026-11-19")
         self.assertEqual(self.post(self.a, url, first).status_code, 302)
         saved = Evidence.objects.filter(pk=evidence.pk).values().get()
-        self.assertEqual(saved["verified_by_id"], self.second_manager.pk)
+        self.assertEqual(saved["verified_by_id"], self.second_hr.pk)
         self.assert_conflict(self.post(self.b, url, stale), "EVIDENCE_EDIT_CONFLICT", url)
         self.assertEqual(Evidence.objects.filter(pk=evidence.pk).values().get(), saved)
 
@@ -195,7 +195,7 @@ class ProfileConflictTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertTrue(response.context["form"].errors)
                 with self.assertRaises(ValidationError) as error:
-                    save_evidence(self.manager, employee.pk, **evidence_values(
+                    save_evidence(self.hr, employee.pk, **evidence_values(
                         evidence, valid_until=date(2026, 11, 22), expected_state=token,
                     ))
                 self.assertEqual(error.exception.code, "EVIDENCE_EDIT_CONFLICT")
@@ -248,7 +248,7 @@ class ProfileConflictTests(TestCase):
         evidence = Evidence.objects.get(employee__code="NV01", evidence_type__code="IFSG_DAU")
         self.assertIsNone(evidence.valid_until)
         url = reverse("lichca:evidence_edit", args=[evidence.employee_id, evidence.pk])
-        data = form_data(self.a.get(url).context["form"], issued_on="2026-11-19")
+        data = form_data(self.a.get(url).context["form"], issued_on="2026-11-19", valid_from="2026-11-19")
         self.assertEqual(self.post(self.a, url, data).status_code, 302)
         evidence.refresh_from_db()
         self.assertIsNone(evidence.valid_until)
@@ -259,6 +259,7 @@ class ConcurrentProfileConflictTests(TransactionTestCase):
     def setUp(self):
         ScheduleGate.objects.get_or_create(id=1)
         self.manager, self.shift = seed_ca01()
+        self.hr = make_hr(self.shift.branch)
 
     def test_two_sql_sessions_edit_one_employee_snapshot_only_once(self):
         employee = Employee.objects.get(code="NV05")
@@ -268,7 +269,7 @@ class ConcurrentProfileConflictTests(TransactionTestCase):
 
         def save(name):
             try:
-                actor = get_user_model().objects.get(pk=self.manager.pk)
+                actor = get_user_model().objects.get(pk=self.hr.pk)
                 starting_line.wait()
                 save_employee(actor, **(values | {"display_name": name, "expected_state": token}))
                 return "OK", name
@@ -293,7 +294,7 @@ class ConcurrentProfileConflictTests(TransactionTestCase):
 
         def save(expiry):
             try:
-                actor = get_user_model().objects.get(pk=self.manager.pk)
+                actor = get_user_model().objects.get(pk=self.hr.pk)
                 starting_line.wait()
                 save_evidence(actor, evidence.employee_id, **(values | {"valid_until": expiry, "expected_state": token}))
                 return "OK", expiry
@@ -307,4 +308,4 @@ class ConcurrentProfileConflictTests(TransactionTestCase):
         self.assertCountEqual([code for code, _ in results], ["OK", "EVIDENCE_EDIT_CONFLICT"])
         evidence.refresh_from_db()
         self.assertEqual(evidence.valid_until, next(expiry for code, expiry in results if code == "OK"))
-        self.assertEqual(evidence.verified_by_id, self.manager.pk)
+        self.assertEqual(evidence.verified_by_id, self.hr.pk)

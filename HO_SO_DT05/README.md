@@ -1,6 +1,12 @@
 # Hồ sơ trình duyệt M2 DT05
 
+**Lập ca và đổi ca 0.7.** Hướng dẫn thao tác, nâng cấp, hợp đồng và ca kiểm ở [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md).
+
 **Hồ sơ nhân viên và xếp ca · Nhóm N01 · Bản 0.3 ngày 20/11/2026**
+
+**Bổ sung kỹ thuật Q3/Q4 ngày 27/11.** Xem [quỹ Chủ nhật năm vào làm, phân quyền HR và xử lý ca đã công bố](17_CA_SAU_CONG_BO_VA_CHU_NHAT.md). Phụ lục này đi cùng đặc tả 0.5.
+
+**Cập nhật hiện hành 0.5 ngày 27/11:** đã tiếp nhận câu trả lời pháp lý một phần, bổ sung kiểm IfSG/LMHV, nghỉ nội ca, cửa sổ 24 giờ và giảm thông tin hồ sơ liên chi nhánh. [Báo cáo và giới hạn](16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md) · [Biên bản cập nhật](05_XAC_NHAN_M2.md). Đặc tả Markdown/Word/PDF được cập nhật cùng bản 0.5; các mốc duyệt và kết quả máy Chung vẫn chờ minh chứng thực tế.
 
 **Cập nhật kỹ thuật ngày 26/11:** đặc tả Markdown/Word/PDF được đối chiếu ở bản **0.4**, phản ánh đúng phạm vi M3 sau sửa lỗi. Biên bản và phạm vi trình duyệt 0.3 bên dưới vẫn chờ xác nhận; không tự coi bản 0.4 là đã được duyệt. [Kết quả hoàn thiện M1–M3 và việc còn chờ](12_HOAN_THIEN_M1_M3.md).
 

@@ -1,20 +1,24 @@
 # Dữ liệu giả lập và kịch bản nghiệm thu DT05
 
-Toàn bộ hồ sơ và lịch dưới đây là dữ liệu hư cấu. [Bộ cơ bản](du_lieu_mau.json) có **2 chi nhánh, 1 vị trí, 5 nhân viên, 14 minh chứng, 52 hàng lịch nền Chủ nhật cho NV01, 4 ca và 1 phân công**. Khi nạp cùng [phần mở rộng](du_lieu_mau_mo_rong.json), bộ đầy đủ có **5 chi nhánh, 5 vị trí, 10 nhân viên, 39 minh chứng, 520 hàng lịch nền Chủ nhật, 15 ca, 11 phân công và 5 đơn đổi ca**. Ba trạng thái đơn trong bộ đầy đủ là dữ liệu đã chuẩn bị để đối chiếu khi thử chức năng.
+**Bản 0.7.** Bộ đầy đủ có 16 ca và 5 khoảng nghỉ. CA_MAU_NGHI làm 09:00–17:30 ngày 30/11, nghỉ hai lần 15 phút, làm thực 480 phút. T09/T10/T14B/C/T15 có thêm bước đối tác xác nhận. Kiểm mới bao gồm từ chối của đối tác, giả mạo người phản hồi, quản lý quyết định sớm, đơn lỗi thời và nâng cấp từ dữ liệu cũ. Xem [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md).
+
+Toàn bộ hồ sơ và lịch dưới đây là dữ liệu hư cấu. [Bộ cơ bản](du_lieu_mau.json) có **2 chi nhánh, 1 vị trí, 5 nhân viên, 19 minh chứng, 52 hàng lịch nền Chủ nhật cho NV01, 4 ca và 1 phân công**. Khi nạp cùng [phần mở rộng](du_lieu_mau_mo_rong.json), bộ đầy đủ có **5 chi nhánh, 5 vị trí, 10 nhân viên, 49 minh chứng, 520 hàng lịch nền Chủ nhật, 16 ca, 5 khoảng nghỉ, 11 phân công và 5 đơn đổi ca**. Ba trạng thái đơn trong bộ đầy đủ là dữ liệu đã chuẩn bị để đối chiếu khi thử chức năng.
+
+**Bản 0.5 ngày 27/11:** bổ sung mốc lần đầu làm thực phẩm, nguồn IfSG và minh chứng LMHV; kiểm nghỉ nội ca và cửa sổ 24 giờ. [Căn cứ, ca kiểm bổ sung và giới hạn](16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md). Kết quả cũ bên dưới gắn với phiên bản và ngày đã ghi.
 
 ## Bộ cơ bản dùng khi trao đổi M2
 
 | Dữ liệu | Cách đọc và tình huống cần xem |
 |---|---|
 | CN01, CN02 và BEP | Hai chi nhánh có nhu cầu xếp ca bếp. Hồ sơ NV01 thuộc CN01 và có thể nhận ca ở cả hai nơi. Dùng để trao đổi quyền liên chi nhánh và kiểm trùng lịch. |
-| NV01–NV05 và minh chứng | Vị trí BEP trong mẫu yêu cầu giấy điều kiện bếp (GIAY_BEP), chứng nhận vệ sinh ban đầu (IFSG_DAU) và lần hướng dẫn lại (IFSG_NHAC). NV02 có GIAY_BEP hết hạn ngày 22/11/2026. NV03 thiếu IFSG_NHAC. NV01 và NV05 đủ hồ sơ cho ví dụ CA01. |
+| NV01–NV05 và minh chứng | BEP mẫu yêu cầu giấy bếp nội bộ hư cấu (GIAY_BEP), IfSG ban đầu (IFSG_DAU), hướng dẫn lại (IFSG_NHAC) và kiến thức vệ sinh thực phẩm (LMHV_SCHULUNG). NV02 có GIAY_BEP hết hạn 22/11/2026; NV03 thiếu IFSG_NHAC. NV01/NV05 đủ hồ sơ cho CA01. |
 | CA01 và CA02 | Cả hai là ca nháp ngày 23/11. CA01 của CN01 cần 2 người và đang trống, làm từ 09:00 đến 17:30, nghỉ 12:00–12:30. CA02 của CN02 cần 1 người và trùng CA01 trong khoảng 12:00–16:00. |
 | CA03 | Ca ngày 25/11 ở CN01, đã công bố với NV04 trong dữ liệu. Dùng mã phân công DEMO-CA03-NV04 cho tình huống đổi ca với CA01 sau khi CA01 được công bố. |
 | CA04 và lịch nền Chủ nhật | CA04 là ca nháp Chủ nhật 29/11. Lịch nền của NV01 có 37 Chủ nhật làm ngoài các ca ứng dụng và 15 Chủ nhật nghỉ. Ngày 29/11 nằm trong 15 ngày nghỉ đó. Một hàng thiếu nghĩa là chưa biết tình trạng của ngày đó. |
 
 ## Chuẩn bị dữ liệu để thử
 
-- Dùng database thử riêng. Theo [hướng dẫn nạp mẫu](../scripts/HUONG_DAN_IMPORT.md), dùng tùy chọn `-BasicDemo` cho bộ cơ bản. Khi database đã migrate và có tài khoản quản lý local, dùng lệnh bên dưới. Nạp lần hai với cùng tài khoản phải báo tạo thêm 0 bản ghi. Kiểm số lượng ngay sau khi nạp vì `runserver` hiện tự bổ sung bộ đầy đủ trước khi mở web.
+- Khi nghiệm thu trên máy của từng thành viên, cài bộ đầy đủ vào database mới theo [quy trình kiểm thử Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md). Khi cần riêng bộ cơ bản, dùng `-BasicDemo` trong [hướng dẫn nạp mẫu](../scripts/HUONG_DAN_IMPORT.md) hoặc lệnh bên dưới sau khi migrate và tạo tài khoản quản lý local. Nạp lại cùng bộ và tài khoản phải báo tạo thêm 0 bản ghi. `runserver` chỉ khởi tạo mẫu khi chưa có dữ liệu nghiệp vụ.
 - Để thử quyền CN02 và lịch cá nhân, dùng bộ đầy đủ hoặc chuẩn bị thêm tài khoản quản lý CN02 và liên kết tài khoản nhân viên trong database thử. Đặt mật khẩu thử trên từng máy. Dùng hai tài khoản quản lý và tài khoản nhân viên có phạm vi tương ứng khi kiểm quyền.
 - Bắt đầu từng ca thử từ bộ mẫu gốc, sau đó áp dụng phần chuẩn bị trong bảng. Dùng ngày đánh giá 20/11/2026 khi mô phỏng hoặc đồng bộ lại ngày ca, hạn và ngày hiệu lực hồ sơ, lịch nền và các mốc của đơn theo ngày demo. Hiển thị giờ theo Europe/Berlin.
 
@@ -32,6 +36,18 @@ Ngày **20/11/2026**, chạy trên SQL Server local của Hiệp với mã ứng
 | Import `auto_import.sql` | Kiểm đạt tạo schema và nạp bộ đầy đủ trên database trống, lịch sử migration khớp Django, chạy lại giữ số dòng, bù bản ghi mẫu thiếu, giữ dữ liệu riêng, rollback khi có xung đột, phát hiện ràng buộc bị vô hiệu và nâng từ bộ cơ bản mà giữ tài khoản quản lý. [Script kiểm import](../scripts/verify_sql_import.py) |
 
 Các kết quả trên xác nhận khả năng khởi tạo và kiểm bộ mẫu trên môi trường Hiệp. T01–T15 bên dưới là ca nghiệm thu chức năng của phiên bản tối thiểu đang trình duyệt.
+
+## Bài bổ sung ngày 27/11 cho Q3 và Q4
+
+| Bài | Thao tác trên database mới | Dấu hiệu đạt |
+|---|---|---|
+| T07 · Vào làm giữa năm | HR đặt ngày vào làm của NV01 là 01/06/2026 và nhập lịch nền từ tháng 6. Chuẩn bị 9 Chủ nhật nghỉ dự kiến trước khi xếp CA04, gồm 29/11. | Chỉ cần 30 ngày nền trong kỳ. Xếp thử làm quỹ 9 xuống 8 thì bị chặn. Bảo đảm còn đủ 9 sau xếp rồi thử lại thì lưu được. |
+| Q4 · Thay người | Quản lý công bố ca tương lai có đủ người. HR rút hạn một giấy bắt buộc qua ngày ca. Quản lý mở **Ca cần xử lý**, gỡ người mất điều kiện, chọn người đủ điều kiện và công bố cập nhật. | Người cũ chuyển sang thông báo không được làm, sau đó thấy đã gỡ. Người mới chỉ thấy ca được xác nhận sau khi công bố cập nhật. Lịch sử còn người cũ và người xử lý. |
+| Q4 · Khôi phục | Làm lại bước rút hạn trên một ca tương lai rồi dùng HR lưu minh chứng hợp lệ trước khi quản lý gỡ. | Cảnh báo tự hết và phân công cũ được khôi phục. Biểu mẫu gỡ đã mở từ trước bị chặn. |
+| Q4 · Giảm hoặc hủy | Thử hai ca riêng. Với ca thứ nhất, gỡ người, giảm định biên có lý do và công bố cập nhật. Với ca thứ hai, xác nhận hủy có lý do. | Lưu định biên cũ/mới hoặc lý do hủy. Người có ca hủy chỉ thấy thông báo, lịch làm xác nhận không còn ca. |
+| T11 · Phân quyền mới | Thử cùng một đường dẫn sửa minh chứng, xử lý ca với HR, quản lý chi nhánh khác và điều phối có quyền chi nhánh. | HR chỉ sửa hồ sơ thuộc phạm vi. Quản lý và điều phối chỉ xử lý ca được giao. Điều phối và chi nhánh nhận người không nhận chi tiết minh chứng ngoài quyền. |
+
+[Quy tắc và quyền của bản 0.6](17_CA_SAU_CONG_BO_VA_CHU_NHAT.md).
 
 ## Kịch bản và kết quả mong đợi
 

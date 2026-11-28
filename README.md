@@ -3,6 +3,14 @@
 Nhóm N01 — Nguyễn Hữu Hiệp và Lê Thành Chung.
 
 Dự án dùng Django 5.2, Python 3.13 và SQL Server qua mssql-django/pyodbc.
+
+**Bản kỹ thuật 0.7 ngày 27/11/2026** rút gọn ngày/giờ ca, hỗ trợ nhiều lần nghỉ, tạo ca tương tự, chọn ứng viên ngay trên chi tiết ca và hoàn thiện đổi ca có đối tác xác nhận trước khi quản lý duyệt. Bộ đầy đủ có 16 ca và 5 khoảng nghỉ. [Cách dùng và nâng cấp](HO_SO_DT05/18_TOI_UU_LAP_CA_VA_DOI_CA.md).
+
+**Bản kỹ thuật 0.6 ngày 27/11/2026** bổ sung quỹ Chủ nhật cho người vào làm giữa năm và xử lý ca đã công bố khi nhân viên mất điều kiện. Bộ mẫu có tài khoản Nhân sự `nhansu01` và Điều phối `dieuphoi01`. [Quy tắc, quyền, cách nâng cấp và trình diễn](HO_SO_DT05/17_CA_SAU_CONG_BO_VA_CHU_NHAT.md).
+
+**Bản kỹ thuật 0.5 ngày 27/11/2026:** tiếp nhận phần trả lời pháp lý, bổ sung kiểm chứng nhận IfSG và LMHV, nghỉ nội ca, tổng giờ trong cửa sổ 24 giờ và thông tin tối thiểu liên chi nhánh. Giữ giới hạn mô phỏng 8 giờ/11 giờ; các cơ chế bù và quyết định nội bộ còn mở. [Thay đổi, cách nâng cấp và kết quả kiểm](HO_SO_DT05/16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md).
+
+Khi nâng cấp dữ liệu đang dùng, chạy `manage.py migrate` và xác minh các trường hồ sơ IfSG mới qua **Nhân sự**. Trường thiếu tiếp tục để chưa biết và chặn thao tác liên quan; không chạy seed để tự điền nguồn pháp lý. Khi trình diễn lại, tạo database mới theo hướng dẫn Windows để có bộ mẫu 0.5 đầy đủ.
 Khung ban đầu có trang chủ, Django Admin và ứng dụng lichca để phát triển nghiệp vụ.
 
 ## Chạy trên máy Hiệp
@@ -42,6 +50,8 @@ Database demo local là DT05_Demo, instance localhost\HIEP, Windows Authenticati
 
 ## Cài trên máy Chung hoặc máy mới
 
+Để kiểm thử từ máy Windows mới đến nghiệm thu M3, dùng [quy trình kiểm thử DT05 và mẫu ghi kết quả](HO_SO_DT05/15_HUONG_DAN_KIEM_THU_WINDOWS.md). Quy trình dùng cùng bản bàn giao cho hai thành viên và một database thử riêng trên từng máy.
+
 Có thể dùng [script tự tạo database và nhập dữ liệu mẫu](scripts/HUONG_DAN_IMPORT.md).
 Sau khi cài Python/SQL Server/ODBC, chạy tại thư mục dự án:
 
@@ -49,7 +59,7 @@ Sau khi cài Python/SQL Server/ODBC, chạy tại thư mục dự án:
 powershell -ExecutionPolicy Bypass -File .\scripts\import_database.ps1 -Server '.\SQLEXPRESS'
 ```
 
-Thay tên server theo máy nhận. Script mặc định tạo database, migrate, nạp **bộ mẫu đầy đủ** rồi tự kiểm schema/dữ liệu: 5 chi nhánh, 5 vị trí, 10 nhân viên, 15 ca, 11 phân công, 5 đơn đổi ca. Mỗi bảng nghiệp vụ có ít nhất 5 dòng; riêng ScheduleGate bắt buộc 1 dòng id=1. Tài khoản mẫu tự tạo không có mật khẩu đăng nhập; tự đặt mật khẩu local bằng `manage.py changepassword TEN_TAI_KHOAN`. Dùng `-SkipSeed` nếu chỉ tạo bảng, `-BasicDemo` nếu cần bộ nhỏ cũ. Chạy lại không tạo trùng; khác dữ liệu mẫu cùng khóa sẽ báo lỗi và rollback lần nạp. Các bước thủ công tương đương nằm bên dưới.
+Thay tên server theo máy nhận. Script mặc định tạo database, migrate, nạp **bộ mẫu đầy đủ** rồi tự kiểm schema/dữ liệu: 5 chi nhánh, 5 vị trí, 10 nhân viên, 16 ca, 5 khoảng nghỉ, 11 phân công, 5 đơn đổi ca. Mỗi bảng nghiệp vụ có ít nhất 5 dòng; riêng ScheduleGate bắt buộc 1 dòng id=1. Tài khoản mẫu tự tạo không có mật khẩu đăng nhập; tự đặt mật khẩu local bằng `manage.py changepassword TEN_TAI_KHOAN`. Dùng `-SkipSeed` nếu chỉ tạo bảng, `-BasicDemo` nếu cần bộ nhỏ cũ. Chạy lại không tạo trùng; khác dữ liệu mẫu cùng khóa sẽ báo lỗi và rollback lần nạp. Các bước thủ công tương đương nằm bên dưới.
 
 Cũng có thể mở [auto_import.sql](scripts/auto_import.sql) trong SSMS, sửa biến `@Database` đầu file rồi F5 toàn bộ để tạo schema và mẫu mà không cần Python. Chi tiết số dòng, tài khoản, kiểm tra `DATA READY` và phạm vi YC/T nằm trong [hướng dẫn import](scripts/HUONG_DAN_IMPORT.md).
 

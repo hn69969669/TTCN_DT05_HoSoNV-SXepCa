@@ -11,6 +11,7 @@
         {% if previous_week %}
             <a href="?tuan={{ previous_week|date:'Y-m-d' }}">Tuần trước</a>
         {% endif %}
+        <a href="{% url 'lichca:personal_schedule' %}">Tuần này</a>
         {% if next_week %}
             <a href="?tuan={{ next_week|date:'Y-m-d' }}">Tuần sau</a>
         {% endif %}
@@ -19,6 +20,17 @@
         {{ form.tuan.as_field_group }}
         <button type="submit">Xem tuần</button>
     </form>
+
+    {% if notices %}
+        <section class="panel review-warning" aria-labelledby="schedule-notices">
+            <h2 id="schedule-notices">Thông báo thay đổi ca</h2>
+            <ul class="staff-list">
+                {% for shift, notice in notices %}
+                    <li><strong>{{ notice }}</strong> · {{ shift.code }} · {{ shift.branch.code }} · {{ shift.start_at|branch_datetime }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
 
     {% if shifts %}
         <div class="table-wrap">
@@ -31,27 +43,36 @@
                         <th scope="col">Bắt đầu</th>
                         <th scope="col">Kết thúc</th>
                         <th scope="col">Nghỉ nội ca</th>
+                        <th scope="col">Đổi ca</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for shift in shifts %}
                         <tr>
-                            <th scope="row">{{ shift.code }}</th>
+                            <th scope="row">{{ shift.code }}{% if shift.status == "OPEN" %}<br><small class="muted">Ca đang cập nhật</small>{% endif %}</th>
                             <td>{{ shift.branch }}</td>
                             <td>{{ shift.position.name }}</td>
                             <td>{{ shift.start_at|branch_datetime }}</td>
                             <td>{{ shift.end_at|branch_datetime }}</td>
                             <td>
-                                {% if shift.break_start %}
-                                    {{ shift.break_start|branch_datetime }} – {{ shift.break_end|branch_datetime }}
-                                {% else %}—{% endif %}
+                                {% for start, end in shift.break_intervals %}{{ start|branch_datetime }} – {{ end|branch_datetime }}<br>{% empty %}—{% endfor %}
+                                <small>Làm thực {{ shift|working_time }}</small>
                             </td>
+                            <td>{% if shift.start_at > now and shift.status == 'PUBLISHED' %}
+                                <form method="post" action="{% url 'lichca:assignment_share' shift.personal_assignment.public_code %}">
+                                    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <input type="hidden" name="available" value="{% if shift.personal_assignment.swap_available %}0{% else %}1{% endif %}">
+                                    <button type="submit" class="secondary">{% if shift.personal_assignment.swap_available %}Dừng chia sẻ{% else %}Sẵn sàng đổi{% endif %}</button>
+                                </form>
+                                <a href="{% url 'lichca:swap_create' shift.personal_assignment.public_code %}">Đề nghị đổi</a>
+                                {% if shift.personal_assignment.swap_available %}<p class="muted">Đang sẵn sàng đổi</p>{% endif %}
+                            {% else %}—{% endif %}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     {% else %}
-        <p>Tuần này chưa có ca đã công bố.</p>
+        {% if notices %}<p>Tuần này chưa có ca được xác nhận làm.</p>{% else %}<p>Tuần này chưa có ca đã công bố.</p>{% endif %}
     {% endif %}
 {% endblock %}

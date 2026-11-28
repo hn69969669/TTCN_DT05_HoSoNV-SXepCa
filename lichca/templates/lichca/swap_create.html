@@ -1,0 +1,28 @@
+{% extends "lichca/base.html" %}
+{% load lichca_time %}
+{% block title %}Đề nghị đổi ca{% endblock %}
+{% block content %}
+<a href="{% url 'lichca:personal_schedule' %}">Về lịch của tôi</a>
+<h1>Đề nghị đổi ca</h1>
+<section class="panel"><h2>Ca bạn sẽ giao</h2>{% include 'lichca/swap_shift.html' with shift=own.shift %}</section>
+{% if error %}<p class="errorlist" role="alert">{{ error }}</p>{% endif %}
+{% if selected %}
+    <section class="panel"><h2>Ca bạn sẽ nhận từ {{ selected.employee.display_name }}</h2>{% include 'lichca/swap_shift.html' with shift=selected.shift %}</section>
+    <form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ selected.public_code }}">
+        <p>Đồng nghiệp xác nhận trước, sau đó quản lý kiểm tra và quyết định.</p>
+        <button name="action" value="send">Gửi đề nghị</button> <a href="">Chọn ca khác</a>
+    </form>
+{% else %}
+    <h2>Ca đang sẵn sàng đổi tại {{ own.shift.branch }}</h2>
+    <div class="card-grid">
+    {% for target in targets %}
+        <section class="panel"><strong>{{ target.employee.display_name }}</strong>
+            {% include 'lichca/swap_shift.html' with shift=target.shift %}
+            <form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ target.public_code }}">
+                <button name="action" value="review">Chọn ca này</button>
+            </form>
+        </section>
+    {% empty %}<p>Chưa có đồng nghiệp chia sẻ ca phù hợp. Đồng nghiệp có thể bật “Sẵn sàng đổi” trong lịch cá nhân.</p>{% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

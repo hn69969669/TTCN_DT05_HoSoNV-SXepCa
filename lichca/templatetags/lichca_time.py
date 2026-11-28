@@ -2,6 +2,7 @@ from datetime import UTC
 
 from django import template
 from django.utils import timezone
+from lichca.legal_rules import work_intervals
 
 register = template.Library()
 
@@ -21,3 +22,10 @@ def elapsed_time(shift):
     minutes, seconds = divmod(seconds, 60)
     suffix = f" {seconds:g} giây" if seconds else ""
     return f"{minutes:.0f} phút{suffix}"
+
+
+@register.filter
+def working_time(shift):
+    seconds = sum((end - start).total_seconds() for start, end in work_intervals(shift))
+    minutes, seconds = divmod(seconds, 60)
+    return f"{minutes:.0f} phút" + (f" {seconds:g} giây" if seconds else "")

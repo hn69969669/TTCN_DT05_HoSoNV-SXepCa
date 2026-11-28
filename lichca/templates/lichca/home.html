@@ -7,8 +7,10 @@
             <a class="button" href="{% url 'lichca:login' %}">Đăng nhập</a>
         {% elif user.employee_profiles.exists %}
             <a class="button" href="{% url 'lichca:personal_schedule' %}">Lịch của tôi</a>
-        {% else %}
+        {% elif can_manage_shifts %}
             <a class="button" href="{% url 'lichca:shift_list' %}">Mở lịch chi nhánh</a>
+        {% elif can_manage_hr %}
+            <a class="button" href="{% url 'lichca:employee_list' %}">Mở hồ sơ nhân sự</a>
         {% endif %}
         <a href="{% url 'admin:index' %}">Trang quản trị</a>
     </div>

@@ -100,7 +100,7 @@ class AutomaticSeedTests(TestCase):
         self.assertEqual(Employee.objects.count(), 5)
         self.assertEqual(Branch.objects.count(), 2)
         self.assertEqual(Shift.objects.count(), 4)
-        self.assertEqual(Evidence.objects.count(), 14)
+        self.assertEqual(Evidence.objects.count(), 19)
         self.assertEqual(SundayBaseline.objects.count(), 52)
         self.assertIn("Created 0 records", self.seed())
 
@@ -146,7 +146,7 @@ class FullSeedTests(TestCase):
         for table, actual, minimum in table_counts(full=True):
             with self.subTest(table=table):
                 self.assertGreaterEqual(actual, minimum)
-        self.assertEqual(get_user_model().objects.count(), 15)
+        self.assertEqual(get_user_model().objects.count(), 17)
         self.assertEqual(ScheduleGate.objects.count(), 1)
         self.assertEqual(SwapRequest.objects.count(), 5)
         self.assertEqual(SundayBaseline.objects.count(), 520)
@@ -200,14 +200,15 @@ class FullSeedTests(TestCase):
         assign_employee(manager, "CA01", "NV04")
         published = publish_shift(manager, "CA01")
         nv01 = Employee.objects.get(code="NV01")
+        hr = get_user_model().objects.get(username="nhansu01")
         save_employee(
-            manager, employee_id=nv01.pk, code=nv01.code, display_name="Hồ sơ đã cập nhật",
+            hr, employee_id=nv01.pk, code=nv01.code, display_name="Hồ sơ đã cập nhật",
             home_branch=nv01.home_branch, started_on=nv01.started_on, active=True, workplaces=[],
             expected_state=employee_edit_token(nv01),
         )
         document = Evidence.objects.get(reference="NV02-GIAY_BEP")
         save_evidence(
-            manager, document.employee_id, evidence_id=document.pk, reference=document.reference,
+            hr, document.employee_id, evidence_id=document.pk, reference=document.reference,
             evidence_type=document.evidence_type, issued_on=document.issued_on,
             valid_from=document.valid_from, valid_until=date(2026, 11, 23),
             expected_state=evidence_edit_token(document),

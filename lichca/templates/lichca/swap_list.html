@@ -1,0 +1,17 @@
+{% extends "lichca/base.html" %}
+{% load lichca_time %}
+{% block title %}Đơn đổi ca{% endblock %}
+{% block content %}
+<h1>{% if manager %}Duyệt đổi ca{% else %}Đơn đổi ca của tôi{% endif %}</h1>
+<form class="entry-form panel" method="get"><label for="swap-status">Trạng thái</label>
+    <select name="status" id="swap-status"><option value="">Tất cả</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Lọc đơn</button>
+</form>
+{% for swap in swaps %}
+<section class="panel">
+    <h2><a href="{% url 'lichca:swap_detail' swap.pk %}">Đề nghị #{{ swap.pk }} · {{ swap.get_status_display }}</a></h2>
+    <p>{{ swap.original_a_employee.display_name }} · {{ swap.assignment_a.shift.code }} ↔ {{ swap.original_b_employee.display_name }} · {{ swap.assignment_b.shift.code }}</p>
+    <p>{{ swap.created_at|branch_datetime }}</p>
+    {% if swap.reason %}<p>{{ swap.reason }}</p>{% endif %}
+</section>
+{% empty %}<p>Chưa có đơn đổi ca trong phạm vi đang xem.</p>{% endfor %}
+{% endblock %}

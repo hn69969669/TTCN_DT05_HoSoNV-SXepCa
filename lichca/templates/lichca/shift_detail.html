@@ -4,26 +4,26 @@
 {% block title %}Ca {{ shift.code }}{% endblock %}
 
 {% block content %}
-    <a href="{% url 'lichca:shift_list' %}">Về danh sách ca</a>
+    <a href="{{ next }}">Về lịch đang xem</a>
     <h1>Ca {{ shift.code }}</h1>
     <p>{{ shift.position.name }} · {{ shift.branch }} · {{ shift.get_status_display }}</p>
     {% if shift.status == "DRAFT" %}
-        <a class="button" href="{% url 'lichca:shift_edit' shift.pk %}">Sửa ca nháp</a>
+        <a class="button" href="{% url 'lichca:shift_edit' shift.pk %}{% if context_query %}?{{ context_query }}{% endif %}">Sửa ca nháp</a>
     {% endif %}
+    <a class="button secondary" href="{% url 'lichca:shift_create' %}?source={{ shift.pk }}&{{ context_query }}">Tạo ca tương tự</a>
     <dl class="shift-summary panel">
         <div>
-            <dt>Đã xếp / cần</dt>
-            <dd class="headcount">{{ headcount }}/{{ shift.required_count }} người</dd>
-            {% if remaining_count > 0 %}
+            <dt>{% if review_issues %}Đủ điều kiện / cần{% else %}Đã xếp / cần{% endif %}</dt>
+            <dd class="headcount">{% if shift.status == "CANCELLED" %}Ca đã hủy{% else %}{{ headcount }}/{{ shift.required_count }} người{% endif %}</dd>
+            {% if shift.status != "CANCELLED" and remaining_count > 0 %}
                 <dd class="muted">Còn thiếu {{ remaining_count }} người</dd>
             {% endif %}
         </div>
         <div><dt>Bắt đầu</dt><dd>{{ shift.start_at|branch_datetime }}</dd></div>
         <div><dt>Kết thúc</dt><dd>{{ shift.end_at|branch_datetime }}</dd></div>
         <div><dt>Thời lượng ca (gồm nghỉ)</dt><dd>{{ shift|elapsed_time }}</dd></div>
-        {% if shift.break_start %}
-            <div><dt>Nghỉ nội ca</dt><dd>{{ shift.break_start|branch_datetime }} – {{ shift.break_end|branch_datetime }}</dd></div>
-        {% endif %}
+        <div><dt>Nghỉ nội ca</dt><dd>{% for start, end in shift.break_intervals %}{{ start|branch_datetime }} – {{ end|branch_datetime }}<br>{% empty %}Không nghỉ{% endfor %}</dd></div>
+        <div><dt>Làm thực</dt><dd>{{ shift|working_time }}</dd></div>
         <div><dt>Múi giờ</dt><dd>Europe/Berlin</dd></div>
         {% if shift.published_at %}
             <div><dt>Công bố lúc</dt><dd>{{ shift.published_at|branch_datetime }}</dd></div>
@@ -34,35 +34,56 @@
     {% if baseline_links %}
         <div class="panel" role="status">
             {% for link in baseline_links %}
-                <p><a href="{% url 'lichca:employee_sundays' link.employee.pk %}?year={{ link.year }}">Bổ sung lịch nền Chủ nhật {{ link.year }} cho {{ link.employee.code }}</a></p>
+                <p><a href="{% url 'lichca:employee_sundays' link.employee.pk %}?year={{ link.year }}&next={{ detail_url|urlencode }}">Bổ sung lịch nền Chủ nhật {{ link.year }} cho {{ link.employee.code }}</a></p>
             {% endfor %}
         </div>
     {% endif %}
 
     {% if review_issues %}
-        <section class="panel review-warning" aria-labelledby="review-title">
+        <section class="panel review-warning" aria-labelledby="review-title" role="alert">
             <h2 id="review-title">Ca đã công bố cần rà soát</h2>
+            <p>Người có phân công không hợp lệ không được làm ca này. Liên hệ Nhân sự để xác minh lại, hoặc gỡ người đó để xử lý ca.</p>
             <ul class="staff-list">
                 {% for issue in review_issues %}<li>{{ issue.message }}</li>{% endfor %}
             </ul>
         </section>
     {% endif %}
 
-    {% if form and shift.status == "DRAFT" %}
+    {% if adjustment_errors %}
+        <ul class="errorlist" role="alert">
+            {% for error in adjustment_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if form and can_fill %}
         <section class="panel">
             <h2>Phân công nhân viên</h2>
-            <form class="entry-form" method="post" action="{% url 'lichca:shift_assign' shift.pk %}">
-                {% csrf_token %}
-                {{ form.employee.as_field_group }}
-                <button type="submit">Lưu phân công</button>
-            </form>
+            {{ form.employee.errors }}
+            <div class="candidate-list">
+            {% for row in candidates %}
+                <div class="candidate">
+                    <strong>{{ row.employee }}</strong>
+                    {% if row.status == 'OK' %}
+                        {% if remaining_count > 0 %}
+                        <form method="post" action="{% url 'lichca:shift_assign' shift.pk %}?{{ context_query }}">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><input type="hidden" name="employee" value="{{ row.employee.code }}">
+                            <button type="submit">Thêm vào ca</button>
+                        </form>
+                        {% else %}<span>Ca đã đủ người</span>{% endif %}
+                    {% else %}
+                        {% for issue in row.issues %}<p>{{ issue.message }}</p>{% endfor %}
+                        {% for label, url in row.links %}<a href="{{ url }}">{{ label }}</a> {% endfor %}
+                    {% endif %}
+                </div>
+            {% empty %}<p>Đã xếp hết nhân viên đang hoạt động tại chi nhánh.</p>{% endfor %}
+            </div>
         </section>
     {% elif form %}
         {{ form.employee.errors }}
     {% endif %}
 
     <section class="panel">
-        <h2>Nhân viên đã xếp</h2>
+        <h2>{% if shift.status == "CANCELLED" %}Danh sách lúc hủy ca{% else %}Nhân viên đã xếp{% endif %}</h2>
         {% if removal_form.errors %}
             <div role="alert">{{ removal_form.assignment.errors }}</div>
         {% endif %}
@@ -70,9 +91,19 @@
             {% for assignment in assignments %}
                 <li>
                     {{ assignment.employee }}
-                    {% if shift.status == "DRAFT" %}
+                    {% if assignment.needs_action %}<strong class="blocked-label">Không hợp lệ</strong>
+                    {% elif assignment.state == "PENDING" %}<span class="muted">Chờ công bố lại</span>{% endif %}
+                    {% if can_adjust and assignment.needs_action and assignment.state != "PENDING" %}
+                        <form class="remove-assignment-form" method="post" action="{% url 'lichca:shift_adjust' shift.pk %}">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+                            <input type="hidden" name="action" value="remove">
+                            <input type="hidden" name="assignment" value="{{ assignment.pk }}">
+                            <input type="hidden" name="expected_state" value="{{ adjustment_token }}">
+                            <button class="text-button" type="submit" aria-label="Gỡ {{ assignment.employee.code }} khỏi ca">Gỡ người không hợp lệ</button>
+                        </form>
+                    {% elif shift.status == "DRAFT" or can_fill and assignment.state == "PENDING" %}
                         <form class="remove-assignment-form" method="post" action="{% url 'lichca:shift_remove_assignment' shift.pk %}">
-                            {% csrf_token %}
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
                             <input type="hidden" name="assignment" value="{{ assignment.pk }}">
                             <button class="text-button" type="submit" aria-label="Bỏ phân công {{ assignment.employee.code }}">Bỏ phân công</button>
                         </form>
@@ -89,15 +120,66 @@
                 {% endfor %}
             </ul>
         {% endif %}
-        {% if shift.status == "DRAFT" %}
+        {% if can_fill %}
             {% if headcount == shift.required_count %}
                 <form class="publication-form" method="post" action="{% url 'lichca:shift_publish' shift.pk %}">
-                    {% csrf_token %}
-                    <button type="submit">Công bố ca</button>
+                    {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+                    {% if shift.status == "OPEN" %}
+                        <input type="hidden" name="expected_state" value="{{ adjustment_token }}">
+                        <button type="submit">Công bố cập nhật</button>
+                    {% else %}
+                        <button type="submit">Công bố ca</button>
+                    {% endif %}
                 </form>
             {% elif not publication_issues %}
                 <p class="muted">Cần đúng {{ shift.required_count }} người để công bố.</p>
             {% endif %}
         {% endif %}
     </section>
+
+    {% if can_adjust %}
+        <section class="panel" aria-labelledby="options-title">
+            <h2 id="options-title">Xử lý định biên và hủy ca</h2>
+            {% if shift.status == "OPEN" and roster_count < shift.required_count and shift.required_count > 1 %}
+                <form class="entry-form" method="post" action="{% url 'lichca:shift_adjust' shift.pk %}">
+                    {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+                    <input type="hidden" name="action" value="reduce">
+                    <input type="hidden" name="expected_state" value="{{ adjustment_token }}">
+                    <label for="new-count">Số người cần mới</label>
+                    <input id="new-count" name="required_count" type="number" min="1" max="{{ shift.required_count|add:'-1' }}" required>
+                    <label for="reduce-reason">Lý do giảm định biên</label>
+                    <input id="reduce-reason" name="reason" maxlength="500" required>
+                    <button type="submit">Lưu định biên mới</button>
+                </form>
+            {% endif %}
+            <details>
+                <summary>Hủy ca</summary>
+                <form class="entry-form" method="post" action="{% url 'lichca:shift_adjust' shift.pk %}">
+                    {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+                    <input type="hidden" name="action" value="cancel">
+                    <input type="hidden" name="expected_state" value="{{ adjustment_token }}">
+                    <label for="cancel-reason">Lý do vận hành</label>
+                    <input id="cancel-reason" name="reason" maxlength="500" required>
+                    <p>Nhân viên đã nhận ca sẽ thấy thông báo hủy trong lịch cá nhân.</p>
+                    <button type="submit">Xác nhận hủy ca</button>
+                </form>
+            </details>
+        </section>
+    {% endif %}
+
+    {% if events %}
+        <section class="panel" aria-labelledby="history-title">
+            <h2 id="history-title">Lịch sử xử lý ca</h2>
+            <ul class="staff-list">
+                {% for event in events %}
+                    <li>{{ event.occurred_at|branch_datetime }} · {{ event.get_kind_display }}
+                        {% if event.assignment %} · {{ event.assignment.employee.code }}{% endif %}
+                        {% if event.automatic %} · Hệ thống{% elif event.actor %} · {{ event.actor.get_username }}{% endif %}
+                        {% if event.new_count %} · {{ event.previous_count }} → {{ event.new_count }} người{% endif %}
+                        {% if event.reason %} · {{ event.reason }}{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
 {% endblock %}

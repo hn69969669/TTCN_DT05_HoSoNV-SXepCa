@@ -4,7 +4,7 @@
 
 {% block content %}
     <h1>Nhân sự</h1>
-    {% if user.managerbranch_set.exists %}
+    {% if can_manage_hr %}
         <a class="button" href="{% url 'lichca:employee_create' %}">Tạo hồ sơ</a>
     {% endif %}
     {% if employees %}

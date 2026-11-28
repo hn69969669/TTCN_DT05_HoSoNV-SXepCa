@@ -5,6 +5,28 @@
     line-height: 1.5;
 }
 
+[hidden] { display: none !important; }
+h1 { overflow-wrap: anywhere; }
+.form-grid, .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px 20px; }
+.schedule-editor label { display: block; font-weight: 600; }
+.schedule-editor input:not([type="hidden"]):not([type="checkbox"]), .schedule-editor select, textarea {
+    width: 100%; box-sizing: border-box; padding: 9px 10px; margin-block: 4px 12px;
+    font: inherit; color: inherit; background: #fff; border: 1px solid #81978b; border-radius: 6px;
+}
+.schedule-editor details, .schedule-editor .actions { margin-block: 16px; }
+summary { cursor: pointer; }
+.break-row { padding: 12px; margin-block: 12px; border: 1px solid #d5ded7; border-radius: 6px; align-items: end; }
+.break-row.deleted { opacity: .55; }
+.button.secondary, button.secondary { color: #205341; background: #fff; border-color: #81978b; }
+.button.secondary:hover, button.secondary:hover { background: #eef4ef; color: #153d2f; }
+.candidate { display: flex; gap: 10px 18px; align-items: center; flex-wrap: wrap; padding-block: 14px; border-bottom: 1px solid #e0e8e2; }
+.candidate p { flex-basis: 100%; margin: 0; }
+.candidate form { margin-inline-start: auto; }
+.sunday-month { margin-block: 20px; }
+.sunday-choice { display: flex; align-items: center; gap: 12px; }
+.sunday-choice > div { flex: 1; }
+.legacy-times { display: none; }
+
 body {
     margin: 0;
 }
@@ -106,10 +128,12 @@ button, input, select {
 }
 
 .review-warning {
-    border-color: #c68a31;
-    background: #fff5df;
-    color: #57390c;
+    border-color: #ae4232;
+    background: #fff0eb;
+    color: #842c20;
 }
+
+.blocked-label { color: #842c20; }
 
 .shift-summary {
     display: grid;

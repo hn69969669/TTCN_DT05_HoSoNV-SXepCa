@@ -159,7 +159,7 @@ class DraftEditRuleTests(TestCase):
         self.assertContains(response, 'type="text" name="end_at" value="2026-10-25T04:30:17.456789"')
         data = {key: value for key, value in response.context["form"].initial.items() if value is not None}
 
-        response = self.client.post(url, data | {"required_count": 2})
+        response = self.client.post(url, data | {"required_count": 2, "breaks-TOTAL_FORMS": 0, "breaks-INITIAL_FORMS": 0})
 
         self.assertRedirects(response, reverse("lichca:shift_detail", args=[shift.pk]))
         shift.refresh_from_db()

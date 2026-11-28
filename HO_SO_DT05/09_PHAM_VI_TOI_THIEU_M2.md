@@ -1,5 +1,7 @@
 # Phạm vi phiên bản tối thiểu DT05
 
+**Cập nhật ngày 27/11:** đã tiếp nhận phần trả lời pháp lý và cập nhật kỹ thuật theo [bản 0.5](16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md). Quy trình nội bộ, ngoại lệ có bù và xác nhận phạm vi vẫn chờ người hướng dẫn/doanh nghiệp; không suy ra đã duyệt M2 từ phần trả lời này.
+
 **Nhóm N01 · Bản trình duyệt 0.3 ngày 20/11/2026 · Chờ hai bên xác nhận**
 
 Nhóm đề nghị một ứng dụng web dùng dữ liệu giả lập cho quản lý chi nhánh và nhân viên nhà hàng. Quản lý nhập hồ sơ và nhu cầu, chọn người cho ca, xem kết quả kiểm tra và công bố lịch. Nhân viên xem lịch cá nhân đã công bố và đề nghị đổi ca. Quản trị kỹ thuật chuẩn bị tài khoản và phạm vi chi nhánh cho hai vai trò. [Đề bài DT05](https://docs.google.com/spreadsheets/d/1NY6msgE6lJuXRuEuBP4bVPVmSU7FKnFBtdhE9q2dKEU/edit?gid=97601406#gid=97601406&range=A9:H9)

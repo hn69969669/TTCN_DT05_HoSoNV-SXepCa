@@ -6,8 +6,18 @@
 {% block content %}
     <h1>Ca làm việc</h1>
     <p class="muted">Giờ Europe/Berlin</p>
-    {% if user.managerbranch_set.exists %}
-        <a class="button" href="{% url 'lichca:shift_create' %}">Tạo ca nháp</a>
+    {% if alerts %}
+        <section class="panel review-warning" aria-labelledby="alert-title">
+            <h2 id="alert-title">Ca cần xử lý</h2>
+            <ul class="staff-list">
+                {% for alert in alerts %}
+                    <li><a href="{% url 'lichca:shift_detail' alert.pk %}">{{ alert.code }}</a> · {{ alert.branch.code }} · {{ alert.start_at|branch_datetime }} · {% if alert.status == "OPEN" %}Chờ công bố lại{% else %}Có người không đủ điều kiện{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+    {% if can_manage_shifts %}
+        <a class="button" href="{% url 'lichca:shift_create' %}?{{ create_query }}">Tạo ca nháp</a>
         <form class="panel entry-form" method="get" action="{% url 'lichca:shift_list' %}">
             {{ form.as_div }}
             <button type="submit">Lọc ca</button>
@@ -16,6 +26,7 @@
     {% if week_start %}
         <p>{{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }}</p>
     {% endif %}
+    <nav aria-label="Chọn tuần">{% for label, url in week_links %}<a href="{{ url }}">{{ label }}</a>{% endfor %}</nav>
     {% if shifts %}
         <div class="table-wrap">
             <table>
@@ -33,18 +44,20 @@
                 <tbody>
                     {% for shift in shifts %}
                         <tr>
-                            <th scope="row"><a href="{% url 'lichca:shift_detail' shift.pk %}">{{ shift.code }}</a></th>
+                            <th scope="row"><a href="{% url 'lichca:shift_detail' shift.pk %}?{{ return_query }}">{{ shift.code }}</a></th>
                             <td>{{ shift.branch.code }}</td>
                             <td>{{ shift.position.name }}</td>
                             <td>{{ shift.start_at|branch_datetime }}</td>
                             <td>{{ shift.end_at|branch_datetime }}</td>
                             <td>
-                                {{ shift.headcount }}/{{ shift.required_count }}
-                                {% if shift.remaining_count > 0 %}
+                                {% if shift.status == "CANCELLED" %}—{% else %}{{ shift.headcount }}/{{ shift.required_count }}{% endif %}
+                                {% if shift.status != "CANCELLED" and shift.remaining_count > 0 %}
                                     <br><small class="muted">Còn thiếu {{ shift.remaining_count }} người</small>
                                 {% endif %}
                             </td>
-                            <td>{{ shift.get_status_display }}</td>
+                            <td>{{ shift.get_status_display }}
+                                {% if shift.status != "CANCELLED" and shift.blocked_count %}<br><strong class="blocked-label">Cần xử lý</strong>{% endif %}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>

@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management.base import BaseCommand, CommandError
 
+from lichca.models import ManagerBranch
 from lichca.services import configure_account
 
 
@@ -14,6 +15,8 @@ class Command(BaseCommand):
         scope = parser.add_mutually_exclusive_group(required=True)
         scope.add_argument("--employee", help="Mã hồ sơ cần gắn. Không thay liên kết đã có của người khác.")
         scope.add_argument("--branches", nargs="*", help="Toàn bộ mã chi nhánh được quản lý; để trống để thu hồi hết.")
+        parser.add_argument("--role", choices=ManagerBranch.Role.values, default=ManagerBranch.Role.MANAGER,
+                            help="Vai trò khi cấp phạm vi: quản lý chi nhánh, Nhân sự hoặc điều phối vận hành.")
 
     def handle(self, *args, **options):
         try:
@@ -23,8 +26,13 @@ class Command(BaseCommand):
         try:
             user = configure_account(
                 actor, options["username"], employee_code=options["employee"], branch_codes=options["branches"],
+                branch_role=options["role"],
             )
         except (PermissionDenied, ValidationError) as error:
             raise CommandError(str(error)) from error
-        scope = "hồ sơ " + options["employee"] if options["employee"] else "chi nhánh " + (", ".join(options["branches"]) or "(đã thu hồi hết)")
+        if options["employee"]:
+            scope = "hồ sơ " + options["employee"]
+        else:
+            branches = ", ".join(options["branches"]) or "(đã thu hồi hết)"
+            scope = f"{ManagerBranch.Role(options['role']).label}, chi nhánh {branches}"
         self.stdout.write(self.style.SUCCESS(f"Đã cấu hình {user.username}: {scope}."))

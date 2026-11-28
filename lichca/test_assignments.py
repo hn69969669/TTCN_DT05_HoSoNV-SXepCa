@@ -22,6 +22,13 @@ def seed_ca01(password=None):
     return manager, Shift.objects.get(code="CA01")
 
 
+def make_hr(*branches, username="hr_cn01", password=None):
+    user = get_user_model().objects.create_user(username=username, password=password)
+    for branch in branches:
+        ManagerBranch.objects.create(user=user, branch=branch, role=ManagerBranch.Role.HR)
+    return user
+
+
 def employee_errors(response):
     return [error.code for error in response.context["form"].errors.as_data()["employee"]]
 
@@ -48,7 +55,7 @@ class CA01CommitTests(TransactionTestCase):
             "password": password,
             "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
         }), shifts)
-        self.assertContains(client.get(shifts), f'href="{detail}">CA01</a>')
+        self.assertContains(client.get(shifts), f'href="{detail}?next=%2Flich%2F">CA01</a>')
         response = client.get(detail)
         self.assertContains(response, "0/2 người")
         self.assertContains(response, "23/11/2026 09:00")
@@ -337,8 +344,8 @@ class DemoScheduleRuleTests(TestCase):
         response = self.submit(later)
 
         self.assertEqual(employee_errors(response), ["HOURS_EXCEEDED"])
-        self.assertContains(response, "ngày 24/11/2026 là 481 phút")
-        self.assertContains(response, "480 phút mỗi ngày")
+        self.assertContains(response, "24 giờ từ 24/11/2026 00:00 là 481 phút")
+        self.assertContains(response, "480 phút trong cửa sổ 24 giờ")
         self.assertNotContains(response, "T06-CN02")
         self.assertFalse(later.assignment_set.exists())
         self.assertEqual(earlier.assignment_set.count(), 1)
@@ -378,27 +385,28 @@ class DemoScheduleRuleTests(TestCase):
         self.ca04.end_at = berlin_time(11, 29, 17, 1)
         result = evaluate_assignment(self.nv01, self.ca04)
         self.assertEqual(result.status, "BLOCKED")
-        self.assertEqual([issue.code for issue in result.issues], ["HOURS_EXCEEDED", "SUNDAY_DATA_MISSING"])
+        self.assertEqual([issue.code for issue in result.issues], ["HOURS_EXCEEDED", "BREAK_INVALID", "BREAK_INVALID", "SUNDAY_DATA_MISSING"])
 
-    def test_daily_work_subtracts_the_part_of_an_overnight_break_on_each_date(self):
+    def test_daily_work_subtracts_overnight_break_in_a_24_hour_window(self):
         overnight = self.make_shift(
             "NIGHT", berlin_time(11, 23, 22), berlin_time(11, 24, 6),
             break_start=berlin_time(11, 23, 23, 45), break_end=berlin_time(11, 24, 0, 15),
         )
         self.assert_saved(overnight, self.submit(overnight))
-        later = self.make_shift("AFTER-NIGHT", berlin_time(11, 24, 17), berlin_time(11, 24, 19, 16))
+        later = self.make_shift("AFTER-NIGHT", berlin_time(11, 24, 17), berlin_time(11, 24, 17, 31))
 
         response = self.submit(later)
 
         self.assertEqual(employee_errors(response), ["HOURS_EXCEEDED"])
-        self.assertContains(response, "ngày 24/11/2026 là 481 phút")
+        self.assertContains(response, "24 giờ từ 23/11/2026 22:00 là 481 phút")
         self.assertFalse(later.assignment_set.exists())
-        later.end_at = berlin_time(11, 24, 19, 15)
+        later.end_at = berlin_time(11, 24, 17, 30)
         later.save(update_fields=["end_at"])
         self.assert_saved(later, self.submit(later))
 
     def test_work_and_rest_use_elapsed_time_across_berlin_clock_changes(self):
-        spring = self.make_shift("SPRING", berlin_time(3, 29, 0), berlin_time(3, 29, 9))
+        spring = self.make_shift("SPRING", berlin_time(3, 29, 0), berlin_time(3, 29, 9, 30),
+                                 break_start=berlin_time(3, 29, 4), break_end=berlin_time(3, 29, 4, 30))
         self.assert_saved(spring, self.submit(spring))  # Eight elapsed hours.
 
         SundayBaseline.objects.filter(employee=self.nv01, sunday_date=date(2026, 1, 4)).update(worked_elsewhere=False)
@@ -428,10 +436,16 @@ class DemoScheduleRuleTests(TestCase):
         self.assertEqual(result.status, "BLOCKED")
         self.assertEqual([(issue.code, issue.actual) for issue in result.issues], [("SUNDAY_QUOTA", "14")])
 
-    def test_a_sunday_covered_only_by_break_does_not_require_a_baseline(self):
+    def test_end_break_cannot_extend_a_shift_into_sunday(self):
         saturday = self.make_shift(
             "SAT", berlin_time(11, 28, 22), berlin_time(11, 29, 1),
             break_start=berlin_time(11, 29, 0), break_end=berlin_time(11, 29, 1),
         )
 
+        response = self.submit(saturday, "NV05")
+        self.assertEqual(employee_errors(response), ["BREAK_INVALID"])
+        self.assertFalse(saturday.assignment_set.exists())
+        saturday.end_at = saturday.break_start
+        saturday.break_start = saturday.break_end = None
+        saturday.save()
         self.assert_saved(saturday, self.submit(saturday, "NV05"), employee="NV05")

@@ -1,5 +1,17 @@
 # Việc tiếp theo của Hiệp và Chung
 
+**Điểm tiếp tục sau bản 0.7.** Hiệp bàn giao phần lập ca nhiều lần nghỉ và đổi ca có xác nhận đối tác theo [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md). Chung dùng cùng bản mã, migration và SQL Server riêng để thử các vai trò. Thao tác cuối buổi gồm tạo ca hai lần nghỉ rồi gửi, xác nhận và duyệt một hoán đổi giữa hai ca tương lai. Ghi kết quả thực tế trên máy Chung và các xác nhận còn thiếu.
+
+## Điểm tiếp tục với bản Q3 Q4 ngày 27/11/2026
+
+**Hiệp** giao bản có quỹ Chủ nhật cho người vào làm giữa năm, quyền Nhân sự và luồng khôi phục/thay người/giảm định biên/hủy sau công bố. **Chung** nạp bộ mẫu vào database mới trên máy mình, đặt mật khẩu mẫu cho `nhansu01`, `quanly01` và hai nhân viên. Tạo một ca tương lai, công bố rồi dùng HR rút hạn minh chứng của một người. Thao tác cuối buổi là công bố người thay và thấy ca mới trong lịch cá nhân của họ. Ghi phiên bản, tên máy và kết quả thực tế. [Thiết kế, cách thử và kết quả](17_CA_SAU_CONG_BO_VA_CHU_NHAT.md)
+
+## Điểm tiếp tục sau phản hồi pháp lý ngày 27/11/2026
+
+Hiệp đã cập nhật quy tắc và bộ mẫu theo [bản kỹ thuật 0.5](16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md). Chung kiểm lại trên máy mình bằng cùng bản mã và database mới; đầu vào gồm SQL Server local, Python 3.13, ODBC 17/18. Dữ liệu cũ sau migration cần bổ sung mốc lần đầu làm thực phẩm và nguồn IfSG bằng chứng từ đã xác minh; không tự lấy ngày vào làm hoặc chạy seed để ghi đè.
+
+Thao tác cuối buổi: thử NV02/NV03 bị chặn, xếp NV01/NV05 vào CA01 rồi công bố, đăng nhập NV01 thấy lịch. Thử thêm giấy cấp sau ngày ca và ca trên 6 giờ thiếu nghỉ, tải lại xác nhận số người giữ nguyên. Phần pháp lý đã có phản hồi; minh chứng M1, kết quả máy Chung và xác nhận quy trình/phạm vi từ người hướng dẫn/doanh nghiệp vẫn cần bổ sung. Các mục ngày trước bên dưới là lịch sử thực hiện.
+
 ## Điểm tiếp tục sau khắc phục ghi đè ngày 27/11/2026
 
 Hai lỗi ghi đè từ form hồ sơ/minh chứng cũ đã được sửa theo [báo cáo khắc phục](14_KHAC_PHUC_GHI_DE_HO_SO_MINH_CHUNG.md). Toàn bộ đạt **111/111 kiểm thử SQL Server** và **7/7 kiểm import**, gồm kiểm hai phiên cùng ghi. Các mục xây trang ở cuối tệp là hướng dẫn lịch sử.
@@ -7,6 +19,8 @@ Hai lỗi ghi đè từ form hồ sơ/minh chứng cũ đã được sửa theo 
 **Hiệp bàn giao đúng bản mã đã sửa; Chung kiểm lại trên máy mình.** Đầu vào gồm bản mới có hai sửa lỗi, instance SQL Server local, Python 3.13 và ODBC 17/18. Thử hai tab để xác nhận form cũ không bật lại NV05 hoặc phục hồi hạn giấy NV01. Thao tác cuối buổi: đăng nhập `demo_nv01` và thấy CA01 đã công bố sau khi kiểm lượt chặn NV02, xếp NV01/NV05 và công bố. Khi nhận từ GitHub, lấy bản mới trên `main` theo mục đồng bộ hai máy bên dưới và ghi `git rev-parse HEAD`; riêng commit nền `fe09b78` chưa gồm hai sửa lỗi này.
 
 Hiệp chuẩn bị bản mã và kết quả kiểm; Chung ghi chính tên máy, phiên bản, thao tác và minh chứng của mình. Hai bạn bổ sung sản phẩm cá nhân vào nhật ký M1 và nhận phản hồi Q1–Q6 cho M2 theo [danh sách còn chờ](12_HOAN_THIEN_M1_M3.md#việc-cần-xác-nhận-thực-tế). Không ghi kết quả máy Chung hay trạng thái đã duyệt trước khi có bằng chứng.
+
+Hai thành viên dùng [quy trình kiểm thử Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md) để xác minh cùng bản, cài vào database riêng và ghi kết quả từ đầu đến cuối.
 
 ## Tổng duyệt M3 ngày 26/11/2026
 
