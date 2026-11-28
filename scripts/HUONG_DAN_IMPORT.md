@@ -1,5 +1,7 @@
 # Tự tạo SQL Server database và mock data đầy đủ
 
+**Bản tích hợp 28/11/2026:** nếu database từng chạy một trong hai nhánh, cập nhật mã rồi chạy `manage.py migrate` đến `0006_merge_assignment_codes` trước khi kiểm mẫu. Giữ nguyên mã phân công đã có. [Chi tiết nâng cấp và kiểm thử hai đầu nhánh](../HO_SO_DT05/19_TICH_HOP_MAIN.md).
+
 ## Tự kiểm SQL mỗi lần chạy web
 
 Từ thư mục dự án, chạy `start_server.cmd` hoặc bấm đúp file đó. Script `scripts/start_server.ps1` tự chuẩn bị môi trường Python nếu thiếu rồi gọi `manage.py runserver`. Lệnh `runserver` tạo database nếu thiếu, migrate và gọi chế độ `--seed-if-empty`: chỉ seed/kiểm mẫu đầy đủ khi chưa có dữ liệu nghiệp vụ. Với database đã có dữ liệu, mở web mà không đối chiếu hay phục hồi các hàng mẫu.
@@ -22,7 +24,7 @@ DECLARE @Database sysname=N'DT05_Demo';
 
 Chạy **toàn bộ file bằng F5**, không cần bật SQLCMD Mode. File không cần Python để chạy trong SSMS. Tài khoản SQL/Windows cần quyền tạo database nếu chưa có và quyền tạo bảng/ghi dữ liệu trong database được chọn.
 
-File tự tạo database nếu thiếu, tạo schema cuối của migration (gồm bảng Django và 13 bảng `lichca_`), FK/CHECK/UNIQUE/index, lịch sử migration, content types/quyền Django và bộ mẫu mở rộng. Với database đã có, script kiểm phiên bản migration và cấu trúc trước khi nạp. Database thiếu migration cần chạy cách 2 trước; database có cấu trúc khác hoặc dữ liệu mẫu khác cùng khóa sẽ bị chặn, không xóa để làm lại.
+File tự tạo database nếu thiếu, tạo schema cuối của migration (gồm bảng Django và 15 bảng `lichca_`), FK/CHECK/UNIQUE/index, lịch sử migration, content types/quyền Django và bộ mẫu mở rộng. Với database đã có, script kiểm phiên bản migration và cấu trúc trước khi nạp. Database thiếu migration cần chạy cách 2 trước; database có cấu trúc khác hoặc dữ liệu mẫu khác cùng khóa sẽ bị chặn, không xóa để làm lại.
 
 Script kiểm các khóa mẫu và số dòng, thêm hàng mẫu còn thiếu, giữ nguyên hàng đúng và dữ liệu khác ngoài bộ mẫu. Khi lỗi, rollback toàn bộ phần tạo schema/nạp mẫu của lần chạy. Database mới rỗng vẫn có thể còn lại sau lỗi. Schema và mẫu ghi trong một transaction; phần nạp dùng khóa `ScheduleGate(id=1)` cùng thiết kế ứng dụng. Kết quả thành công có `DATA READY` và bảng đếm `OK`.
 

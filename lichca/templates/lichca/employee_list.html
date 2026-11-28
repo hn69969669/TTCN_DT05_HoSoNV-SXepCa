@@ -3,13 +3,9 @@
 {% block title %}Nhân sự{% endblock %}
 
 {% block content %}
-    <div class="toolbar">
-        <h1>Nhân sự</h1>
-        {% if user.managerbranch_set.exists %}
-            <a class="button" href="{% url 'lichca:employee_create' %}">+ Tạo hồ sơ</a>
-        {% endif %}
+    <div class="toolbar"><h1>Nhân sự</h1>
+        {% if can_manage_hr %}<a class="button" href="{% url 'lichca:employee_create' %}">Tạo hồ sơ</a>{% endif %}
     </div>
-
     {% if alerts %}
         <div class="alert-panel alert-panel-danger" role="region" aria-label="Thông báo hết hạn chứng từ">
             <strong>Có {{ alerts|length }} chứng từ đã hết hạn hoặc sắp hết hạn</strong>

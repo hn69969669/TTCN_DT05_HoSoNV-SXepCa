@@ -44,7 +44,7 @@
                                         — {{ item.record.evidence_type.name }}
                                         <span class="badge badge-{{ item.tone }}">{{ item.label }}</span>
                                     </span>
-                                    <a class="button button-sm button-outline" href="{% url 'lichca:employee_detail' item.employee.pk %}">Xem & gia hạn</a>
+                                    <a class="button button-sm button-outline" href="{% url 'lichca:employee_detail' item.employee.pk %}">Xem hồ sơ</a>
                                 </li>
                             {% endfor %}
                         </ul>
@@ -88,7 +88,10 @@
             </section>
         {% endif %}
 
-        {% if not manager_dashboard and not employee_dashboard %}
+        {% if can_manage_hr and not manager_dashboard %}
+            <div class="panel"><a class="button" href="{% url 'lichca:employee_list' %}">Mở hồ sơ nhân sự</a></div>
+        {% endif %}
+        {% if not manager_dashboard and not employee_dashboard and not can_manage_hr %}
             <div class="panel">
                 <p class="muted">Tài khoản quản trị kỹ thuật. Sử dụng trang quản trị để tra cứu dữ liệu.</p>
                 <div class="actions">

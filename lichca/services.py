@@ -1,6 +1,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from uuid import uuid4
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core import signing
@@ -10,24 +11,28 @@ from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
-from .access import employees_at, managed_branches, managed_profiles, managed_shifts
+from .access import employees_at, hr_branches, hr_profiles, managed_branches, managed_profiles, managed_shifts
+from .legal_rules import (
+    IFSG_INITIAL, IFSG_REFRESHER, IFSG_TYPES, calendar_months_after, pause_problems,
+    sundays_in_employment_year, work_intervals,
+)
 from .models import (
     DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS,
-    Assignment, Branch, Employee, Evidence, ManagerBranch, PositionRequirement, Shift, SundayBaseline, SwapRequest,
+    Assignment, Branch, Employee, Evidence, ManagerBranch, PositionRequirement, Shift, ShiftEvent, SundayBaseline, SwapRequest,
 )
 from .schedule_lock import lock_schedule
 from .state_tokens import (
-    EMPLOYEE_STATE_SALT, EVIDENCE_STATE_SALT, SHIFT_STATE_SALT, SUNDAY_STATE_SALT,
-    employee_state, evidence_state, shift_state, sunday_state,
+    EMPLOYEE_STATE_SALT, EVIDENCE_STATE_SALT, SHIFT_ADJUSTMENT_SALT, SHIFT_CREATE_SALT, SHIFT_STATE_SALT, SUNDAY_STATE_SALT,
+    employee_state, evidence_state, shift_adjustment_state, shift_state, sunday_state,
 )
 
 
 DEMO_MAX_WORK_MINUTES = 480
 DEMO_MIN_REST_MINUTES = 660
-DEMO_MIN_SUNDAYS_OFF = 15
 EXPIRING_SOON_DAYS = 30
 MINUTE = timedelta(minutes=1)
 DAY = timedelta(days=1)
+_UNSET = object()
 
 
 @dataclass(frozen=True)
@@ -70,9 +75,7 @@ def local_midnight_utc(day, branch_timezone):
 
 def _work_by_day(shift, branch_timezone):
     """Split work at local midnight, measuring each segment in elapsed time."""
-    intervals = [(shift.start_at, shift.end_at)]
-    if shift.break_start is not None:
-        intervals = [(shift.start_at, shift.break_start), (shift.break_end, shift.end_at)]
+    intervals = work_intervals(shift)
 
     worked = defaultdict(timedelta)
     for start, end in intervals:
@@ -105,6 +108,67 @@ def _evidence_issues(employee, shift, first_day, last_day):
         evidence_type = requirement.evidence_type
         code = evidence_type.code
         applicable = evidence_by_type[evidence_type.pk]
+        if code in IFSG_TYPES:
+            valid_records, problems = [], []
+            for record in applicable:
+                if record.issued_on > first_day:
+                    problems.append(AssignmentIssue(
+                        "EVIDENCE_ISSUED_LATE",
+                        f"Minh chứng {code} của {employee.code} cấp ngày {record.issued_on:%d/%m/%Y}, sau ngày làm ca; không chấp nhận hiệu lực hồi tố.",
+                        employee=employee.code, field="issued_on", actual=record.issued_on.isoformat(),
+                    ))
+                    continue
+                if record.valid_from < record.issued_on:
+                    problems.append(AssignmentIssue(
+                        "EVIDENCE_ISSUED_LATE", f"Minh chứng {code} của {employee.code} ghi hiệu lực trước ngày cấp / hướng dẫn; cần kiểm lại chứng từ.",
+                        employee=employee.code, field="valid_from",
+                    ))
+                    continue
+                kinds = {Evidence.IssuerKind.HEALTH_AUTHORITY, Evidence.IssuerKind.AUTHORIZED_DOCTOR} if code == IFSG_INITIAL else {Evidence.IssuerKind.EMPLOYER}
+                if not record.issuer_kind or not record.issuer_name.strip():
+                    problems.append(AssignmentIssue(
+                        "NEED_DATA", f"Cần bổ sung nguồn cấp / tổ chức hướng dẫn của minh chứng {code} cho {employee.code}.",
+                        employee=employee.code, field="issuer_name",
+                    ))
+                    continue
+                if record.issuer_kind not in kinds:
+                    problems.append(AssignmentIssue(
+                        "EVIDENCE_SOURCE_INVALID", f"Nguồn minh chứng {code} của {employee.code} không đúng loại đơn vị theo IfSG §43.",
+                        employee=employee.code, field="issuer_kind",
+                    ))
+                    continue
+                if code == IFSG_INITIAL:
+                    first_activity = employee.first_food_activity_on
+                    if first_activity is None:
+                        problems.append(AssignmentIssue(
+                            "NEED_DATA", f"Cần xác minh ngày lần đầu làm công việc thực phẩm của {employee.code} để kiểm chứng nhận IfSG ban đầu; không tự lấy ngày vào làm hiện tại.",
+                            employee=employee.code, field="first_food_activity_on",
+                        ))
+                        continue
+                    if not max(record.issued_on, record.valid_from) <= first_activity <= calendar_months_after(record.issued_on, 3) or first_activity > first_day:
+                        problems.append(AssignmentIssue(
+                            "IFSG_INITIAL_INVALID", f"Chứng nhận IFSG_DAU của {employee.code} phải có trước hoặc trong ngày làm thực phẩm lần đầu và không quá 3 tháng lịch tại mốc đó; mốc lần đầu cũng không được sau ca đang xét.",
+                            employee=employee.code, field="first_food_activity_on",
+                        ))
+                        continue
+                elif not record.participation_documented:
+                    problems.append(AssignmentIssue(
+                        "NEED_DATA", f"Cần hồ sơ ghi nhận tham gia hướng dẫn lại IFSG_NHAC của {employee.code} theo IfSG §43(4).",
+                        employee=employee.code, field="participation_documented",
+                    ))
+                    continue
+                valid_records.append(record)
+            if applicable and not valid_records:
+                # Alternative evidence is sufficient: invalid old records do not
+                # invalidate a later, complete certificate of the same type.
+                yield problems[0]
+                continue
+            applicable = valid_records
+            if code == IFSG_REFRESHER:
+                # Never trust a manually extended expiry beyond the 2-year cycle.
+                for record in applicable:
+                    due = calendar_months_after(record.issued_on, 24)
+                    record.valid_until = min(record.valid_until, due) if record.valid_until else due
         expiries = [record.valid_until for record in applicable if record.valid_until is not None]
         open_ended = len(applicable) > len(expiries)
         if any(expiry >= last_day for expiry in expiries) or (open_ended and not evidence_type.expiry_required):
@@ -142,8 +206,8 @@ def _work_and_rest_issues(employee, shift, work_by_day, other_shifts, branch_tim
     rest_limit = DEMO_MIN_REST_MINUTES * MINUTE
     work_limit = DEMO_MAX_WORK_MINUTES * MINUTE
     # Include shifts that can affect either adjacent rest or a working date.
-    window_start = min(start_at - rest_limit, local_midnight_utc(min(work_by_day), branch_timezone))
-    window_end = max(end_at + rest_limit, local_midnight_utc(max(work_by_day) + DAY, branch_timezone))
+    window_start = start_at - DAY
+    window_end = end_at + DAY
     nearby = list(other_shifts.filter(start_at__lt=window_end, end_at__gt=window_start))
     spans = [(other.start_at.astimezone(UTC), other.end_at.astimezone(UTC)) for other in nearby]
 
@@ -175,35 +239,46 @@ def _work_and_rest_issues(employee, shift, work_by_day, other_shifts, branch_tim
             employee=employee.code, field="shift_work_minutes", actual=actual,
         )
 
+    for message in pause_problems(shift):
+        yield AssignmentIssue("BREAK_INVALID", message, employee=employee.code, field="break_start")
+
     # An overlapping schedule is already blocked and can double-count work.
     if overlaps:
         return
 
-    daily_work = dict(work_by_day)
-    for other in nearby:
-        for day, duration in _work_by_day(other, branch_timezone).items():
-            if day in daily_work:
-                daily_work[day] += duration
-
-    for day, duration in daily_work.items():
-        if duration > work_limit and duration > work_by_day[day]:
+    # Conservative M3 limit: inspect 24 elapsed hours from each affected shift
+    # start, including the preceding anchor when a new shift is inserted first.
+    # This is an explicit simulation policy, not a complete ArbZG exception engine.
+    intervals = work_intervals(shift)
+    all_intervals = intervals + [span for other in nearby for span in work_intervals(other)]
+    for anchor in sorted({start_at, *(other.start_at.astimezone(UTC) for other in nearby)}):
+        window_end = anchor + DAY
+        candidate_work = sum((min(end, window_end) - max(start, anchor)
+                              for start, end in intervals if start < window_end and end > anchor), timedelta())
+        duration = sum((min(end, window_end) - max(start, anchor)
+                        for start, end in all_intervals if start < window_end and end > anchor), timedelta())
+        if candidate_work and duration > work_limit and duration > candidate_work:
             actual = _format_minutes(duration)
+            local_anchor = timezone.localtime(anchor, branch_timezone)
             yield AssignmentIssue(
                 "HOURS_EXCEEDED",
-                f"Tổng thời gian làm thực của {employee.code} ngày {day:%d/%m/%Y} là {actual}. "
-                f"Theo quy tắc demo, tối đa {DEMO_MAX_WORK_MINUTES} phút mỗi ngày.",
+                f"Tổng thời gian làm thực của {employee.code} trong 24 giờ từ {local_anchor:%d/%m/%Y %H:%M} là {actual}. "
+                f"Giới hạn mô phỏng M3: {DEMO_MAX_WORK_MINUTES} phút trong cửa sổ 24 giờ; chưa áp dụng cơ chế bù bình quân.",
                 employee=employee.code, field="daily_work_minutes", actual=actual,
             )
+            break
 
 
 def _sunday_issues(employee, affected_days, other_shifts, branch_timezone, *, projected_days=()):
     affected_sundays = {day for day in affected_days if day.weekday() == 6}
     for year in sorted({day.year for day in affected_sundays}):
         year_start, next_year = date(year, 1, 1), date(year + 1, 1, 1)
-        first_sunday = year_start + timedelta(days=(6 - year_start.weekday()) % 7)
-        sundays = {first_sunday + timedelta(days=offset) for offset in range(0, (next_year - first_sunday).days, 7)}
+        eligible_days, required_days_off = sundays_in_employment_year(employee.started_on, year)
+        sundays = set(eligible_days)
+        if not sundays.intersection(affected_sundays):
+            continue
         baseline = dict(SundayBaseline.objects.filter(
-            employee=employee, sunday_date__gte=year_start, sunday_date__lt=next_year,
+            employee=employee, sunday_date__gte=eligible_days[0], sunday_date__lt=next_year,
         ).values_list("sunday_date", "worked_elsewhere"))
 
         missing = sundays - baseline.keys()
@@ -213,7 +288,7 @@ def _sunday_issues(employee, affected_days, other_shifts, branch_timezone, *, pr
                 "SUNDAY_DATA_MISSING",
                 f"Cần bổ sung lịch nền của {employee.code} cho {len(missing)} Chủ nhật năm {year}. "
                 f"Ngày đầu tiên còn thiếu là {first_missing:%d/%m/%Y}. "
-                "Bổ sung tại hồ sơ → Lịch nền Chủ nhật hoặc liên hệ quản lý chi nhánh chính.",
+                "Liên hệ Nhân sự để bổ sung lịch nền Chủ nhật.",
                 employee=employee.code, field="sunday_date", actual=first_missing.isoformat(),
             )
             continue
@@ -228,21 +303,23 @@ def _sunday_issues(employee, affected_days, other_shifts, branch_timezone, *, pr
             worked.update(sundays.intersection(_work_by_day(other, branch_timezone)))
 
         days_off = len(sundays - worked)
-        if days_off < DEMO_MIN_SUNDAYS_OFF:
+        if days_off < required_days_off:
             yield AssignmentIssue(
                 "SUNDAY_QUOTA",
                 f"Lịch dự kiến của {employee.code} còn {days_off} Chủ nhật nghỉ trong năm {year}. "
-                f"Theo quy tắc demo, cần ít nhất {DEMO_MIN_SUNDAYS_OFF} Chủ nhật nghỉ mỗi năm.",
+                f"Theo quy tắc DT05, cần ít nhất {required_days_off} Chủ nhật nghỉ trong kỳ này.",
                 employee=employee.code, field="sundays_off", actual=str(days_off),
             )
 
 
-def _other_shifts(employee, shift, *, exclude_shift_ids=()):
-    return Shift.objects.filter(assignment__employee=employee).exclude(pk__in={shift.pk, *exclude_shift_ids})
+def _other_shifts(employee, shift, excluded_assignment_ids=(), exclude_shift_ids=()):
+    return Shift.objects.filter(assignment__employee=employee, assignment__removed_at__isnull=True).exclude(
+        pk=shift.pk,
+    ).exclude(assignment__pk__in=excluded_assignment_ids).exclude(status=Shift.Status.CANCELLED).exclude(pk__in=exclude_shift_ids)
 
 
-def evaluate_assignment(employee, shift, *, previous_work_days=(), exclude_shift_ids=()):
-    """Check the candidate against the projected schedule in all branches."""
+def evaluate_assignment(employee, shift, *, previous_work_days=(), excluded_assignment_ids=(), exclude_shift_ids=()):
+    """Check the candidate against the current schedule in all branches."""
     if not employees_at(shift.branch_id).filter(pk=employee.pk).exists():
         return AssignmentEvaluation((AssignmentIssue(
             BRANCH_NOT_ALLOWED.code,
@@ -266,7 +343,7 @@ def evaluate_assignment(employee, shift, *, previous_work_days=(), exclude_shift
             f"ca có ngày làm thực {first_day:%d/%m/%Y} trước ngày vào làm.",
             employee=employee.code, field="started_on", actual=employee.started_on.isoformat(),
         ))
-    other_shifts = _other_shifts(employee, shift, exclude_shift_ids=exclude_shift_ids)
+    other_shifts = _other_shifts(employee, shift, excluded_assignment_ids, exclude_shift_ids)
     issues.extend(_evidence_issues(employee, shift, first_day, max(work_by_day)))
     issues.extend(_work_and_rest_issues(employee, shift, work_by_day, other_shifts, branch_timezone))
     issues.extend(_sunday_issues(
@@ -286,7 +363,7 @@ def _lock_managed_shift(actor, shift_code):
 
 def _managed_employee_for_write(actor, employee_id):
     try:
-        return managed_profiles(actor).get(pk=employee_id)
+        return hr_profiles(actor).get(pk=employee_id)
     except Employee.DoesNotExist as error:
         raise PermissionDenied from error
 
@@ -302,10 +379,10 @@ def _check_profile_edit_state(expected_state, current_state, *, salt, message, c
 
 @transaction.atomic
 def save_employee(actor, *, code, display_name, home_branch, started_on, active, workplaces,
-                  employee_id=None, expected_state=None):
+                  employee_id=None, expected_state=None, first_food_activity_on=_UNSET):
     """Save a profile and its eligible branches in one schedule transaction."""
     lock_schedule()
-    if not managed_branches(actor).filter(pk=home_branch.pk).exists():
+    if not hr_branches(actor).filter(pk=home_branch.pk).exists():
         raise PermissionDenied
 
     employee = Employee(code=code) if employee_id is None else _managed_employee_for_write(actor, employee_id)
@@ -318,6 +395,8 @@ def save_employee(actor, *, code, display_name, home_branch, started_on, active,
     employee.display_name = display_name
     employee.home_branch = home_branch
     employee.started_on = started_on
+    if first_food_activity_on is not _UNSET:
+        employee.first_food_activity_on = first_food_activity_on
     employee.active = active
     employee.full_clean()
     employee.save(update_fields=EMPLOYEE_PROFILE_FIELDS if employee_id is not None else None)
@@ -326,12 +405,15 @@ def save_employee(actor, *, code, display_name, home_branch, started_on, active,
     employee.employeebranch_set.exclude(branch_id__in=branch_ids).delete()
     for branch_id in sorted(branch_ids):
         employee.employeebranch_set.get_or_create(branch_id=branch_id)
+    if employee_id is not None:
+        _refresh_published_assignments(employee_ids=[employee.pk], actor=actor)
     return employee
 
 
 @transaction.atomic
 def save_evidence(actor, employee_id, *, evidence_type, issued_on, valid_from, valid_until, reference,
-                  evidence_id=None, expected_state=None):
+                  evidence_id=None, expected_state=None, issuer_kind=_UNSET, issuer_name=_UNSET,
+                  participation_documented=_UNSET):
     """Record verified evidence or correct an existing record for the same employee."""
     lock_schedule()
     employee = _managed_employee_for_write(actor, employee_id)
@@ -354,10 +436,30 @@ def save_evidence(actor, employee_id, *, evidence_type, issued_on, valid_from, v
     evidence.issued_on = issued_on
     evidence.valid_from = valid_from
     evidence.valid_until = valid_until
+    for field, value in (("issuer_kind", issuer_kind), ("issuer_name", issuer_name),
+                         ("participation_documented", participation_documented)):
+        if value is not _UNSET:
+            setattr(evidence, field, value)
     evidence.verified_by = actor
     evidence.full_clean()
     evidence.save(update_fields=(*EVIDENCE_DETAILS_FIELDS, "verified_by") if evidence_id is not None else None)
+    _refresh_published_assignments(employee_ids=[employee.pk], actor=actor)
     return evidence
+
+
+def visible_assignment_issues(actor, issues):
+    """Keep detailed profile facts within the employee's home-branch scope."""
+    codes = {issue.employee for issue in issues if issue.employee}
+    visible = set(managed_profiles(actor).filter(code__in=codes).values_list("code", flat=True))
+    for issue in issues:
+        if not issue.employee or issue.employee in visible or issue.code == "OVERLAP":
+            yield issue
+        else:
+            yield AssignmentIssue(
+                issue.code,
+                f"{issue.employee} chưa đạt điều kiện xếp ca hoặc cần bổ sung dữ liệu. Liên hệ Nhân sự để kiểm tra.",
+                employee=issue.employee,
+            )
 
 
 @transaction.atomic
@@ -372,11 +474,11 @@ def save_sunday_baseline(actor, employee_id, *, year, days, expected_state):
         opened_state = signing.loads(expected_state, salt=SUNDAY_STATE_SALT)
     except (signing.BadSignature, TypeError, ValueError):
         opened_state = None
-    if opened_state != sunday_state(employee.pk, year, records):
+    if opened_state != sunday_state(employee, year, records):
         raise ValidationError("Lịch nền đã thay đổi hoặc biểu mẫu không hợp lệ. Hãy tải lại trước khi lưu.")
     for day, worked in days.items():
-        if not isinstance(day, date) or day.year != year or day.weekday() != 6:
-            raise ValidationError("Lịch nền chỉ nhận ngày Chủ nhật thuộc năm đang chọn.")
+        if not isinstance(day, date) or day.year != year or day.weekday() != 6 or day < employee.started_on:
+            raise ValidationError("Lịch nền chỉ nhận Chủ nhật thuộc năm đang chọn kể từ ngày vào làm.")
         if worked is not None and not isinstance(worked, bool):
             raise ValidationError("Hãy chọn có làm, không làm hoặc chưa có thông tin.")
     for day, worked in days.items():
@@ -385,11 +487,12 @@ def save_sunday_baseline(actor, employee_id, *, year, days, expected_state):
             SundayBaseline.objects.filter(**lookup).delete()
         else:
             SundayBaseline.objects.update_or_create(**lookup, defaults={"worked_elsewhere": worked})
+    _refresh_published_assignments(employee_ids=[employee.pk], actor=actor)
     return employee
 
 
 @transaction.atomic
-def configure_account(actor, username, *, employee_code=None, branch_codes=None):
+def configure_account(actor, username, *, employee_code=None, branch_codes=None, branch_role=ManagerBranch.Role.MANAGER):
     """Technical setup only: link one employee or replace a manager's branch scope."""
     lock_schedule()
     users = get_user_model().objects
@@ -399,11 +502,15 @@ def configure_account(actor, username, *, employee_code=None, branch_codes=None)
         raise PermissionDenied("Dùng tài khoản quản trị kỹ thuật riêng, không gắn vai trò nghiệp vụ.")
     if (employee_code is None) == (branch_codes is None):
         raise ValidationError("Chọn gắn hồ sơ hoặc cấp phạm vi chi nhánh.")
+    if branch_role not in ManagerBranch.Role.values or (employee_code is not None and branch_role != ManagerBranch.Role.MANAGER):
+        raise ValidationError("Chọn vai trò hợp lệ cho phạm vi chi nhánh.")
     try:
         user = users.get(username=username, is_active=True, is_staff=False, is_superuser=False)
     except get_user_model().DoesNotExist as error:
         raise ValidationError("Cần tài khoản nghiệp vụ đang hoạt động, không có quyền staff/superuser.") from error
     if employee_code is not None:
+        if ManagerBranch.objects.filter(user=user).exists():
+            raise ValidationError("Tài khoản đã có vai trò chi nhánh. Dùng tài khoản nhân viên riêng.")
         try:
             employee = Employee.objects.get(code=employee_code)
         except Employee.DoesNotExist as error:
@@ -417,27 +524,72 @@ def configure_account(actor, username, *, employee_code=None, branch_codes=None)
         employee.save(update_fields=["user"])
     else:
         branch_codes = set(branch_codes)
+        if branch_codes and Employee.objects.filter(user=user).exists():
+            raise ValidationError("Tài khoản đã gắn hồ sơ nhân viên. Dùng tài khoản nghiệp vụ riêng.")
         branches = list(Branch.objects.filter(code__in=branch_codes))
         if {branch.code for branch in branches} != branch_codes:
             raise ValidationError("Có mã chi nhánh không tồn tại. Phạm vi cũ được giữ nguyên.")
         ManagerBranch.objects.filter(user=user).exclude(branch__in=branches).delete()
         for branch in branches:
-            ManagerBranch.objects.get_or_create(user=user, branch=branch)
+            ManagerBranch.objects.update_or_create(user=user, branch=branch, defaults={"role": branch_role})
     return user
 
 
+def set_planned_breaks(shift, breaks):
+    """Validate a complete proposal before replacing any persisted pause."""
+    intervals = []
+    for index, pair in enumerate(breaks, 1):
+        if len(pair) != 2 or any(not isinstance(value, datetime) or timezone.is_naive(value) for value in pair):
+            raise ValidationError({"breaks": f"Lần nghỉ {index} cần đủ hai mốc giờ hợp lệ."})
+        start, end = (value.astimezone(UTC) for value in pair)
+        if not shift.start_at.astimezone(UTC) <= start < end <= shift.end_at.astimezone(UTC):
+            raise ValidationError({"breaks": f"Lần nghỉ {index} phải nằm trong ca và kết thúc sau khi bắt đầu."})
+        intervals.append((start, end))
+    intervals.sort()
+    for index in range(1, len(intervals)):
+        if intervals[index][0] < intervals[index - 1][1]:
+            raise ValidationError({"breaks": f"Lần nghỉ {index + 1} chồng lên lần nghỉ trước."})
+    if sum((end - start for start, end in intervals), timedelta()) >= shift.end_at.astimezone(UTC) - shift.start_at.astimezone(UTC):
+        raise ValidationError({"breaks": "Ca phải có thời gian làm việc."})
+    shift._planned_breaks = intervals
+    shift.break_start, shift.break_end = intervals[0] if intervals else (None, None)
+
+
 @transaction.atomic
-def create_shift(actor, *, code, branch, position, start_at, end_at, required_count, break_start=None, break_end=None):
+def create_shift(actor, *, code=None, branch, position, start_at, end_at, required_count, break_start=None, break_end=None, breaks=_UNSET, creation_key=None):
     """Create a draft from the supplied schedule fields."""
     lock_schedule()
     if not managed_branches(actor).filter(pk=branch.pk).exists():
         raise PermissionDenied
 
+    nonce = uuid4().hex
+    if creation_key:
+        try:
+            payload = signing.loads(creation_key, salt=SHIFT_CREATE_SALT)
+            if payload["actor"] != actor.pk or len(payload["nonce"]) != 32:
+                raise ValueError
+            nonce = payload["nonce"]
+        except (signing.BadSignature, KeyError, TypeError, ValueError) as error:
+            raise ValidationError("Biểu mẫu tạo ca không hợp lệ. Hãy mở lại trang tạo ca.") from error
+
     shift = Shift(
-        code=code, branch=branch, position=position, start_at=start_at, end_at=end_at,
+        code=code or ("CA-" + timezone.localtime(start_at).strftime("%Y%m%d") + "-" + nonce[:10]),
+        branch=branch, position=position, start_at=start_at, end_at=end_at,
         break_start=break_start, break_end=break_end, required_count=required_count,
     )
-    shift.full_clean()
+    if breaks is not _UNSET:
+        set_planned_breaks(shift, breaks)
+    existing = Shift.objects.filter(code=shift.code).first() if creation_key and not code else None
+    shift.full_clean(validate_unique=existing is None)
+    if existing:
+        def schedule_values(row):
+            return (
+                row.branch_id, row.position_id, row.start_at.astimezone(UTC), row.end_at.astimezone(UTC), row.required_count,
+                [(start.astimezone(UTC), end.astimezone(UTC)) for start, end in row.break_intervals],
+            )
+        if schedule_values(existing) != schedule_values(shift):
+            raise ValidationError(f"Biểu mẫu này đã tạo ca {existing.code} với dữ liệu khác. Hãy mở ca đó để chỉnh sửa.")
+        return existing
     shift.save()
     return shift
 
@@ -455,15 +607,80 @@ def _recheck_assignments(shift, assignments, *, previous_work_days=()):
         raise AssignmentRejected(*issues)
 
 
-def published_shift_review(shift, assignments):
-    """Report the current eligibility issues for an upcoming published shift."""
-    if shift.status == Shift.Status.PUBLISHED and shift.start_at > timezone.now():
-        return _assignment_issues(shift, assignments)
+def current_assignments(shift):
+    return shift.assignment_set.filter(removed_at__isnull=True)
+
+
+def published_assignment_issues(shift, assignment, *, now):
+    if shift.status not in {Shift.Status.PUBLISHED, Shift.Status.OPEN} or assignment.removed_at is not None:
+        return ()
+    if shift.end_at > now:
+        issues = evaluate_assignment(assignment.employee, shift).issues
+        if issues:
+            return issues
+    if assignment.state == Assignment.State.ACTION_REQUIRED:
+        return (AssignmentIssue(
+            "ACTION_REQUIRED", f"Phân công của {assignment.employee.code} chưa được khôi phục điều kiện.",
+            employee=assignment.employee.code,
+        ),)
     return ()
 
 
+def _record_initial_publication(shift):
+    if not shift.events.filter(kind=ShiftEvent.Kind.PUBLISHED).exists():
+        ShiftEvent.objects.create(
+            shift=shift, kind=ShiftEvent.Kind.PUBLISHED, actor_id=shift.published_by_id, occurred_at=shift.published_at,
+        )
+
+
+def _refresh_published_assignments(*, employee_ids=None, actor=None):
+    """Called while holding ScheduleGate. An unresolved row stays blocked after start."""
+    now = timezone.now()
+    assignments = Assignment.objects.filter(
+        state__in=(Assignment.State.ACTIVE, Assignment.State.ACTION_REQUIRED),
+        shift__status__in=(Shift.Status.PUBLISHED, Shift.Status.OPEN), shift__end_at__gt=now,
+    ).select_related("shift", "employee")
+    if employee_ids is not None:
+        assignments = assignments.filter(employee_id__in=employee_ids)
+    changed = 0
+    for assignment in assignments.order_by("pk"):
+        eligible = evaluate_assignment(assignment.employee, assignment.shift).status == "OK"
+        if not eligible and assignment.state == Assignment.State.ACTIVE:
+            new_state, event = Assignment.State.ACTION_REQUIRED, ShiftEvent.Kind.BLOCKED
+        elif eligible and assignment.state == Assignment.State.ACTION_REQUIRED and assignment.shift.start_at > timezone.now():
+            new_state, event = Assignment.State.ACTIVE, ShiftEvent.Kind.RESTORED
+        else:
+            continue
+        _record_initial_publication(assignment.shift)
+        assignment.state = new_state
+        assignment.save(update_fields=["state"])
+        ShiftEvent.objects.create(shift=assignment.shift, assignment=assignment, kind=event, actor=actor, occurred_at=timezone.now())
+        changed += 1
+    return changed
+
+
 @transaction.atomic
-def edit_shift(actor, shift_code, *, expected_state, start_at, end_at, required_count, break_start=None, break_end=None):
+def recheck_published_shifts():
+    lock_schedule()
+    return _refresh_published_assignments()
+
+
+def _check_before_start(shift):
+    if shift.start_at <= timezone.now():
+        raise AssignmentRejected(AssignmentIssue("SHIFT_ALREADY_STARTED", "Ca đã bắt đầu. Không thể thay đổi phân công đã công bố."))
+
+
+def _check_adjustment_state(shift, assignments, expected_state):
+    revision = shift.events.order_by("-pk").values_list("pk", flat=True).first()
+    _check_profile_edit_state(
+        expected_state, shift_adjustment_state(shift, assignments, revision), salt=SHIFT_ADJUSTMENT_SALT,
+        message="Ca hoặc phân công đã thay đổi. Hãy tải lại và kiểm tra trước khi xử lý.",
+        code="SHIFT_ADJUSTMENT_CONFLICT",
+    )
+
+
+@transaction.atomic
+def edit_shift(actor, shift_code, *, expected_state, start_at, end_at, required_count, break_start=None, break_end=None, breaks=_UNSET):
     """Validate the projected schedule before updating a draft."""
     shift = _lock_managed_shift(actor, shift_code)
     if shift.status != Shift.Status.DRAFT:
@@ -477,7 +694,7 @@ def edit_shift(actor, shift_code, *, expected_state, start_at, end_at, required_
     if opened_state != current_state:
         labels = {
             "start_at": "bắt đầu ca", "end_at": "kết thúc ca", "break_start": "bắt đầu nghỉ",
-            "break_end": "kết thúc nghỉ", "required_count": "số người cần",
+            "break_end": "kết thúc nghỉ", "required_count": "số người cần", "breaks": "các lần nghỉ",
         }
         changed = [label for field, label in labels.items()
                    if isinstance(opened_state, dict) and opened_state.get(field) != current_state[field]]
@@ -488,10 +705,17 @@ def edit_shift(actor, shift_code, *, expected_state, start_at, end_at, required_
             + " Hãy tải lại biểu mẫu và đối chiếu trước khi lưu lại.",
         ))
 
-    assignments = list(shift.assignment_set.select_related("employee").order_by("employee__code"))
+    assignments = list(current_assignments(shift).select_related("employee").order_by("employee__code"))
     previous_work_days = _work_by_day(shift, timezone.get_default_timezone()).keys() if assignments else ()
     shift.start_at, shift.end_at = start_at, end_at
-    shift.break_start, shift.break_end = break_start, break_end
+    if breaks is not _UNSET:
+        set_planned_breaks(shift, breaks)
+    else:
+        shift.break_start, shift.break_end = break_start, break_end
+        if shift.break_start and shift.break_end:
+            set_planned_breaks(shift, [(shift.break_start, shift.break_end)])
+        elif shift.break_start is None and shift.break_end is None:
+            set_planned_breaks(shift, [])
     shift.required_count = required_count
     shift.full_clean()
 
@@ -503,22 +727,26 @@ def edit_shift(actor, shift_code, *, expected_state, start_at, end_at, required_
         ))
     _recheck_assignments(shift, assignments, previous_work_days=previous_work_days)
     shift.save(update_fields=DRAFT_SCHEDULE_FIELDS)
+    if assignments:
+        _refresh_published_assignments(employee_ids=[row.employee_id for row in assignments], actor=actor)
     return shift
 
 
 @transaction.atomic
 def assign_employee(actor, shift_code, employee_code):
-    """Add one person to a draft shift, returning the assignment and new headcount."""
+    """Add a person to a draft or a reopened shift, after checking the latest plan."""
     shift = _lock_managed_shift(actor, shift_code)
-    if shift.status != Shift.Status.DRAFT:
+    if shift.status not in {Shift.Status.DRAFT, Shift.Status.OPEN}:
         raise AssignmentRejected(AssignmentIssue("SHIFT_NOT_DRAFT", "Chỉ có thể phân công vào ca nháp."))
+    if shift.status == Shift.Status.OPEN:
+        _check_before_start(shift)
 
     try:
         employee = employees_at(shift.branch_id).get(code=employee_code)
     except Employee.DoesNotExist:
         raise AssignmentRejected(BRANCH_NOT_ALLOWED) from None
 
-    assignments = shift.assignment_set
+    assignments = current_assignments(shift)
     if assignments.filter(employee=employee).exists():
         raise AssignmentRejected(AssignmentIssue(
             "DUPLICATE_ASSIGNMENT", f"{employee.code} đã được phân công vào ca này.",
@@ -532,20 +760,29 @@ def assign_employee(actor, shift_code, employee_code):
     if headcount >= shift.required_count:
         raise AssignmentRejected(AssignmentIssue("CAPACITY_FULL", "Ca đã đủ số người cần."))
 
-    assignment = assignments.create(employee=employee, public_code=f"{shift.code}-{employee.code}")
+    state = Assignment.State.ACTIVE
+    if shift.status == Shift.Status.OPEN:
+        _check_before_start(shift)
+        state = Assignment.State.PENDING
+    assignment = shift.assignment_set.create(employee=employee, state=state)
+    _refresh_published_assignments(employee_ids=[employee.pk], actor=actor)
     return assignment, headcount + 1
 
 
 @transaction.atomic
 def remove_assignment(actor, shift_code, assignment_id):
-    """Remove the selected draft assignment and return the remaining count."""
+    """Remove a proposal that has never been published."""
     shift = _lock_managed_shift(actor, shift_code)
-    if shift.status != Shift.Status.DRAFT:
+    assignments = current_assignments(shift)
+    candidates = assignments
+    if shift.status == Shift.Status.OPEN:
+        _check_before_start(shift)
+        candidates = assignments.filter(state=Assignment.State.PENDING)
+    elif shift.status != Shift.Status.DRAFT:
         raise AssignmentRejected(AssignmentIssue("SHIFT_NOT_DRAFT", "Chỉ có thể bỏ phân công ở ca nháp."))
 
-    assignments = shift.assignment_set
     try:
-        assignment = assignments.select_related("employee").get(pk=assignment_id)
+        assignment = candidates.select_related("employee").get(pk=assignment_id)
     except Assignment.DoesNotExist:
         raise AssignmentRejected(AssignmentIssue(
             "ASSIGNMENT_NOT_FOUND", "Phân công này đã được bỏ hoặc không thuộc ca hiện tại.",
@@ -557,7 +794,7 @@ def remove_assignment(actor, shift_code, assignment_id):
         employee, _work_by_day(shift, branch_timezone), _other_shifts(employee, shift),
         branch_timezone,
     ))
-    if issues:
+    if issues and shift.status == Shift.Status.DRAFT:
         raise AssignmentRejected(*issues)
 
     try:
@@ -566,17 +803,87 @@ def remove_assignment(actor, shift_code, assignment_id):
         raise AssignmentRejected(AssignmentIssue(
             "ASSIGNMENT_IN_USE", "Phân công này đang gắn với một đơn đổi ca.",
         )) from None
+    _refresh_published_assignments(employee_ids=[employee.pk], actor=actor)
     return assignment, assignments.count()
 
 
 @transaction.atomic
-def publish_shift(actor, shift_code):
-    """Recheck a full draft and store its publication once."""
+def adjust_published_shift(actor, shift_code, *, action, expected_state, assignment=None, required_count=None, reason=""):
+    """Archive a blocked assignment, reduce a reopened roster, or cancel a disrupted shift."""
     shift = _lock_managed_shift(actor, shift_code)
-    if shift.status == Shift.Status.PUBLISHED:
+    if shift.status not in {Shift.Status.PUBLISHED, Shift.Status.OPEN}:
+        raise AssignmentRejected(AssignmentIssue("SHIFT_NOT_ADJUSTABLE", "Ca không ở trạng thái có thể xử lý."))
+    _check_before_start(shift)
+    roster = list(current_assignments(shift).select_related("employee"))
+    _check_adjustment_state(shift, roster, expected_state)
+
+    if action == "remove":
+        target = next((row for row in roster if row.pk == assignment and row.state != Assignment.State.PENDING), None)
+        if target is None or evaluate_assignment(target.employee, shift).status == "OK":
+            raise AssignmentRejected(AssignmentIssue("ASSIGNMENT_NOT_BLOCKED", "Chỉ gỡ được phân công đang không hợp lệ. Hãy kiểm tra lại ca."))
+        _check_before_start(shift)
+        _record_initial_publication(shift)
+        now = timezone.now()
+        if target.state == Assignment.State.ACTIVE:
+            ShiftEvent.objects.create(shift=shift, kind=ShiftEvent.Kind.BLOCKED, assignment=target, occurred_at=now)
+        target.state, target.removed_at = Assignment.State.REMOVED, now
+        target.save(update_fields=["state", "removed_at"])
+        shift.status = Shift.Status.OPEN
+        shift.save(update_fields=["status"])
+        ShiftEvent.objects.create(shift=shift, kind=ShiftEvent.Kind.REMOVED, assignment=target, occurred_at=now, actor=actor)
+        _refresh_published_assignments(employee_ids=[target.employee_id], actor=actor)
         return shift
 
-    assignments = list(shift.assignment_set.select_related("employee").order_by("employee__code"))
+    reason = reason.strip() if isinstance(reason, str) else ""
+    if action not in {"reduce", "cancel"} or not 1 <= len(reason) <= 500:
+        raise ValidationError("Chọn thao tác hợp lệ và ghi lý do từ 1 đến 500 ký tự.")
+
+    if action == "reduce":
+        if (shift.status != Shift.Status.OPEN or type(required_count) is not int
+                or not max(1, len(roster)) <= required_count < shift.required_count):
+            raise ValidationError("Gỡ phân công không hợp lệ trước. Định biên mới phải ít hơn định biên cũ và đủ cho người đã xếp.")
+        _check_before_start(shift)
+        _record_initial_publication(shift)
+        old_count = shift.required_count
+        shift.required_count = required_count
+        shift.save(update_fields=["required_count"])
+        ShiftEvent.objects.create(
+            shift=shift, kind=ShiftEvent.Kind.REDUCED, actor=actor, occurred_at=timezone.now(), reason=reason,
+            previous_count=old_count, new_count=required_count,
+        )
+        return shift
+
+    now = timezone.now()
+    if shift.status == Shift.Status.PUBLISHED and not any(published_assignment_issues(shift, row, now=now) for row in roster):
+        raise AssignmentRejected(AssignmentIssue("SHIFT_NOT_ADJUSTABLE", "Ca này không có phân công cần xử lý."))
+    _check_before_start(shift)
+    _record_initial_publication(shift)
+    shift.status = Shift.Status.CANCELLED
+    shift.save(update_fields=["status"])
+    ShiftEvent.objects.create(shift=shift, kind=ShiftEvent.Kind.CANCELLED, actor=actor, occurred_at=timezone.now(), reason=reason)
+    _refresh_published_assignments(employee_ids=[row.employee_id for row in roster], actor=actor)
+    return shift
+
+
+@transaction.atomic
+def publish_shift(actor, shift_code, *, expected_state=None):
+    """Recheck the complete roster before publishing a draft or a reopened shift."""
+    shift = _lock_managed_shift(actor, shift_code)
+    if shift.status == Shift.Status.CANCELLED:
+        raise AssignmentRejected(AssignmentIssue("SHIFT_CANCELLED", "Ca đã hủy và không thể công bố lại."))
+
+    assignments = list(current_assignments(shift).select_related("employee").order_by("employee__code"))
+    if shift.status == Shift.Status.PUBLISHED:
+        now = timezone.now()
+        issues = tuple(issue for row in assignments for issue in published_assignment_issues(shift, row, now=now))
+        if issues:
+            raise AssignmentRejected(*issues)
+        return shift
+    reopening = shift.status == Shift.Status.OPEN
+    if reopening:
+        _check_before_start(shift)
+        _check_adjustment_state(shift, assignments, expected_state)
+
     headcount = len(assignments)
     if headcount != shift.required_count:
         raise AssignmentRejected(AssignmentIssue(
@@ -587,186 +894,185 @@ def publish_shift(actor, shift_code):
         ))
 
     _recheck_assignments(shift, assignments)
+    pending = []
+    if reopening:
+        _check_before_start(shift)
+        _record_initial_publication(shift)
+        pending = [row for row in assignments if row.state == Assignment.State.PENDING]
+        current_assignments(shift).update(state=Assignment.State.ACTIVE)
 
     shift.status = Shift.Status.PUBLISHED
     shift.published_by = actor
     shift.published_at = timezone.now()
     shift.save(update_fields=["status", "published_by", "published_at"])
+    if pending:
+        ShiftEvent.objects.bulk_create([
+            ShiftEvent(shift=shift, assignment=row, kind=ShiftEvent.Kind.ASSIGNED, actor=actor, occurred_at=shift.published_at)
+            for row in pending
+        ])
+    kind = ShiftEvent.Kind.REPUBLISHED if reopening else ShiftEvent.Kind.PUBLISHED
+    ShiftEvent.objects.create(shift=shift, kind=kind, actor=actor, occurred_at=shift.published_at)
     return shift
+
+
+def shared_assignments():
+    return Assignment.objects.filter(
+        swap_available=True, state=Assignment.State.ACTIVE, removed_at__isnull=True,
+        employee__active=True, employee__user__is_active=True,
+        shift__status=Shift.Status.PUBLISHED, shift__start_at__gt=timezone.now(),
+    ).select_related("employee", "shift__branch", "shift__position").prefetch_related("shift__breaks")
+
+
+def _swap_assignment(code):
+    try:
+        return Assignment.objects.select_related("employee", "shift").get(public_code__iexact=code.strip())
+    except Assignment.DoesNotExist as error:
+        raise PermissionDenied from error
+
+
+def _check_swap_pair(a, b):
+    if a.pk == b.pk or a.employee_id == b.employee_id:
+        raise AssignmentRejected(AssignmentIssue("SWAP_SAME_EMPLOYEE", "Hai phân công phải thuộc hai nhân viên khác nhau."))
+    if a.shift_id == b.shift_id:
+        raise AssignmentRejected(AssignmentIssue("SWAP_SAME_SHIFT", "Hãy chọn hai ca khác nhau."))
+    if a.shift.branch_id != b.shift.branch_id:
+        raise AssignmentRejected(AssignmentIssue("SWAP_CROSS_BRANCH", "Chỉ hỗ trợ đổi ca trong cùng một chi nhánh."))
+    for row in (a, b):
+        if row.shift.status != Shift.Status.PUBLISHED:
+            raise AssignmentRejected(AssignmentIssue("SHIFT_NOT_PUBLISHED", "Chỉ có thể đổi các ca đã công bố."))
+        if (row.removed_at is not None or row.state != Assignment.State.ACTIVE
+                or row.shift.status != Shift.Status.PUBLISHED or not row.employee.active):
+            raise AssignmentRejected(AssignmentIssue("SWAP_UNAVAILABLE", "Phân công đã thay đổi hoặc ca chưa sẵn sàng đổi."))
+        _check_before_start(row.shift)
+
+
+@transaction.atomic
+def share_assignment(actor, assignment_code, *, available):
+    lock_schedule()
+    assignment = _swap_assignment(assignment_code)
+    if assignment.employee.user_id != actor.pk or not actor.is_active:
+        raise PermissionDenied
+    if available:
+        _check_before_start(assignment.shift)
+        if (assignment.state != Assignment.State.ACTIVE or assignment.removed_at is not None
+                or assignment.shift.status != Shift.Status.PUBLISHED
+                or evaluate_assignment(assignment.employee, assignment.shift).status != "OK"):
+            raise AssignmentRejected(AssignmentIssue("SWAP_UNAVAILABLE", "Ca cần quản lý rà soát trước khi chia sẻ đổi."))
+    assignment.swap_available = bool(available)
+    assignment.save(update_fields=["swap_available"])
+    return assignment
 
 
 @transaction.atomic
 def request_swap(actor, assignment_a_code, assignment_b_code):
-    """Create a pending intra-branch swap request for two future published assignments."""
     lock_schedule()
-    if not getattr(actor, "is_active", False):
-        raise PermissionDenied("Tài khoản không hoạt động.")
     try:
-        actor_employee = Employee.objects.get(user=actor, active=True)
-    except Employee.DoesNotExist as error:
-        raise PermissionDenied("Chỉ nhân viên đang hoạt động mới có thể gửi đơn đổi ca.") from error
-
-    code_a = assignment_a_code.strip()
-    code_b = assignment_b_code.strip()
-    assignment_a = Assignment.objects.select_related("shift", "shift__branch", "employee").filter(
-        public_code__iexact=code_a,
-    ).first()
-    assignment_b = Assignment.objects.select_related("shift", "shift__branch", "employee").filter(
-        public_code__iexact=code_b,
-    ).first()
-    if assignment_a is None or assignment_b is None:
+        a, b = _swap_assignment(assignment_a_code), _swap_assignment(assignment_b_code)
+    except PermissionDenied as error:
         raise AssignmentRejected(AssignmentIssue(
             "ASSIGNMENT_NOT_FOUND", "Không tìm thấy mã phân công hợp lệ để đổi ca.",
-        ))
-    if assignment_a.employee_id != actor_employee.pk:
-        raise PermissionDenied("Bạn chỉ có thể đề nghị đổi phân công của chính mình.")
-    if assignment_a.pk == assignment_b.pk or assignment_a.employee_id == assignment_b.employee_id:
-        raise AssignmentRejected(AssignmentIssue(
-            "SWAP_SAME_EMPLOYEE", "Hai phân công đổi ca phải thuộc về hai nhân viên khác nhau.",
-        ))
-
-    shift_a, shift_b = assignment_a.shift, assignment_b.shift
-    if shift_a.status != Shift.Status.PUBLISHED or shift_b.status != Shift.Status.PUBLISHED:
-        raise AssignmentRejected(AssignmentIssue(
-            "SHIFT_NOT_PUBLISHED", "Chỉ có thể đổi các ca đã công bố.",
-        ))
-    if shift_a.branch_id != shift_b.branch_id:
-        raise AssignmentRejected(AssignmentIssue(
-            "SWAP_CROSS_BRANCH", "Chỉ hỗ trợ đổi ca nội bộ trong cùng một chi nhánh.",
-        ))
-    if shift_a.pk == shift_b.pk:
-        raise AssignmentRejected(AssignmentIssue(
-            "SWAP_SAME_SHIFT", "Hai phân công phải thuộc hai ca khác nhau.",
-        ))
-
-    now = timezone.now()
-    if shift_a.start_at <= now or shift_b.start_at <= now:
-        raise AssignmentRejected(AssignmentIssue(
-            "SHIFT_ALREADY_STARTED", "Chỉ có thể đổi các ca chưa bắt đầu ở tương lai.",
-        ))
-
-    duplicate_pending = SwapRequest.objects.filter(status=SwapRequest.Status.PENDING).filter(
-        Q(assignment_a=assignment_a, assignment_b=assignment_b)
-        | Q(assignment_a=assignment_b, assignment_b=assignment_a)
-    ).exists()
-    if duplicate_pending:
-        raise AssignmentRejected(AssignmentIssue(
-            "SWAP_DUPLICATE", "Đã có đơn đổi ca đang chờ duyệt cho cặp phân công này.",
-        ))
-
-    swap = SwapRequest(
-        assignment_a=assignment_a,
-        assignment_b=assignment_b,
-        original_a_employee=assignment_a.employee,
-        original_b_employee=assignment_b.employee,
-        created_by=actor,
-        status=SwapRequest.Status.PENDING,
+        )) from error
+    if a.employee.user_id != actor.pk or not actor.is_active:
+        raise PermissionDenied
+    _check_swap_pair(a, b)
+    # Duplicate retries are harmless even if the recipient has since hidden the card.
+    existing = SwapRequest.objects.filter(
+        Q(assignment_a=a, assignment_b=b) | Q(assignment_a=b, assignment_b=a),
+        status__in=[SwapRequest.Status.WAITING_PARTNER, SwapRequest.Status.PENDING],
+    ).first()
+    if existing:
+        raise AssignmentRejected(AssignmentIssue("SWAP_DUPLICATE", "Hai ca này đã có đề nghị đang chờ xử lý."))
+    if not b.swap_available or b.employee.user_id is None or not b.employee.user.is_active:
+        raise AssignmentRejected(AssignmentIssue("SWAP_UNAVAILABLE", "Đồng nghiệp đã dừng chia sẻ ca này."))
+    return SwapRequest.objects.create(
+        assignment_a=a, assignment_b=b, original_a_employee=a.employee,
+        original_b_employee=b.employee, created_by=actor,
     )
-    swap.full_clean()
-    swap.save()
-    return swap
+
+
+def _check_swap_owners(swap):
+    a, b = swap.assignment_a, swap.assignment_b
+    if (a.employee_id != swap.original_a_employee_id or b.employee_id != swap.original_b_employee_id):
+        raise AssignmentRejected(AssignmentIssue("SWAP_STALE", "Chủ ca đã thay đổi. Hãy từ chối đề nghị cũ và lập đề nghị mới."))
+    _check_swap_pair(a, b)
 
 
 @transaction.atomic
-def decide_swap(actor, swap_id, decision, *, reason=""):
-    """Approve or reject a swap request atomically under the schedule gate."""
+def respond_swap(actor, swap_id, *, accept):
     lock_schedule()
-    if decision not in (SwapRequest.Status.APPROVED, SwapRequest.Status.REJECTED):
-        raise ValidationError({"decision": "Quyết định đổi ca phải là APPROVED hoặc REJECTED."})
-
-    try:
-        swap = SwapRequest.objects.select_related(
-            "assignment_a",
-            "assignment_a__shift",
-            "assignment_a__employee",
-            "assignment_b",
-            "assignment_b__shift",
-            "assignment_b__employee",
-            "original_a_employee",
-            "original_b_employee",
-        ).get(pk=swap_id)
-    except SwapRequest.DoesNotExist as error:
-        raise PermissionDenied from error
-
-    managed_ids = set(managed_branches(actor).values_list("pk", flat=True))
-    assignment_a, assignment_b = swap.assignment_a, swap.assignment_b
-    shift_a, shift_b = assignment_a.shift, assignment_b.shift
-    if shift_a.branch_id not in managed_ids or shift_b.branch_id not in managed_ids:
-        raise PermissionDenied("Bạn không có quyền duyệt đơn đổi ca của chi nhánh này.")
-
-    if swap.status != SwapRequest.Status.PENDING:
+    swap = SwapRequest.objects.select_related(
+        "original_b_employee", "assignment_a__employee", "assignment_b__employee",
+        "assignment_a__shift", "assignment_b__shift",
+    ).get(pk=swap_id)
+    if swap.original_b_employee.user_id != actor.pk or not actor.is_active:
+        raise PermissionDenied
+    if swap.status != SwapRequest.Status.WAITING_PARTNER:
         return swap
+    if accept:
+        _check_swap_owners(swap)
+    swap.partner_responded_by, swap.partner_responded_at = actor, timezone.now()
+    swap.status = SwapRequest.Status.PENDING if accept else SwapRequest.Status.DECLINED
+    swap.save(update_fields=["partner_responded_by", "partner_responded_at", "status"])
+    return swap
 
-    cleaned_reason = (reason or "").strip()
-    now = timezone.now()
-    if decision == SwapRequest.Status.REJECTED:
-        if not cleaned_reason:
-            raise ValidationError({"reason": "Vui lòng nhập lý do khi từ chối đơn đổi ca."})
+
+def evaluate_swap(swap):
+    _check_swap_owners(swap)
+    a, b = swap.assignment_a, swap.assignment_b
+    issues = []
+    for source, target in ((a, b), (b, a)):
+        if current_assignments(target.shift).filter(employee=source.employee).exists():
+            issues.append(AssignmentIssue("DUPLICATE_ASSIGNMENT", "Một người đã được xếp ở ca muốn nhận."))
+        issues.extend(evaluate_assignment(
+            source.employee, target.shift, excluded_assignment_ids=(source.pk,),
+            previous_work_days=_work_by_day(source.shift, timezone.get_default_timezone()),
+        ).issues)
+    return tuple(issues)
+
+
+@transaction.atomic
+def decide_swap(actor, swap_id, decision=None, *, approve=None, reason=""):
+    if decision is not None:
+        if decision not in {SwapRequest.Status.APPROVED, SwapRequest.Status.REJECTED}:
+            raise ValidationError({"decision": "Quyết định đổi ca phải là APPROVED hoặc REJECTED."})
+        selected = decision == SwapRequest.Status.APPROVED
+        if approve is not None and approve != selected:
+            raise ValidationError({"decision": "Hai quyết định đổi ca không khớp."})
+        approve = selected
+    if not isinstance(approve, bool):
+        raise ValidationError({"decision": "Hãy chọn duyệt hoặc từ chối đổi ca."})
+    lock_schedule()
+    swap = SwapRequest.objects.select_related(
+        "assignment_a__shift", "assignment_b__shift", "assignment_a__employee", "assignment_b__employee",
+    ).get(pk=swap_id)
+    branch_ids = {swap.assignment_a.shift.branch_id, swap.assignment_b.shift.branch_id}
+    if not branch_ids.issubset(set(managed_branches(actor).values_list("pk", flat=True))):
+        raise PermissionDenied
+    if swap.status in {SwapRequest.Status.APPROVED, SwapRequest.Status.REJECTED, SwapRequest.Status.DECLINED}:
+        return swap
+    if swap.status != SwapRequest.Status.PENDING or swap.partner_responded_at is None:
+        raise AssignmentRejected(AssignmentIssue("SWAP_PARTNER_REQUIRED", "Cần đối tác đồng ý trước khi quản lý quyết định."))
+    if approve:
+        issues = evaluate_swap(swap)
+        if issues:
+            raise AssignmentRejected(*issues)
+        a, b = swap.assignment_a, swap.assignment_b
+        _check_before_start(a.shift)
+        _check_before_start(b.shift)
+        a.employee_id, b.employee_id = b.employee_id, a.employee_id
+        a.swap_available = b.swap_available = False
+        a.public_code = b.public_code = ""
+        a.save(update_fields=["employee", "public_code", "swap_available"])
+        b.save(update_fields=["employee", "public_code", "swap_available"])
+        swap.status = SwapRequest.Status.APPROVED
+        _refresh_published_assignments(employee_ids=[a.employee_id, b.employee_id], actor=actor)
+    else:
+        reason = reason.strip()
+        if not reason or len(reason) > 500:
+            raise ValidationError("Hãy ghi lý do từ chối từ 1 đến 500 ký tự.")
         swap.status = SwapRequest.Status.REJECTED
-        swap.reason = cleaned_reason
-        swap.decided_by = actor
-        swap.decided_at = now
-        swap.full_clean()
-        swap.save(update_fields=["status", "reason", "decided_by", "decided_at"])
-        return swap
-
-    if shift_a.status != Shift.Status.PUBLISHED or shift_b.status != Shift.Status.PUBLISHED:
-        raise AssignmentRejected(AssignmentIssue(
-            "SHIFT_NOT_PUBLISHED", "Chỉ có thể duyệt đổi các ca đã công bố.",
-        ))
-    if shift_a.start_at <= now or shift_b.start_at <= now:
-        raise AssignmentRejected(AssignmentIssue(
-            "SHIFT_ALREADY_STARTED", "Không thể duyệt đổi ca đã bắt đầu.",
-        ))
-
-    if (
-        assignment_a.employee_id != swap.original_a_employee_id
-        or assignment_b.employee_id != swap.original_b_employee_id
-    ):
-        raise AssignmentRejected(AssignmentIssue(
-            "SWAP_STALE",
-            "Lịch phân công đã thay đổi kể từ lúc gửi đơn. Hãy từ chối đơn này và lập đơn mới.",
-        ))
-
-    employee_a, employee_b = assignment_a.employee, assignment_b.employee
-    if Assignment.objects.filter(shift=shift_b, employee=employee_a).exclude(pk=assignment_b.pk).exists():
-        raise AssignmentRejected(AssignmentIssue(
-            "DUPLICATE_ASSIGNMENT", f"{employee_a.code} đã được phân công vào ca {shift_b.code}.",
-        ))
-    if Assignment.objects.filter(shift=shift_a, employee=employee_b).exclude(pk=assignment_a.pk).exists():
-        raise AssignmentRejected(AssignmentIssue(
-            "DUPLICATE_ASSIGNMENT", f"{employee_b.code} đã được phân công vào ca {shift_a.code}.",
-        ))
-
-    branch_timezone = timezone.get_default_timezone()
-    eval_a = evaluate_assignment(
-        employee_a,
-        shift_b,
-        previous_work_days=_work_by_day(shift_a, branch_timezone).keys(),
-        exclude_shift_ids=(shift_a.pk,),
-    )
-    eval_b = evaluate_assignment(
-        employee_b,
-        shift_a,
-        previous_work_days=_work_by_day(shift_b, branch_timezone).keys(),
-        exclude_shift_ids=(shift_b.pk,),
-    )
-    issues = (*eval_a.issues, *eval_b.issues)
-    if issues:
-        raise AssignmentRejected(*issues)
-
-    assignment_a.employee = employee_b
-    assignment_a.public_code = f"{shift_a.code}-{employee_b.code}"
-    assignment_a.save(update_fields=["employee", "public_code"])
-    assignment_b.employee = employee_a
-    assignment_b.public_code = f"{shift_b.code}-{employee_a.code}"
-    assignment_b.save(update_fields=["employee", "public_code"])
-
-    swap.status = SwapRequest.Status.APPROVED
-    swap.reason = cleaned_reason
-    swap.decided_by = actor
-    swap.decided_at = now
-    swap.full_clean()
+    swap.reason = "" if approve else reason
+    swap.decided_by, swap.decided_at = actor, timezone.now()
     swap.save(update_fields=["status", "reason", "decided_by", "decided_at"])
     return swap
 

@@ -1,22 +1,28 @@
+import uuid
 import secrets
 from datetime import UTC, date, datetime
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
 from django.utils import timezone
+
+from .legal_rules import IFSG_TYPES
 
 
 SHIFT_TIME_FIELDS = ("start_at", "end_at", "break_start", "break_end")
 DRAFT_SCHEDULE_FIELDS = (*SHIFT_TIME_FIELDS, "required_count")
-EMPLOYEE_PROFILE_FIELDS = ("display_name", "home_branch", "started_on", "active")
-EVIDENCE_DETAILS_FIELDS = ("evidence_type", "issued_on", "valid_from", "valid_until")
+EMPLOYEE_PROFILE_FIELDS = ("display_name", "home_branch", "started_on", "first_food_activity_on", "active")
+EVIDENCE_DETAILS_FIELDS = (
+    "evidence_type", "issued_on", "valid_from", "valid_until",
+    "issuer_kind", "issuer_name", "participation_documented",
+)
 
 
 def assignment_code():
-    return secrets.token_hex(4).upper()
+    return uuid.uuid4().hex
 
 
 class Branch(models.Model):
@@ -36,12 +42,19 @@ class Position(models.Model):
 
 
 class ManagerBranch(models.Model):
+    class Role(models.TextChoices):
+        MANAGER = "MANAGER", "Quản lý chi nhánh"
+        HR = "HR", "Nhân sự"
+        OPERATIONS = "OPERATIONS", "Điều phối vận hành"
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT)
+    role = models.CharField(max_length=10, choices=Role.choices, default=Role.MANAGER)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "branch"], name="uq_manager_branch"),
+            models.CheckConstraint(condition=Q(role__in=["MANAGER", "HR", "OPERATIONS"]), name="ck_manager_branch_role"),
         ]
 
 
@@ -57,6 +70,7 @@ class Employee(models.Model):
     )
     home_branch = models.ForeignKey(Branch, on_delete=models.PROTECT)
     started_on = models.DateField()
+    first_food_activity_on = models.DateField(null=True, blank=True)
     active = models.BooleanField(default=True)
 
     class Meta:
@@ -117,6 +131,12 @@ class PositionRequirement(models.Model):
 
 
 class Evidence(models.Model):
+    class IssuerKind(models.TextChoices):
+        HEALTH_AUTHORITY = "HEALTH_AUTHORITY", "Gesundheitsamt"
+        AUTHORIZED_DOCTOR = "AUTHORIZED_DOCTOR", "Bác sĩ được Gesundheitsamt ủy quyền"
+        EMPLOYER = "EMPLOYER", "Người sử dụng lao động / đơn vị được giao thực hiện"
+        OTHER = "OTHER", "Nguồn khác"
+
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
     evidence_type = models.ForeignKey(EvidenceType, on_delete=models.PROTECT)
     issued_on = models.DateField()
@@ -124,6 +144,9 @@ class Evidence(models.Model):
     valid_until = models.DateField(null=True, blank=True)
     reference = models.CharField(max_length=100)
     verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    issuer_kind = models.CharField(max_length=20, choices=IssuerKind.choices, blank=True, default="")
+    issuer_name = models.CharField(max_length=150, blank=True, default="")
+    participation_documented = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
@@ -141,6 +164,10 @@ class Evidence(models.Model):
 
     def clean(self):
         super().clean()
+        type_code = EvidenceType.objects.filter(pk=self.evidence_type_id).values_list("code", flat=True).first()
+        if type_code in IFSG_TYPES and isinstance(self.issued_on, date) and isinstance(self.valid_from, date):
+            if self.valid_from < self.issued_on:
+                raise ValidationError({"valid_from": "Minh chứng IfSG không thể có hiệu lực trước ngày cấp / ngày hướng dẫn đã ghi nhận."})
         if self.valid_until is None:
             if EvidenceType.objects.filter(pk=self.evidence_type_id, expiry_required=True).exists():
                 raise ValidationError({"valid_until": "Loại minh chứng này cần ngày hết hạn."})
@@ -171,6 +198,8 @@ class Shift(models.Model):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Nháp"
         PUBLISHED = "PUBLISHED", "Đã công bố"
+        OPEN = "OPEN", "Chờ công bố lại"
+        CANCELLED = "CANCELLED", "Đã hủy"
 
     code = models.CharField(max_length=30, unique=True)
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT)
@@ -215,7 +244,7 @@ class Shift(models.Model):
                 condition=(
                     Q(status="DRAFT", published_at__isnull=True, published_by__isnull=True)
                     | Q(
-                        status="PUBLISHED",
+                        status__in=["PUBLISHED", "OPEN", "CANCELLED"],
                         published_at__isnull=False,
                         published_by__isnull=False,
                     )
@@ -269,31 +298,140 @@ class Shift(models.Model):
     def __str__(self):
         return self.code
 
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        instance._loaded_break_pair = (instance.__dict__.get("break_start"), instance.__dict__.get("break_end"))
+        return instance
+
+    @property
+    def break_intervals(self):
+        if hasattr(self, "_planned_breaks"):
+            return self._planned_breaks
+        pair = (self.break_start, self.break_end)
+        # Legacy callers can still propose a single pause on an unsaved model.
+        if pair != getattr(self, "_loaded_break_pair", pair) or self.pk is None:
+            return [pair] if any(pair) else []
+        records = list(self.breaks.all())
+        if records:
+            return [(row.start_at, row.end_at) for row in records]
+        return [pair] if any(pair) else []
+
+    def save(self, *args, **kwargs):
+        fields = kwargs.get("update_fields")
+        writes_breaks = fields is None or bool(set(fields) & {"break_start", "break_end"})
+        pair = (self.break_start, self.break_end)
+        legacy_changed = pair != getattr(self, "_loaded_break_pair", (None, None))
+        planned = getattr(self, "_planned_breaks", None)
+        with transaction.atomic(using=kwargs.get("using") or self._state.db):
+            super().save(*args, **kwargs)
+            if writes_breaks and (planned is not None or legacy_changed):
+                intervals = planned if planned is not None else ([pair] if any(pair) else [])
+                self.breaks.all().delete()
+                ShiftBreak.objects.using(self._state.db).bulk_create([
+                    ShiftBreak(shift=self, sequence=i, start_at=start, end_at=end)
+                    for i, (start, end) in enumerate(intervals)
+                ])
+                self._prefetched_objects_cache = {}
+        if writes_breaks:
+            self._loaded_break_pair = pair
+
+    def refresh_from_db(self, *args, **kwargs):
+        super().refresh_from_db(*args, **kwargs)
+        self.__dict__.pop("_planned_breaks", None)
+        self._loaded_break_pair = (self.break_start, self.break_end)
+
+
+class ShiftBreak(models.Model):
+    shift = models.ForeignKey(Shift, on_delete=models.CASCADE, related_name="breaks")
+    sequence = models.PositiveSmallIntegerField()
+    start_at = models.DateTimeField()
+    end_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["start_at", "sequence"]
+        constraints = [
+            models.UniqueConstraint(fields=["shift", "sequence"], name="uq_shift_break_sequence"),
+            models.CheckConstraint(condition=Q(end_at__gt=F("start_at")), name="ck_shift_break_time"),
+        ]
+
 
 class Assignment(models.Model):
+    class State(models.TextChoices):
+        ACTIVE = "ACTIVE", "Đã xếp"
+        ACTION_REQUIRED = "ACTION_REQUIRED", "Không hợp lệ"
+        PENDING = "PENDING", "Chờ công bố lại"
+        REMOVED = "REMOVED", "Đã gỡ"
+
     public_code = models.CharField(max_length=64, unique=True, default="")
     shift = models.ForeignKey(Shift, on_delete=models.PROTECT)
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
+    state = models.CharField(max_length=16, choices=State.choices, default=State.ACTIVE)
+    removed_at = models.DateTimeField(blank=True, null=True)
+    swap_available = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["shift", "employee"], name="uq_shift_employee"),
+            models.UniqueConstraint(
+                fields=["shift", "employee"], condition=Q(removed_at__isnull=True), name="uq_shift_employee_current",
+            ),
+            models.CheckConstraint(
+                condition=Q(state__in=["ACTIVE", "ACTION_REQUIRED", "PENDING"], removed_at__isnull=True)
+                | Q(state="REMOVED", removed_at__isnull=False),
+                name="ck_assignment_state",
+            ),
         ]
-        indexes = [
-            models.Index(fields=["employee", "shift"], name="ix_assignment_employee_shift"),
-        ]
+        indexes = [models.Index(fields=["employee", "shift"], name="ix_assignment_employee_shift")]
+
 
     def save(self, *args, **kwargs):
         if not self.public_code and self.shift_id and self.employee_id:
-            self.public_code = f"{self.shift.code}-{self.employee.code}"
+            base = f"{self.shift.code}-{self.employee.code}"
+            code = base
+            existing = type(self).objects.using(kwargs.get("using") or self._state.db or "default").exclude(pk=self.pk)
+            while existing.filter(public_code=code).exists():
+                code = f"{base}-{secrets.token_hex(4).upper()}"
+            self.public_code = code
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "public_code"}
         super().save(*args, **kwargs)
+
+
+class ShiftEvent(models.Model):
+    class Kind(models.TextChoices):
+        PUBLISHED = "PUBLISHED", "Công bố lần đầu"
+        BLOCKED = "BLOCKED", "Phân công mất điều kiện"
+        RESTORED = "RESTORED", "Đã khôi phục điều kiện"
+        REMOVED = "REMOVED", "Đã gỡ người không hợp lệ"
+        ASSIGNED = "ASSIGNED", "Đã công bố người thay"
+        REDUCED = "REDUCED", "Đã giảm định biên"
+        REPUBLISHED = "REPUBLISHED", "Đã công bố cập nhật"
+        CANCELLED = "CANCELLED", "Đã hủy ca"
+
+    shift = models.ForeignKey(Shift, on_delete=models.PROTECT, related_name="events")
+    assignment = models.ForeignKey(Assignment, null=True, blank=True, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    occurred_at = models.DateTimeField()
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
+    reason = models.CharField(max_length=500, blank=True, default="")
+    previous_count = models.PositiveSmallIntegerField(null=True, blank=True)
+    new_count = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["shift", "-id"], name="ix_shift_event_history")]
+
+    @property
+    def automatic(self):
+        return self.kind in {self.Kind.BLOCKED, self.Kind.RESTORED}
 
 
 class SwapRequest(models.Model):
     class Status(models.TextChoices):
-        PENDING = "PENDING", "Chờ duyệt"
+        WAITING_PARTNER = "WAITING_PARTNER", "Chờ đối tác"
+        PENDING = "PENDING", "Chờ quản lý"
         APPROVED = "APPROVED", "Đã duyệt"
         REJECTED = "REJECTED", "Từ chối"
+        DECLINED = "DECLINED", "Đối tác từ chối"
 
     assignment_a = models.ForeignKey(
         Assignment, on_delete=models.PROTECT, related_name="swap_offers"
@@ -311,7 +449,11 @@ class SwapRequest(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_swaps"
     )
     created_at = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.WAITING_PARTNER)
+    partner_responded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="answered_swaps",
+    )
+    partner_responded_at = models.DateTimeField(null=True, blank=True)
     decided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -333,7 +475,7 @@ class SwapRequest(models.Model):
             ),
             models.CheckConstraint(
                 condition=(
-                    Q(status="PENDING", decided_at__isnull=True, decided_by__isnull=True)
+                    Q(status__in=["WAITING_PARTNER", "PENDING", "DECLINED"], decided_at__isnull=True, decided_by__isnull=True)
                     | Q(
                         status__in=["APPROVED", "REJECTED"],
                         decided_at__isnull=False,
@@ -345,6 +487,13 @@ class SwapRequest(models.Model):
             models.CheckConstraint(
                 condition=~Q(status="REJECTED") | ~Q(reason=""),
                 name="ck_swap_rejection_reason",
+            ),
+            models.CheckConstraint(
+                condition=(Q(partner_responded_by__isnull=True, partner_responded_at__isnull=True)
+                           | Q(partner_responded_by__isnull=False, partner_responded_at__isnull=False))
+                & (Q(status__in=["WAITING_PARTNER", "APPROVED", "REJECTED"])
+                   | Q(partner_responded_at__isnull=False)),
+                name="ck_swap_partner_response",
             ),
         ]
         indexes = [

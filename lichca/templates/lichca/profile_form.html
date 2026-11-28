@@ -1,4 +1,5 @@
 {% extends "lichca/base.html" %}
+{% load static %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
@@ -15,10 +16,13 @@
     {% endif %}
     <form class="panel entry-form" method="post">
         {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
         {{ form.as_div }}
         <button type="submit">{{ submit_label }}</button>
         {% if form.errors and reload_url %}
             <a href="{{ reload_url }}">Tải lại dữ liệu mới nhất</a>
         {% endif %}
     </form>
+    {% if form.type_metadata %}{{ form.type_metadata|json_script:"evidence-types" }}{% endif %}
+    <script src="{% static 'lichca/entry.js' %}" defer></script>
 {% endblock %}

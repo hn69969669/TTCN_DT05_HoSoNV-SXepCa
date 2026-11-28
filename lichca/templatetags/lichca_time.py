@@ -2,6 +2,7 @@ from datetime import UTC
 
 from django import template
 from django.utils import timezone
+from lichca.legal_rules import work_intervals
 
 register = template.Library()
 
@@ -20,7 +21,8 @@ def branch_shift_range(shift):
     tz = timezone.get_default_timezone()
     start = timezone.localtime(shift.start_at, tz)
     end = timezone.localtime(shift.end_at, tz)
-    if start.utcoffset() != end.utcoffset():
+    repeated_hour = any(value.replace(fold=0).utcoffset() != value.replace(fold=1).utcoffset() for value in (start, end))
+    if start.utcoffset() != end.utcoffset() or repeated_hour:
         return f"{branch_datetime(shift.start_at)} – {branch_datetime(shift.end_at)}"
     if start.date() == end.date():
         return f"{start:%d/%m/%Y %H:%M} – {end:%H:%M}"
@@ -33,3 +35,10 @@ def elapsed_time(shift):
     minutes, seconds = divmod(seconds, 60)
     suffix = f" {seconds:g} giây" if seconds else ""
     return f"{minutes:.0f} phút{suffix}"
+
+
+@register.filter
+def working_time(shift):
+    seconds = sum((end - start).total_seconds() for start, end in work_intervals(shift))
+    minutes, seconds = divmod(seconds, 60)
+    return f"{minutes:.0f} phút" + (f" {seconds:g} giây" if seconds else "")

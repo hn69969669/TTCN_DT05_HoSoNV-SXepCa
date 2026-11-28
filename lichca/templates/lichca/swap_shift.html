@@ -1,0 +1,4 @@
+{% load lichca_time %}
+<p>{{ shift.code }} · {{ shift.position.name }} · {{ shift.branch.code }}</p>
+<p>{{ shift.start_at|branch_datetime }} – {{ shift.end_at|branch_datetime }}</p>
+<p>{% for start, end in shift.break_intervals %}Nghỉ {{ start|branch_datetime }} – {{ end|branch_datetime }}<br>{% endfor %}Làm thực {{ shift|working_time }}</p>

@@ -26,6 +26,8 @@ class DashboardAndEvidenceAlertTests(TestCase):
         self.user_nv02 = User.objects.create_user(username="user_nv02_dash", password=self.pw)
         self.nv02.user = self.user_nv02
         self.nv02.save(update_fields=["user"])
+        self.hr = User.objects.create_user(username="hr_cn01_dash")
+        ManagerBranch.objects.create(user=self.hr, branch=Branch.objects.get(code="CN01"), role=ManagerBranch.Role.HR)
 
     def test_manager_and_employee_see_scoped_evidence_alerts_until_renewed(self):
         mgr_client = Client()
@@ -65,7 +67,7 @@ class DashboardAndEvidenceAlertTests(TestCase):
 
             # Sau khi gia hạn GIAY_BEP qua ngưỡng 30 ngày, cảnh báo biến mất nhưng lịch sử vẫn giữ
             save_evidence(
-                self.manager,
+                self.hr,
                 self.nv02.pk,
                 evidence_type=EvidenceType.objects.get(code="GIAY_BEP"),
                 issued_on=date(2026, 11, 27),

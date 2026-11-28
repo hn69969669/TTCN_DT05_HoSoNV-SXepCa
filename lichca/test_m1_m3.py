@@ -17,7 +17,7 @@ from scripts.setup_database import prepare_demo
 from .models import Branch, Employee, Evidence, ManagerBranch, ScheduleGate, Shift, SundayBaseline
 from .services import AssignmentRejected, assign_employee, configure_account, edit_shift, publish_shift
 from .state_tokens import shift_edit_token
-from .test_assignments import berlin_time, employee_errors, seed_ca01
+from .test_assignments import berlin_time, employee_errors, make_hr, seed_ca01
 from .test_shift_edit import edit_data
 
 
@@ -56,13 +56,20 @@ class EmploymentStartTests(TestCase):
         Employee.objects.filter(code="NV01").update(started_on=date(2026, 11, 23))
         self.assertEqual(publish_shift(self.manager, self.shift.code).status, Shift.Status.PUBLISHED)
 
-    def test_start_date_uses_first_actual_work_day_after_midnight_break(self):
+    def test_start_date_cannot_be_bypassed_by_a_break_at_shift_start(self):
         Employee.objects.filter(code="NV01").update(started_on=date(2026, 11, 24))
         shift = Shift.objects.create(
             code="AFTER-MIDNIGHT-START", branch=self.shift.branch, position=self.shift.position,
             start_at=berlin_time(11, 23, 23, 30), end_at=berlin_time(11, 24, 3),
             break_start=berlin_time(11, 23, 23, 30), break_end=berlin_time(11, 24, 0, 10), required_count=1,
         )
+        with self.assertRaises(AssignmentRejected) as error:
+            assign_employee(self.manager, shift.code, "NV01")
+        self.assertIn("BREAK_INVALID", [issue.code for issue in error.exception.evaluation.issues])
+        self.assertFalse(shift.assignment_set.exists())
+        shift.start_at = shift.break_end
+        shift.break_start = shift.break_end = None
+        shift.save()
         self.assertEqual(assign_employee(self.manager, shift.code, "NV01")[1], 1)
 
     def test_edit_rechecks_employment_date_and_preserves_saved_times(self):
@@ -191,10 +198,11 @@ class AccountSetupTests(TestCase):
         cls.admin = get_user_model().objects.create_superuser(username="setup_admin", password=None)
 
     def test_new_profile_account_sees_only_its_published_schedule(self):
-        self.client.force_login(self.manager)
+        self.client.force_login(make_hr(self.shift.branch))
         response = self.client.post(reverse("lichca:employee_create"), {
             "code": "NV-NEW", "display_name": "Nhân viên mới", "home_branch": self.shift.branch_id,
             "started_on": "2026-11-01", "active": "on", "workplaces": [self.shift.branch_id],
+            "first_food_activity_on": "2023-11-10",
         })
         self.assertEqual(response.status_code, 302)
         employee = Employee.objects.get(code="NV-NEW")
@@ -203,6 +211,8 @@ class AccountSetupTests(TestCase):
                 employee=employee, evidence_type=record.evidence_type, issued_on=record.issued_on,
                 valid_from=record.valid_from, valid_until=record.valid_until,
                 reference="NEW-" + record.reference, verified_by=self.manager,
+                issuer_kind=record.issuer_kind, issuer_name=record.issuer_name,
+                participation_documented=record.participation_documented,
             )
         user = get_user_model().objects.create_user(username="nv_new", password="New-account-2026!")
         output = StringIO()
@@ -264,10 +274,11 @@ class SundayInputTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.manager, cls.shift = seed_ca01()
+        cls.hr = make_hr(cls.shift.branch)
         cls.employee = Employee.objects.get(code="NV05")
 
     def setUp(self):
-        self.client.force_login(self.manager)
+        self.client.force_login(self.hr)
         self.url = reverse("lichca:employee_sundays", args=[self.employee.pk])
 
     def baseline_data(self):
@@ -277,9 +288,11 @@ class SundayInputTests(TestCase):
 
     def test_unknown_sundays_block_then_explicit_annual_data_allows_assignment(self):
         sunday = Shift.objects.get(code="CA04")
-        response = self.client.post(reverse("lichca:shift_assign", args=[sunday.pk]), {"employee": self.employee.code})
+        manager_client = Client()
+        manager_client.force_login(self.manager)
+        response = manager_client.post(reverse("lichca:shift_assign", args=[sunday.pk]), {"employee": self.employee.code})
         self.assertIn("SUNDAY_DATA_MISSING", employee_errors(response))
-        self.assertContains(response, f'{self.url}?year=2026')
+        self.assertContains(response, "Liên hệ Nhân sự để bổ sung lịch nền Chủ nhật")
         form = self.client.get(self.url, {"year": 2026}).context["form"]
         self.assertEqual(len(form.day_fields), 52)
         data = self.baseline_data()

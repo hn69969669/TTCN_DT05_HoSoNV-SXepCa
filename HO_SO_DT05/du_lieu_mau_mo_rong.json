@@ -51,6 +51,25 @@
       "branches": [
         "CN05"
       ]
+    },
+    {
+      "user": "nhansu01",
+      "role": "HR",
+      "branches": [
+        "CN01",
+        "CN02",
+        "CN03",
+        "CN04",
+        "CN05"
+      ]
+    },
+    {
+      "user": "dieuphoi01",
+      "role": "OPERATIONS",
+      "branches": [
+        "CN01",
+        "CN02"
+      ]
     }
   ],
   "employees": [
@@ -64,7 +83,8 @@
         "CN04"
       ],
       "started_on": "2023-11-10",
-      "active": true
+      "active": true,
+      "first_food_activity_on": "2023-11-10"
     },
     {
       "code": "NV07",
@@ -76,7 +96,8 @@
         "CN04"
       ],
       "started_on": "2023-11-10",
-      "active": true
+      "active": true,
+      "first_food_activity_on": "2023-11-10"
     },
     {
       "code": "NV08",
@@ -88,7 +109,8 @@
         "CN05"
       ],
       "started_on": "2023-11-10",
-      "active": true
+      "active": true,
+      "first_food_activity_on": "2023-11-10"
     },
     {
       "code": "NV09",
@@ -100,7 +122,8 @@
         "CN05"
       ],
       "started_on": "2023-11-10",
-      "active": true
+      "active": true,
+      "first_food_activity_on": "2023-11-10"
     },
     {
       "code": "NV10",
@@ -111,7 +134,8 @@
         "CN05"
       ],
       "started_on": "2023-11-10",
-      "active": false
+      "active": false,
+      "first_food_activity_on": "2023-11-10"
     }
   ],
   "evidence_types": [
@@ -163,7 +187,9 @@
       "valid_from": "2023-11-01",
       "valid_until": null,
       "reference": "NV06-IFSG_DAU",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "HEALTH_AUTHORITY",
+      "issuer_name": "Gesundheitsamt mẫu (hư cấu)"
     },
     {
       "employee": "NV06",
@@ -172,7 +198,10 @@
       "valid_from": "2026-01-01",
       "valid_until": "2027-12-31",
       "reference": "NV06-IFSG_NHAC",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "EMPLOYER",
+      "issuer_name": "Doanh nghiệp mẫu (hư cấu)",
+      "participation_documented": true
     },
     {
       "employee": "NV06",
@@ -208,7 +237,9 @@
       "valid_from": "2023-11-01",
       "valid_until": null,
       "reference": "NV07-IFSG_DAU",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "HEALTH_AUTHORITY",
+      "issuer_name": "Gesundheitsamt mẫu (hư cấu)"
     },
     {
       "employee": "NV07",
@@ -217,7 +248,10 @@
       "valid_from": "2026-01-01",
       "valid_until": "2027-12-31",
       "reference": "NV07-IFSG_NHAC",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "EMPLOYER",
+      "issuer_name": "Doanh nghiệp mẫu (hư cấu)",
+      "participation_documented": true
     },
     {
       "employee": "NV07",
@@ -253,7 +287,9 @@
       "valid_from": "2023-11-01",
       "valid_until": null,
       "reference": "NV08-IFSG_DAU",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "HEALTH_AUTHORITY",
+      "issuer_name": "Gesundheitsamt mẫu (hư cấu)"
     },
     {
       "employee": "NV08",
@@ -262,7 +298,10 @@
       "valid_from": "2026-01-01",
       "valid_until": "2027-12-31",
       "reference": "NV08-IFSG_NHAC",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "EMPLOYER",
+      "issuer_name": "Doanh nghiệp mẫu (hư cấu)",
+      "participation_documented": true
     },
     {
       "employee": "NV08",
@@ -298,7 +337,9 @@
       "valid_from": "2023-11-01",
       "valid_until": null,
       "reference": "NV09-IFSG_DAU",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "HEALTH_AUTHORITY",
+      "issuer_name": "Gesundheitsamt mẫu (hư cấu)"
     },
     {
       "employee": "NV09",
@@ -307,7 +348,10 @@
       "valid_from": "2026-01-01",
       "valid_until": "2027-12-31",
       "reference": "NV09-IFSG_NHAC",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "EMPLOYER",
+      "issuer_name": "Doanh nghiệp mẫu (hư cấu)",
+      "participation_documented": true
     },
     {
       "employee": "NV09",
@@ -343,7 +387,9 @@
       "valid_from": "2023-11-01",
       "valid_until": null,
       "reference": "NV10-IFSG_DAU",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "HEALTH_AUTHORITY",
+      "issuer_name": "Gesundheitsamt mẫu (hư cấu)"
     },
     {
       "employee": "NV10",
@@ -352,7 +398,10 @@
       "valid_from": "2026-01-01",
       "valid_until": "2027-12-31",
       "reference": "NV10-IFSG_NHAC",
-      "verified_by": "quanly03"
+      "verified_by": "quanly03",
+      "issuer_kind": "EMPLOYER",
+      "issuer_name": "Doanh nghiệp mẫu (hư cấu)",
+      "participation_documented": true
     },
     {
       "employee": "NV10",
@@ -371,6 +420,51 @@
       "valid_until": "2027-12-31",
       "reference": "NV10-DAO_TAO_PCCC",
       "verified_by": "quanly03"
+    },
+    {
+      "employee": "NV06",
+      "type": "LMHV_SCHULUNG",
+      "issued_on": "2026-01-01",
+      "valid_from": "2026-01-01",
+      "valid_until": null,
+      "reference": "NV06-LMHV",
+      "verified_by": "quanly01"
+    },
+    {
+      "employee": "NV07",
+      "type": "LMHV_SCHULUNG",
+      "issued_on": "2026-01-01",
+      "valid_from": "2026-01-01",
+      "valid_until": null,
+      "reference": "NV07-LMHV",
+      "verified_by": "quanly01"
+    },
+    {
+      "employee": "NV08",
+      "type": "LMHV_SCHULUNG",
+      "issued_on": "2026-01-01",
+      "valid_from": "2026-01-01",
+      "valid_until": null,
+      "reference": "NV08-LMHV",
+      "verified_by": "quanly01"
+    },
+    {
+      "employee": "NV09",
+      "type": "LMHV_SCHULUNG",
+      "issued_on": "2026-01-01",
+      "valid_from": "2026-01-01",
+      "valid_until": null,
+      "reference": "NV09-LMHV",
+      "verified_by": "quanly01"
+    },
+    {
+      "employee": "NV10",
+      "type": "LMHV_SCHULUNG",
+      "issued_on": "2026-01-01",
+      "valid_from": "2026-01-01",
+      "valid_until": null,
+      "reference": "NV10-LMHV",
+      "verified_by": "quanly01"
     }
   ],
   "shifts": [
@@ -516,6 +610,29 @@
       "status": "DRAFT",
       "published_by": null,
       "published_at": null
+    },
+    {
+      "code": "CA_MAU_NGHI",
+      "branch": "CN05",
+      "position": "BEP",
+      "start_at": "2026-11-30T09:00:00+01:00",
+      "end_at": "2026-11-30T17:30:00+01:00",
+      "break_start": "2026-11-30T11:00:00+01:00",
+      "break_end": "2026-11-30T11:15:00+01:00",
+      "required_count": 1,
+      "status": "DRAFT",
+      "published_by": null,
+      "published_at": null,
+      "breaks": [
+        {
+          "start_at": "2026-11-30T11:00:00+01:00",
+          "end_at": "2026-11-30T11:15:00+01:00"
+        },
+        {
+          "start_at": "2026-11-30T14:00:00+01:00",
+          "end_at": "2026-11-30T14:15:00+01:00"
+        }
+      ]
     }
   ],
   "assignments": [
@@ -569,7 +686,7 @@
       "original_b_employee": "NV07",
       "created_by": "demo_nv06",
       "created_at": "2026-11-20T09:01:00+01:00",
-      "status": "PENDING",
+      "status": "WAITING_PARTNER",
       "decided_by": null,
       "decided_at": null,
       "reason": ""
@@ -582,7 +699,7 @@
       "original_b_employee": "NV07",
       "created_by": "demo_nv06",
       "created_at": "2026-11-20T09:02:00+01:00",
-      "status": "PENDING",
+      "status": "WAITING_PARTNER",
       "decided_by": null,
       "decided_at": null,
       "reason": ""

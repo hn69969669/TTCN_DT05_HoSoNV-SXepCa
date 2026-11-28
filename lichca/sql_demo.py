@@ -11,7 +11,7 @@ from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
 
 from lichca.demo_dataset import Ref, build_dataset
-from lichca.models import Employee, ScheduleGate
+from lichca.models import Employee, ScheduleGate, Shift, ShiftBreak
 
 
 def quote(value):
@@ -51,6 +51,9 @@ def schema_sql(loader, names):
     for name in names:
         for operation in loader.get_migration(*name).operations:
             handled = {("lichca", "0002_schedule_gate"),
+                       # A fresh schema has no old pauses or pending requests.
+                       # build_dataset supplies the final pauses and waiting state.
+                       ("lichca", "0005_multiple_breaks_and_swap_consent"),
                        ("contenttypes", "0002_remove_content_type_name"),
                        ("auth", "0011_update_proxy_permissions")}
             # Empty databases have no legacy content types/proxy permissions;
@@ -222,6 +225,17 @@ IF @seed_owner IS NOT NULL AND NOT EXISTS (SELECT 1 FROM [auth_user] WHERE [id]=
         statements.append("END;")
         if row.key == "User:quanly01":
             statements.append(f"END\nELSE SET {variable}=@seed_owner;")
+    pause_counts = {}
+    for row in rows:
+        if row.model == ShiftBreak:
+            key = row.lookup["shift"].key
+            pause_counts[key] = pause_counts.get(key, 0) + 1
+    for row in rows:
+        if row.model == Shift:
+            statements.extend([
+                f"IF (SELECT COUNT_BIG(*) FROM [lichca_shiftbreak] WHERE [shift_id]={variables[row.key]})<>{pause_counts.get(row.key, 0)}",
+                f"    THROW 51000, {literal(row.key + ': breaks differ from sample. Import rolled back.')}, 1;",
+            ])
     statements.append(content_types_sql())
     statements.append("DECLARE @counts TABLE ([table_name] nvarchar(128), [actual] bigint, [minimum] int);")
     models = {row.model for row in rows} | {ScheduleGate}

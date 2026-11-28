@@ -1,0 +1,8 @@
+<div class="break-row form-grid" data-break-row>
+    <div>{{ row.start.as_field_group }}</div>
+    <div>{{ row.duration.as_field_group }}</div>
+    <div data-custom-minutes>{{ row.custom_minutes.as_field_group }}</div>
+    <div class="break-remove">{{ row.DELETE.as_field_group }}</div>
+    <div class="muted" data-break-end></div>
+    {{ row.non_field_errors }}
+</div>

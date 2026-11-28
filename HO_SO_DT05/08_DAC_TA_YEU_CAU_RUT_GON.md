@@ -2,9 +2,9 @@
 
 ## Hồ sơ nhân viên và xếp ca cho chi nhánh nhà hàng
 
-**Đề tài DT05 · Nhóm N01 · Bản 0.4 ngày 26/11/2026**
+**Đề tài DT05 · Nhóm N01 · Bản 0.5 ngày 27/11/2026**
 
-Nguyễn Hữu Hiệp và Lê Thành Chung trình duyệt M2. Q1–Q6 và phạm vi tối thiểu chờ người hướng dẫn và người phụ trách nghiệp vụ xác nhận.
+Nguyễn Hữu Hiệp và Lê Thành Chung trình duyệt M2. Đã nhận phần trả lời pháp lý ngày 27/11; quy trình nội bộ và phạm vi tối thiểu vẫn chờ người hướng dẫn/doanh nghiệp xác nhận. Bản 0.5 cập nhật IfSG, LMHV, nghỉ nội ca và giới hạn giờ mô phỏng.
 
 ## 1 Mục tiêu và phạm vi
 
@@ -62,41 +62,41 @@ Hai nhân viên trao đổi mã phân công; một người gửi đơn. Đơn c
 
 ## 3 Quy tắc nghiệp vụ
 
-Q1–Q6 là phương án mô phỏng cho nhân viên trưởng thành. Nhóm đề nghị xác nhận các ngưỡng 480 phút, 660 phút và 15 Chủ nhật cùng phạm vi áp dụng tại M2.
+Q1–Q6 mô phỏng cho người trưởng thành: 480 phút làm thực, 660 phút nghỉ, 15 Chủ nhật cho năm đủ kỳ. Bản 0.5 tiếp nhận phần pháp lý; ngoại lệ và quy trình còn chờ xác nhận. Trạng thái đạt chỉ nói về phạm vi này.
 
 ### Q1 Điều kiện hồ sơ
 
-Nhân viên đang hoạt động, được nhận ca và đủ minh chứng theo vị trí. Ngày làm thực đầu tiên ở Berlin phải từ ngày vào làm trở đi; kiểm khi phân mới, sửa ca và công bố. Minh chứng phủ từ ngày đầu đến hết ngày làm thực cuối; ngày hết hạn được tính trọn ngày, ca kết thúc đúng 00:00 không dùng ngày tiếp theo. Loại có hạn phải có ngày hết hạn; chưa đủ căn cứ thì yêu cầu bổ sung. Ngày cấp hồi tố chờ Q1.
+Nhân viên đang hoạt động, đúng chi nhánh, đủ minh chứng và không làm trước ngày vào làm. Minh chứng phủ đến hết ngày làm thực cuối ở Berlin; ca kết thúc 00:00 không dùng ngày tiếp theo. IfSG kiểm nguồn cấp, ngày cấp không hồi tố; chứng nhận ban đầu không quá 3 tháng lịch tại ngày làm thực phẩm lần đầu đã xác minh. Mốc này độc lập ngày vào làm hiện tại. Hướng dẫn lại có hồ sơ tham gia, hạn kiểm tối đa 24 tháng. Thiếu căn cứ trả NEED_DATA.
 
-Vị trí BEP trong bộ mẫu yêu cầu GIAY_BEP, IFSG_DAU và IFSG_NHAC. Chứng nhận ban đầu, hướng dẫn lại và ngày bắt đầu làm được ghi riêng. Người có trách nhiệm xác minh hồ sơ được chốt tại Q1.
+Vị trí BEP mẫu yêu cầu GIAY_BEP nội bộ hư cấu, IFSG_DAU, IFSG_NHAC và LMHV_SCHULUNG không có chu kỳ hết hạn cố định. Danh mục theo hoạt động thực tế và người xác minh còn chờ nghiệp vụ. Căn cứ cập nhật: IfSG §43 và LMHV §4.
 
 ### Q2 Thời gian làm và nghỉ
 
-Hiển thị theo Europe/Berlin, lưu thời điểm theo UTC và tính phút đã trôi qua. Khoảng ca là [bắt đầu, kết thúc); hai ca chỉ chạm đầu mút không trùng giờ nhưng vẫn phải kiểm nghỉ. Giờ địa phương bị lặp hoặc không tồn tại khi đổi giờ mùa phải được làm rõ bằng độ lệch UTC hoặc sửa dữ liệu.
+Hiển thị theo Europe/Berlin, lưu UTC và tính phút đã trôi qua. Ca theo [bắt đầu, kết thúc); chạm đầu mút không trùng nhưng vẫn kiểm nghỉ. Giờ đổi mùa bị lặp hoặc không tồn tại phải làm rõ bằng độ lệch UTC hoặc sửa dữ liệu.
 
-Trần demo là **480 phút làm thực cho cả ca và tổng từng ngày địa phương**; giữa hai ca riêng phải nghỉ ít nhất **660 phút**. Kiểm cả ca liền trước và liền sau, gồm ca nháp lẫn đã công bố ở mọi chi nhánh. Khoảng nghỉ vẫn thuộc ca khi xét trùng giờ; khi cộng phút làm phải trừ nghỉ đúng ngày. Ví dụ 09:00–17:30 nghỉ 30 phút là 480 phút; kết thúc 17:31 là 481 phút và bị chặn.
+Trần demo là **480 phút làm thực/ca và trong cửa sổ 24 giờ từ đầu mỗi ca liên quan**; nghỉ giữa hai ca ít nhất **660 phút**. Xét nháp và đã công bố ở mọi chi nhánh, trừ nghỉ bằng thời lượng UTC. Nghỉ nội ca phải ngắt công việc, ít nhất 15 phút/đoạn; trên 6 giờ làm cần nghỉ 30 phút, trên 9 giờ cần 45 phút; không làm liên tục quá 6 giờ. M3 hỗ trợ một khoảng nghỉ. Cửa sổ 24 giờ là giới hạn mô phỏng thận trọng, chưa tự áp dụng 10 giờ/bình quân hoặc rút ngắn nghỉ có bù.
 
-Giờ ca, giờ nghỉ và lịch cá nhân hiển thị độ lệch UTC ở từng mốc. Ngày lùi đồng hồ có thể thấy 02:45 UTC+02:00 đến 02:15 UTC+01:00; thời lượng thực là 30 phút.
+Giờ ca, giờ nghỉ và lịch cá nhân hiển thị độ lệch UTC; 02:45 UTC+02:00 đến 02:15 UTC+01:00 là 30 phút thực.
 
 ### Q3 Chủ nhật
 
-Mỗi năm có Chủ nhật bị tác động cần lịch nền đủ từng Chủ nhật, xác nhận có/không làm ngoài ca ứng dụng. Quản lý chi nhánh chính nhập tại hồ sơ, mục Lịch nền Chủ nhật; chưa biết thì giữ thiếu, kể cả trước ngày vào làm. Cách tính năm vào làm chờ Q3. Một ngày có làm khi lịch nền hoặc ca dự kiến có phút làm thực; nhiều ca chỉ tính một lần.
+Mỗi năm có Chủ nhật bị tác động cần lịch nền xác nhận có/không làm ngoài ca ứng dụng. Quản lý chi nhánh chính nhập tại hồ sơ; chưa biết thì giữ thiếu, kể cả trước ngày vào làm. Với năm vào làm sau 01/01, trả NEED_DATA để rà soát tỷ lệ; không tự chia theo tháng. Một ngày có làm khi lịch nền hoặc ca dự kiến có phút làm thực; nhiều ca chỉ tính một lần.
 
-Sau thay đổi, mỗi năm bị tác động phải còn ít nhất **15 Chủ nhật nghỉ**. Thiếu hàng nền trả NEED_DATA; đủ dữ liệu nhưng dưới ngưỡng thì chặn. Khi đổi ca phải xét cả ngày bị bỏ lẫn ngày được thêm, kể cả hai năm. Dữ liệu nền không được đếm trùng phần ca ứng dụng quản lý.
+Với năm đủ kỳ, sau thay đổi phải còn ít nhất **15 Chủ nhật nghỉ**. Thiếu hàng nền hoặc dưới ngưỡng đều chặn. Kiểm cả ngày bỏ/thêm và hai năm nếu có tác động; không đếm trùng lịch nền. Chưa tự kiểm nghỉ bù Chủ nhật/lễ, lịch lễ theo bang và ngoại lệ theo thỏa ước.
 
 ### Q4 Ca nháp và công bố
 
-Ca có một vị trí, nhu cầu nguyên dương, kết thúc sau bắt đầu. Khoảng nghỉ phải đủ hai đầu, nằm trong và ngắn hơn ca. Nháp được thiếu người; chặn thừa hoặc trùng người. Form M3 sửa giờ, nhu cầu, nghỉ; giữ vị trí và chi nhánh. Kiểm lại người đã xếp; form cũ gặp dữ liệu đã đổi trả SHIFT_EDIT_CONFLICT và giữ dữ liệu hiện hành.
+Ca có một vị trí, nhu cầu nguyên dương, kết thúc sau bắt đầu; nghỉ đủ hai đầu, nằm trong và ngắn hơn ca. Nháp được thiếu người, chặn thừa/trùng. Sửa giờ, nghỉ, nhu cầu phải kiểm lại người đã xếp; giữ vị trí/chi nhánh. Form cũ trả SHIFT_EDIT_CONFLICT, không ghi đè.
 
-Chỉ công bố khi số người bằng nhu cầu và mọi người đạt điều kiện. Ca đã công bố cố định thời gian, vị trí và nhu cầu; thay nhân sự trong bản đầu qua luồng hoán đổi. Khi hồ sơ thay đổi làm ca sắp tới cần rà soát, hiển thị cảnh báo cho quản lý; quy trình xử lý khẩn cấp chờ Q4.
+Chỉ công bố khi đủ người và mọi người hợp lệ. Sau công bố cố định giờ/vị trí/nhu cầu, thay người qua luồng hoán đổi. Khi hồ sơ thay đổi, cảnh báo ca tương lai cần rà soát; xử lý khẩn cấp chờ Q4.
 
 ### Q5 Điều kiện hoán đổi
 
-Hai phân công thuộc hai ca khác nhau đã công bố và chưa bắt đầu, của hai người khác nhau trong cùng chi nhánh. Người gửi sở hữu phân công thứ nhất. Khi duyệt, hệ thống kiểm chủ sở hữu gốc, lịch dự kiến của cả hai người và việc trùng phân công. Số người mỗi ca giữ nguyên. Việc đối tác xác nhận trong ứng dụng chờ Q5.
+Hai phân công khác ca, khác người, cùng chi nhánh, đã công bố và chưa bắt đầu. Người gửi sở hữu phân công thứ nhất. Khi duyệt, kiểm chủ sở hữu gốc, trùng phân công và lịch dự kiến cả hai; giữ số người mỗi ca. Đối tác xác nhận riêng chờ Q5.
 
 ### Q6 Phạm vi quản lý
 
-Một nhân viên có một chi nhánh chủ quản và có thể được nhận ca ở nhiều chi nhánh. Quyền sửa hồ sơ dựa trên chi nhánh chủ quản; quyền phân công và duyệt dựa trên chi nhánh của ca. Kiểm xung đột toàn bộ lịch nhưng chỉ trả chi tiết thuộc phạm vi được xem, chẳng hạn “trùng lịch ở chi nhánh khác”.
+Một nhân viên có một chi nhánh chủ quản, có thể nhận ca ở nhiều nơi. Quản lý nhận người chỉ thấy trạng thái và đầu mối liên hệ; ẩn loại, hạn, nguồn minh chứng và chi tiết ca ngoài quyền. Quyền hồ sơ theo chi nhánh chủ quản.
 
 <!-- PAGE_BREAK -->
 
@@ -107,8 +107,8 @@ Một nhân viên có một chi nhánh chủ quản và có thể được nhậ
 | Nhóm dữ liệu | Model | Nội dung và ràng buộc chính |
 |---|---|---|
 | Danh mục và quyền | Branch, Position, ManagerBranch | Mã chi nhánh/vị trí duy nhất; cặp quản lý–chi nhánh duy nhất. Dùng User và Group của Django cho tài khoản, vai trò. |
-| Hồ sơ nhân viên | Employee, EmployeeBranch | Mã, tên, ngày bắt đầu, trạng thái, chi nhánh chính; tài khoản liên kết tối đa một hồ sơ; danh sách nơi được nhận ca gồm chi nhánh chính. |
-| Điều kiện và minh chứng | EvidenceType, PositionRequirement, Evidence | Loại giấy/đào tạo bắt buộc theo vị trí; ngày cấp, thời gian hiệu lực, mã chứng từ và người xác minh. Cho phép lưu nhiều lần gia hạn. |
+| Hồ sơ nhân viên | Employee, EmployeeBranch | Mã, tên, ngày vào làm, mốc làm thực phẩm lần đầu đã xác minh, trạng thái, chi nhánh chính và nơi nhận ca; tài khoản liên kết tối đa một hồ sơ. |
+| Điều kiện và minh chứng | EvidenceType, PositionRequirement, Evidence | Loại theo vị trí; ngày cấp/hiệu lực/hạn, mã, người xác minh, loại/tên nguồn và hồ sơ tham gia hướng dẫn lại. Lưu nhiều lần gia hạn, giữ lịch sử. |
 | Lịch nền Chủ nhật | SundayBaseline | Nhân viên, ngày Chủ nhật, có làm bên ngoài hay không; duy nhất theo nhân viên và ngày. Thiếu bản ghi nghĩa là chưa biết. |
 | Ca và phân công | Shift, Assignment | Ca có mã, chi nhánh, vị trí, giờ, nghỉ, nhu cầu, trạng thái và thông tin công bố. Mỗi cặp ca–nhân viên duy nhất; mã chia sẻ khó đoán, duy nhất và giữ ổn định khi đổi chủ. |
 | Đơn đổi ca | SwapRequest | Hai phân công và chủ sở hữu gốc, người/lúc gửi, trạng thái, người/lúc quyết định, lý do từ chối. Không xóa lịch sử khi đổi. |
@@ -171,7 +171,7 @@ Windows/PowerShell, Python 3.13, Django 5.2, SQL Server qua mssql-django và ODB
 
 ### Dữ liệu và tiêu chí nghiệm thu
 
-Dùng mẫu hư cấu gồm **2 chi nhánh, 5 nhân viên, 4 ca, 14 minh chứng, 1 phân công**; CA01 nháp cần 2 người, CA03 đã công bố có NV04. NV01 được nhận ca tại hai chi nhánh; NV02 có GIAY_BEP hết hạn 22/11/2026; NV03 thiếu IFSG_NHAC. NV01 có 52 hàng Chủ nhật năm 2026, trong đó 15 ngày nghỉ. Mỗi bài thử khôi phục mẫu gốc và dùng ngày mô phỏng 20/11/2026 hoặc đồng bộ lại toàn bộ ngày mẫu.
+Dùng mẫu hư cấu gồm **2 chi nhánh, 5 nhân viên, 4 ca, 19 minh chứng, 1 phân công**; CA01 nháp cần 2 người, CA03 đã công bố có NV04. NV01 được nhận ca tại hai chi nhánh; NV02 có GIAY_BEP hết hạn 22/11/2026; NV03 thiếu IFSG_NHAC. NV01 có 52 hàng Chủ nhật năm 2026, trong đó 15 ngày nghỉ. Mỗi bài thử khôi phục mẫu gốc và dùng ngày mô phỏng 20/11/2026 hoặc đồng bộ lại toàn bộ ngày mẫu.
 
 | Mã | Kết quả tối thiểu phải quan sát được |
 |---|---|
@@ -180,7 +180,7 @@ Dùng mẫu hư cấu gồm **2 chi nhánh, 5 nhân viên, 4 ca, 14 minh chứng
 | T03 | NV03 bị chặn vì thiếu IFSG_NHAC; bổ sung hợp lệ thì phân công được. |
 | T04 | NV01 trùng CA01/CA02 ở hai chi nhánh bị chặn; thông báo không lộ lịch ngoài quyền. |
 | T05 | Nghỉ 10 giờ 59 phút bị chặn, đủ 11 giờ qua điều kiện nghỉ; thử cả thứ tự nhập đảo. |
-| T06 | 480 phút làm đạt, 481 phút bị chặn; kiểm cho một ca và tổng nhiều ca trong ngày. |
+| T06 | 480 phút làm đạt, 481 phút bị chặn; kiểm từng ca và cửa sổ 24 giờ, kể cả qua nửa đêm. |
 | T07 | Quỹ Chủ nhật 15 xuống 14 bị chặn, 16 xuống 15 đạt. Thiếu một hàng lịch nền trả NEED_DATA. |
 | T08 | Nhân viên không thấy ca nháp và không xem được lịch người khác bằng sửa tham số. |
 | T09 | Duyệt đổi CA01/CA03 cập nhật cả hai lịch; duyệt lại không đổi ngược, có dấu vết quyết định. |

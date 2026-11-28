@@ -13,7 +13,7 @@ from .demo_dataset import default_manager
 from .models import Branch, Employee, EmployeeBranch, Evidence, EvidenceType, ManagerBranch, ScheduleGate, Shift
 from .services import save_employee, save_evidence
 from .state_tokens import employee_edit_token, evidence_edit_token
-from .test_assignments import employee_errors, seed_ca01
+from .test_assignments import employee_errors, make_hr, seed_ca01
 
 
 def profile_data(employee=None, **changes):
@@ -22,6 +22,7 @@ def profile_data(employee=None, **changes):
         "display_name": employee.display_name if employee else "Nhân viên mới",
         "home_branch": employee.home_branch_id if employee else Branch.objects.get(code="CN01").pk,
         "started_on": employee.started_on.isoformat() if employee else "2026-11-20",
+        "first_food_activity_on": employee.first_food_activity_on.isoformat() if employee and employee.first_food_activity_on else "",
         "active": "on",
         **({"expected_state": employee_edit_token(employee)} if employee is not None else {}),
         **changes,
@@ -35,6 +36,9 @@ def evidence_data(code, reference, *, evidence=None, **changes):
         "issued_on": "2026-11-20",
         "valid_from": "2026-11-20",
         "valid_until": "2026-11-23",
+        "issuer_kind": "EMPLOYER" if code == "IFSG_NHAC" else "HEALTH_AUTHORITY",
+        "issuer_name": "Đơn vị mẫu đã xác minh",
+        "participation_documented": "on",
         **({"expected_state": evidence_edit_token(evidence)} if evidence is not None else {}),
         **changes,
     }
@@ -44,14 +48,18 @@ class ProfileEvidenceFlowTests(TransactionTestCase):
     def setUp(self):
         ScheduleGate.objects.get_or_create(id=1)
         self.manager, self.shift = seed_ca01()
+        self.hr = make_hr(self.shift.branch)
         self.client = Client(enforce_csrf_checks=True)
         self.client.force_login(self.manager)
+        self.hr_client = Client(enforce_csrf_checks=True)
+        self.hr_client.force_login(self.hr)
         self.detail = reverse("lichca:shift_detail", args=[self.shift.pk])
         self.assign = reverse("lichca:shift_assign", args=[self.shift.pk])
         self.client.get(self.detail)
 
-    def post(self, url, data):
-        return self.client.post(url, {**data, "csrfmiddlewaretoken": self.client.cookies["csrftoken"].value})
+    def post(self, url, data, *, client=None):
+        client = client if client is not None else self.client
+        return client.post(url, {**data, "csrfmiddlewaretoken": client.cookies["csrftoken"].value})
 
     def assert_assigned_after_reload(self, code):
         response = self.post(self.assign, {"employee": code})
@@ -70,17 +78,17 @@ class ProfileEvidenceFlowTests(TransactionTestCase):
         self.assertContains(response, "0/2 người")
         self.assertFalse(self.shift.assignment_set.exists())
 
-        self.assertContains(self.client.get(detail), f'href="{add}"')
-        self.assertContains(self.client.get(add), "Thêm minh chứng")
+        self.assertContains(self.hr_client.get(detail), f'href="{add}"')
+        self.assertContains(self.hr_client.get(add), "Thêm minh chứng")
         data = evidence_data("GIAY_BEP", "NV02-GIAY_BEP-GIAHAN", verified_by=self.manager.pk + 1)
-        self.assertEqual(self.client.post(add, data).status_code, 403)
-        self.assertRedirects(self.post(add, data), detail, fetch_redirect_response=False)
+        self.assertEqual(self.hr_client.post(add, data).status_code, 403)
+        self.assertRedirects(self.post(add, data, client=self.hr_client), detail, fetch_redirect_response=False)
         connection.close()
 
         self.assertEqual(employee.evidence_set.get(reference="NV02-GIAY_BEP").valid_until, date(2026, 11, 22))
         renewed = employee.evidence_set.get(reference="NV02-GIAY_BEP-GIAHAN")
         self.assertEqual((renewed.valid_from, renewed.valid_until), (date(2026, 11, 20), date(2026, 11, 23)))
-        self.assertEqual(renewed.verified_by_id, self.manager.pk)
+        self.assertEqual(renewed.verified_by_id, self.hr.pk)
         self.assertContains(self.client.get(detail), "NV02-GIAY_BEP-GIAHAN")
         self.assert_assigned_after_reload("NV02")
 
@@ -96,14 +104,15 @@ class ProfileEvidenceFlowTests(TransactionTestCase):
         self.assertContains(response, "0/2 người")
         self.assertFalse(self.shift.assignment_set.exists())
 
-        self.assertRedirects(
-            self.post(add, evidence_data("IFSG_NHAC", "NV03-IFSG_NHAC-MOI")), detail, fetch_redirect_response=False,
-        )
+        self.hr_client.get(add)
+        self.assertRedirects(self.post(
+            add, evidence_data("IFSG_NHAC", "NV03-IFSG_NHAC-MOI"), client=self.hr_client,
+        ), detail, fetch_redirect_response=False)
         connection.close()
         self.assertEqual(initial.get(), original)
         refresher = employee.evidence_set.get(evidence_type__code="IFSG_NHAC")
         self.assertEqual(refresher.valid_until, date(2026, 11, 23))
-        self.assertEqual(refresher.verified_by_id, self.manager.pk)
+        self.assertEqual(refresher.verified_by_id, self.hr.pk)
         self.assertContains(self.client.get(detail), "NV03-IFSG_NHAC-MOI")
         self.assert_assigned_after_reload("NV03")
 
@@ -112,12 +121,13 @@ class ProfileRuleTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.manager, cls.shift = seed_ca01()
+        cls.hr = make_hr(cls.shift.branch)
         cls.cn02 = Branch.objects.get(code="CN02")
         cls.other_manager = get_user_model().objects.create_user(username="manager_cn02")
         ManagerBranch.objects.create(user=cls.other_manager, branch=cls.cn02)
 
     def setUp(self):
-        self.client.force_login(self.manager)
+        self.client.force_login(self.hr)
 
     def test_create_and_edit_profile_sync_workplaces_and_keep_code(self):
         create = reverse("lichca:employee_create")
@@ -180,6 +190,7 @@ class ProfileRuleTests(TestCase):
         edit = reverse("lichca:employee_edit", args=[nv05.pk])
         detail = reverse("lichca:employee_detail", args=[nv05.pk])
         self.assertRedirects(self.client.post(edit, profile_data(nv05, active="")), detail)
+        self.client.force_login(self.manager)
         response = self.client.post(reverse("lichca:shift_assign", args=[self.shift.pk]), {"employee": "NV05"})
 
         self.assertEqual(employee_errors(response), ["EMPLOYEE_INACTIVE"])
@@ -197,7 +208,7 @@ class ProfileRuleTests(TestCase):
         with patch.object(EmployeeBranch, "save", side_effect=IntegrityError("Workplace write failure")):
             with self.assertRaises(IntegrityError):
                 save_employee(
-                    self.manager, employee_id=nv05.pk, code=nv05.code, display_name="Must roll back",
+                    self.hr, employee_id=nv05.pk, code=nv05.code, display_name="Must roll back",
                     home_branch=nv05.home_branch, started_on=nv05.started_on, active=False, workplaces=[self.cn02],
                     expected_state=employee_edit_token(nv05),
                 )
@@ -231,7 +242,7 @@ class ProfileRuleTests(TestCase):
         self.assertEqual(original.valid_until, date(2026, 11, 22))
 
     def test_web_startup_keeps_profile_and_evidence_changes_after_home_branch_transfer(self):
-        ManagerBranch.objects.create(user=self.manager, branch=self.cn02)
+        ManagerBranch.objects.create(user=self.hr, branch=self.cn02, role=ManagerBranch.Role.HR)
         nv01 = Employee.objects.get(code="NV01")
         detail = reverse("lichca:employee_detail", args=[nv01.pk])
         edit = reverse("lichca:employee_edit", args=[nv01.pk])
@@ -239,7 +250,8 @@ class ProfileRuleTests(TestCase):
             nv01, home_branch=self.cn02.pk, display_name="Tên đã cập nhật", workplaces=[],
         )), detail)
 
-        self.client.force_login(self.other_manager)
+        other_hr = make_hr(self.cn02, username="hr_cn02")
+        self.client.force_login(other_hr)
         evidence = nv01.evidence_set.get(reference="NV01-GIAY_BEP")
         edit_evidence = reverse("lichca:evidence_edit", args=[nv01.pk, evidence.pk])
         self.assertRedirects(self.client.post(edit_evidence, evidence_data(
@@ -257,4 +269,4 @@ class ProfileRuleTests(TestCase):
         evidence.refresh_from_db()
         self.assertEqual(evidence.reference, "NV01-GIAY_BEP")
         self.assertEqual(evidence.valid_until, date(2026, 11, 23))
-        self.assertEqual(evidence.verified_by_id, self.other_manager.pk)
+        self.assertEqual(evidence.verified_by_id, other_hr.pk)

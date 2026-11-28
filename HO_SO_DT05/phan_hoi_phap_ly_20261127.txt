@@ -1,0 +1,59 @@
+Chỉ trả lời các ý có căn cứ theo quy định pháp luật Đức; các nội dung thuộc quyết định nội bộ của giảng viên hoặc doanh nghiệp (M1–M4, Q4 và các câu hỏi phân quyền/quy trình vận hành cụ thể) được bỏ qua.
+
+### Q1 – Hồ sơ và đào tạo
+
+* **Giấy tờ và đào tạo bắt buộc theo luật Đức (với vị trí tiếp xúc thực phẩm dễ hỏng/không đóng gói):**
+* **Erstbelehrung (§ 43 Abs. 1 IfSG):** Tập huấn phòng chống lây nhiễm ban đầu. Tại thời điểm bắt đầu đi làm, giấy chứng nhận không được cấp quá **3 tháng**; sau khi nhận việc đúng hạn thì giấy có giá trị trọn đời.
+* **Folgebelehrung (§ 43 Abs. 4 IfSG):** Tập huấn nhắc lại ngay khi nhận việc và định kỳ sau đó.
+* **Hygieneschulung (§ 4 LMHV):** Đào tạo kiến thức vệ sinh an toàn thực phẩm (luật yêu cầu đảm bảo đào tạo, không ấn định cứng chu kỳ bằng số tháng như IfSG).
+
+
+* **Nguồn cấp và đơn vị thực hiện/xác minh theo luật:**
+* *Erstbelehrung* do **Sở Y tế (*Gesundheitsamt*)** hoặc bác sĩ/đơn vị được Sở Y tế ủy quyền cấp.
+* *Folgebelehrung* do **người sử dụng lao động (*Arbeitgeber*)** tổ chức (có thể ủy quyền cho người khác thực hiện nhưng chủ sử dụng vẫn chịu trách nhiệm pháp lý), phải lập văn bản có xác nhận của nhân viên và lưu tại cơ sở để xuất trình khi thanh tra.
+
+
+* **Hạn hướng dẫn lại:** Theo **§ 43 Abs. 4 IfSG**, *Folgebelehrung* bắt buộc lặp lại định kỳ **2 năm/lần (24 tháng)**.
+* **Giấy cấp sau ngày làm ca nhưng ghi hiệu lực sớm hơn (ví dụ ca 23/11, giấy cấp 24/11 ghi hiệu lực 20/11):** **Không được chấp nhận** đối với chứng nhận theo § 43 IfSG. Nhân viên bắt buộc phải hoàn thành tập huấn và có chứng nhận **trước khi bắt đầu làm việc**; không thể bổ sung/hợp thức hóa hồi tố sau khi đã làm ca (vi phạm lệnh cấm sử dụng lao động có thể bị phạt tới 25.000 €).
+
+### Q2 – Giờ làm và nghỉ
+
+* **Ngưỡng giờ làm tối đa (§ 3 ArbZG):** Chuẩn **8 giờ/ngày (480 phút)**; được phép kéo dài tối đa **10 giờ/ngày (600 phút)** nếu mức trung bình trong **6 tháng lịch hoặc 24 tuần** không vượt quá 8 giờ/ngày làm việc (tính 6 ngày làm việc/tuần, tương đương 48 giờ/tuần).
+* **Ngưỡng nghỉ giữa hai ca (§ 5 Abs. 1 ArbZG):** Tối thiểu **11 giờ liên tục (660 phút)**. Với ca trước kết thúc lúc 22:00, ca sau bắt đầu lúc **08:59 là vi phạm** (chỉ đủ 659 phút), từ **09:00 mới hợp lệ**.
+* **Trừ nghỉ nội ca và kiểm thời lượng nghỉ trong ca (§ 2, § 4 ArbZG):**
+* Thời gian nghỉ giữa ca (*Ruhepause*) **không tính vào giờ làm việc** nên phải trừ ra để ra giờ làm thực.
+* Bắt buộc kiểm thời lượng nghỉ: làm trên **6 giờ đến 9 giờ** nghỉ tối thiểu **30 phút**; làm trên **9 giờ** nghỉ tối thiểu **45 phút**; không làm liên tục quá 6 giờ không nghỉ; nếu chia nhỏ thì mỗi đợt phải dài **ít nhất 15 phút** (dưới 15 phút không được tính là *Ruhepause*).
+
+
+* **Cộng nhiều ca trong ngày (§ 2, § 3 ArbZG):** Phải cộng dồn toàn bộ giờ làm thực trong ngày (kể cả nhiều ca rời trong ngày hoặc làm tại nhiều chi nhánh/nhiều chủ sử dụng lao động) để kiểm tra trần ngày; mốc nghỉ 11 giờ tính từ lúc kết thúc ca cuối cùng.
+* **Tính ca qua đêm (§ 2 Abs. 3–5, § 6 ArbZG):**
+* Một ngày làm việc (*Werktag*) được tính là **khung 24 giờ kể từ lúc bắt đầu ca**, không tách theo mốc 00:00 để né giới hạn 8h/10h.
+* Giờ đêm (*Nachtzeit*) là **23:00–06:00** (tiệm bánh/bánh ngọt là **22:00–05:00**); ca có **hơn 2 giờ** trong khung này là *Nachtarbeit*.
+* Người làm ca đêm thường xuyên (*Nachtarbeitnehmer* — làm luân phiên ca đêm hoặc từ 48 ngày đêm/năm trở lên) nếu kéo dài ca lên 10 giờ/ngày thì phải cân bằng bình quân 8 giờ/ngày trong **1 tháng lịch hoặc 4 tuần** (ngắn hơn mức 6 tháng của ca thường).
+
+
+* **Ngoại lệ luật cho phép (§ 5 Abs. 2 ArbZG):** Ngành nhà hàng/ăn uống (*Gaststätten/Bewirtung*) được rút ngắn thời gian nghỉ giữa 2 ca xuống **10 giờ (600 phút)** với điều kiện trong vòng **1 tháng lịch hoặc 4 tuần** phải bù bằng một lần nghỉ giữa 2 ca kéo dài tối thiểu **12 giờ**.
+
+### Q3 – Chủ nhật
+
+* **Quỹ Chủ nhật nghỉ (§ 11 Abs. 1 ArbZG):** Tối thiểu **15 Chủ nhật/năm** hoàn toàn không làm việc.
+* **Tính trong năm mới vào làm:** Khi nhân viên bắt đầu làm giữa năm (*unterjähriger Eintritt*), số Chủ nhật nghỉ tối thiểu được tính **theo tỷ lệ (*anteilig*)** tương ứng với thời gian làm việc trong năm dương lịch đó.
+* **Nghỉ bù (*Ersatzruhetag* – § 11 Abs. 3–4 ArbZG):**
+* Làm vào **Chủ nhật**: phải bố trí 1 ngày nghỉ bù trong vòng **2 tuần** kể từ Chủ nhật đó.
+* Làm vào **ngày lễ rơi vào ngày thường**: phải bố trí 1 ngày nghỉ bù trong vòng **8 tuần**.
+* Ngày nghỉ Chủ nhật hoặc ngày nghỉ bù (24 giờ) phải nối liền trực tiếp với thời gian nghỉ giữa 2 ca (11 giờ) thành tối thiểu **35 giờ nghỉ liên tục**, trừ khi có trở ngại kỹ thuật/tổ chức.
+
+
+* **Ngoại lệ (§ 12 ArbZG):** Chỉ được giảm xuống dưới 15 Chủ nhật nghỉ/năm (ví dụ tối thiểu 10 Chủ nhật đối với ngành nhà hàng/dịch vụ) nếu có thỏa ước lao động tập thể (*Tarifvertrag*) hoặc thỏa thuận doanh nghiệp dựa trên thỏa ước tập thể cho phép.
+
+### Q5 – Đổi ca *(chỉ phần có căn cứ pháp lý)*
+
+* **Trường hợp một bên mất điều kiện:** Nếu một bên không còn đủ điều kiện pháp lý (hết hiệu lực đào tạo bắt buộc theo § 43 IfSG hoặc sau khi hoán đổi vi phạm ngưỡng giờ làm/nghỉ của ArbZG), hệ thống bắt buộc **chặn/không duyệt** vì chủ sử dụng lao động bị cấm bố trí người không đủ điều kiện làm việc.
+
+### Q6 – Quyền liên chi nhánh *(chỉ nguyên tắc pháp lý về bảo vệ dữ liệu)*
+
+* **Mức độ hiển thị thông tin cho quản lý chi nhánh nhận người:** Theo nguyên tắc tối thiểu hóa dữ liệu của **DSGVO (Art. 5 Abs. 1 lit. c)** và bảo vệ dữ liệu nhân viên (**§ 26 BDSG**), chỉ nên hiển thị dữ liệu tối thiểu cần thiết để xếp ca (trạng thái đạt/không đạt điều kiện, khung giờ bận/trùng lịch), không hiển thị thông tin nhạy cảm hoặc không liên quan (lý do y tế, chi tiết hợp đồng/lương, chi tiết ca làm ở chi nhánh khác).
+
+---
+
+*Các câu hỏi còn lại (M1–M4, Q4, và các ý về danh mục giấy tờ nội bộ, người bấm duyệt, nguồn lịch nền, xử lý thiếu dữ liệu, quy trình đồng ý/duyệt đổi ca, danh sách trường phân quyền chi tiết trong Q1–Q3, Q5, Q6) thuộc quyết định riêng của người hướng dẫn và doanh nghiệp nên không trả lời.*

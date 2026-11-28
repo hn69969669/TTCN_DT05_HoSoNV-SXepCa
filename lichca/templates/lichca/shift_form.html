@@ -1,22 +1,45 @@
 {% extends "lichca/base.html" %}
-
+{% load static %}
 {% block title %}{{ page_title }}{% endblock %}
-
 {% block content %}
-    {% if shift %}
-        <a href="{% url 'lichca:shift_detail' shift.pk %}">Về chi tiết ca</a>
-    {% else %}
-        <a href="{% url 'lichca:shift_list' %}">Về danh sách ca</a>
-    {% endif %}
-    <h1>{{ page_title }}</h1>
-    {% if shift %}
-        <p>{{ shift.code }} · {{ shift.branch }} · {{ shift.position.name }}</p>
-        <p><a href="{% url 'lichca:shift_edit' shift.pk %}">Tải lại biểu mẫu từ dữ liệu đã lưu</a></p>
-    {% endif %}
-    <p class="muted">Giờ Europe/Berlin. Nếu ca có nghỉ, hãy nhập cả hai mốc nghỉ.</p>
-    <form class="panel entry-form" method="post">
-        {% csrf_token %}
-        {{ form.as_div }}
-        <button type="submit">Lưu ca nháp</button>
-    </form>
+<a href="{{ next }}">Về lịch đang xem</a>
+<h1>{{ page_title }}</h1>
+{% if shift %}<p>{{ shift.code }} · {{ shift.branch }} · {{ shift.position.name }}</p>{% endif %}
+{% if source %}<p>Dùng giờ và nhu cầu từ {{ source.code }}. Chọn ngày mới trước khi lưu.</p>{% endif %}
+<form class="panel schedule-editor" method="post" data-schedule-editor>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="hidden" name="break_day" value="{{ break_day }}">
+    {{ form.non_field_errors }}
+    {% if form.expected_state %}{{ form.expected_state }}{{ form.expected_state.errors }}{% endif %}
+    {% if form.creation_key %}{{ form.creation_key }}{{ form.creation_key.errors }}{% endif %}
+    {% if not shift %}
+    <div class="form-grid"><div>{{ form.branch.as_field_group }}</div><div>{{ form.position.as_field_group }}</div><div>{{ form.required_count.as_field_group }}</div></div>
+    {% else %}<div class="entry-form">{{ form.required_count.as_field_group }}</div>{% endif %}
+    <div class="form-grid"><div>{{ form.day.as_field_group }}</div><div>{{ form.start_time.as_field_group }}</div><div>{{ form.end_time.as_field_group }}</div></div>
+    <details class="time-options"{% if form.start_time.errors or form.end_time.errors %} open{% endif %}>
+        <summary>Tùy chọn ngày và đổi giờ</summary>
+        <p class="muted">Giờ ra sớm hơn hoặc bằng giờ vào được hiểu là hôm sau. Chọn ngày riêng khi ca dài hơn. Giờ hiển thị theo Berlin.</p>
+        <div class="form-grid"><div>{{ form.end_day.as_field_group }}</div><div>{{ form.start_fold.as_field_group }}</div><div>{{ form.end_fold.as_field_group }}</div></div>
+    </details>
+    <h2>Nghỉ trong ca</h2>
+    <p class="muted">Chọn số phút nghỉ. Giờ kết thúc được tính tự động. Có thể thêm nhiều lần nghỉ.</p>
+    {{ breakset.management_form }}{{ breakset.non_form_errors }}
+    <div data-break-rows>{% for row in breakset %}{% include "lichca/break_row.html" %}{% endfor %}</div>
+    <button type="submit" class="secondary" name="action" value="add_break" data-add-break formnovalidate>Thêm lần nghỉ</button>
+    <template data-break-template>{% include "lichca/break_row.html" with row=breakset.empty_form %}</template>
+    <div class="schedule-preview panel" role="status" aria-live="polite" data-schedule-preview>
+        {% if preview %}Có mặt {{ preview.gross|floatformat:2 }} phút · Nghỉ {{ preview.pause|floatformat:2 }} phút · Làm thực {{ preview.work|floatformat:2 }} phút
+        {% for warning in preview.warnings %}<p>{{ warning }}</p>{% endfor %}
+        {% else %}Nhập ngày và giờ để xem tổng thời gian.{% endif %}
+    </div>
+    {% if not shift %}<details{% if form.code.errors %} open{% endif %}><summary>Mã ca tùy chọn</summary><div class="entry-form">{{ form.code.as_field_group }}</div></details>{% endif %}
+    <details class="legacy-times"><summary>Mốc thời gian đã lưu</summary>
+        {% for field in form %}{% if field.name == 'start_at' or field.name == 'end_at' or field.name == 'break_start' or field.name == 'break_end' %}<div>{{ field.as_field_group }}</div>{% endif %}{% endfor %}
+    </details>
+    <div class="actions"><button type="submit" name="action" value="save">Lưu ca nháp</button>
+        {% if shift %}<a href="?next={{ next|urlencode }}">Tải lại dữ liệu đã lưu</a>{% endif %}
+    </div>
+</form>
+<script src="{% static 'lichca/schedule.js' %}" defer></script>
 {% endblock %}

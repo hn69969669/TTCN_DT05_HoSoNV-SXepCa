@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.db.models import Count
+from django.db.models import Count, Q
 
 from . import models
 
@@ -45,7 +45,7 @@ class CatalogAdmin(TechnicalReadOnlyAdmin):
 
 @admin.register(models.ManagerBranch)
 class ManagerBranchAdmin(TechnicalReadOnlyAdmin):
-    list_display = ("user", "branch")
+    list_display = ("user", "branch", "role")
     search_fields = ("user__username", "branch__code")
 
 
@@ -94,17 +94,28 @@ class ShiftAdmin(TechnicalReadOnlyAdmin):
     list_filter = ("status", "branch")
 
     def get_queryset(self, request):
-        return super().get_queryset(request).annotate(assigned_count=Count("assignment"))
+        return super().get_queryset(request).annotate(assigned_count=Count(
+            "assignment", filter=Q(assignment__state__in=(models.Assignment.State.ACTIVE, models.Assignment.State.PENDING)),
+        ))
 
     @admin.display(description="Đã xếp / cần", ordering="assigned_count")
     def staffing(self, shift):
+        if shift.status == models.Shift.Status.CANCELLED:
+            return "Đã hủy"
         return f"{shift.assigned_count}/{shift.required_count}"
 
 
 @admin.register(models.Assignment)
 class AssignmentAdmin(TechnicalReadOnlyAdmin):
-    list_display = ("public_code", "shift", "employee")
+    list_display = ("public_code", "shift", "employee", "state", "removed_at")
     search_fields = ("public_code", "shift__code", "employee__code", "employee__display_name")
+
+
+@admin.register(models.ShiftEvent)
+class ShiftEventAdmin(TechnicalReadOnlyAdmin):
+    list_display = ("shift", "kind", "assignment", "occurred_at", "actor")
+    search_fields = ("shift__code", "assignment__employee__code")
+    list_filter = ("kind",)
 
 
 @admin.register(models.SwapRequest)
@@ -115,6 +126,12 @@ class SwapRequestAdmin(TechnicalReadOnlyAdmin):
         "assignment_a__shift__code", "assignment_b__shift__code",
     )
     list_filter = ("status",)
+
+
+@admin.register(models.ShiftBreak)
+class ShiftBreakAdmin(TechnicalReadOnlyAdmin):
+    list_display = ("shift", "sequence", "start_at", "end_at")
+    search_fields = ("shift__code",)
 
 
 @admin.register(models.ScheduleGate)

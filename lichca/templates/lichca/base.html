@@ -13,14 +13,16 @@
         {% if user.is_authenticated %}
             <span class="account-name">Tài khoản: {{ user.get_username }}</span>
             <nav aria-label="Điều hướng chính">
-                {% if user.managerbranch_set.exists %}
+                {% if can_manage_shifts %}
                     <a href="{% url 'lichca:shift_list' %}">Ca làm việc</a>
+                    <a href="{% url 'lichca:swap_management' %}">Duyệt đổi ca</a>
+                {% endif %}
+                {% if can_manage_hr or can_manage_shifts %}
                     <a href="{% url 'lichca:employee_list' %}">Nhân sự</a>
-                    <a href="{% url 'lichca:manage_swaps' %}">Đổi ca</a>
                 {% endif %}
                 {% if user.employee_profiles.exists %}
                     <a href="{% url 'lichca:personal_schedule' %}">Lịch của tôi</a>
-                    <a href="{% url 'lichca:my_swaps' %}">Đổi ca của tôi</a>
+                    <a href="{% url 'lichca:swap_list' %}">Đơn đổi ca</a>
                 {% endif %}
                 <form method="post" action="{% url 'lichca:logout' %}">
                     {% csrf_token %}

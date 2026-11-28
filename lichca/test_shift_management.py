@@ -174,7 +174,7 @@ class DraftShiftFlowTests(TransactionTestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(manager)
         create = reverse("lichca:shift_create")
-        self.assertContains(client.get(reverse("lichca:shift_list")), f'href="{create}"')
+        self.assertContains(client.get(reverse("lichca:shift_list")), f'href="{create}?day=')
         self.assertContains(client.get(create), "Tạo ca nháp")
         token = client.cookies["csrftoken"].value
 

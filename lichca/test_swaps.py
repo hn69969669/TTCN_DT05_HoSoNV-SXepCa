@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from .models import Assignment, Branch, Employee, Evidence, ManagerBranch, Position, ScheduleGate, Shift, SwapRequest
 from .services import (
-    AssignmentRejected, assign_employee, decide_swap, publish_shift, request_swap,
+    AssignmentRejected, assign_employee, decide_swap, publish_shift, request_swap, respond_swap, share_assignment,
 )
 
 
@@ -43,7 +43,21 @@ def setup_published_ca01_and_ca03():
     a_nv05, _ = assign_employee(manager, ca01.code, "NV05")
     publish_shift(manager, ca01.code)
     a_nv04 = Assignment.objects.get(shift=ca03, employee__code="NV04")
+    partner = User.objects.create_user(username="partner_main")
+    a_nv04.employee.user = partner
+    a_nv04.employee.save(update_fields=["user"])
+    Assignment.objects.filter(pk__in=[a_nv01.pk, a_nv05.pk, a_nv04.pk]).update(swap_available=True)
     return manager, user_nv01, user_nv05, ca01, ca03, a_nv01, a_nv05, a_nv04
+
+
+def confirmed_swap(actor, code_a, code_b):
+    """Prepare the consent required by the merged M4 contract before testing decisions."""
+    target = Assignment.objects.select_related("employee__user").get(public_code=code_b)
+    share_assignment(target.employee.user, code_b, available=True)
+    swap = request_swap(actor, code_a, code_b)
+    respond_swap(target.employee.user, swap.pk, accept=True)
+    swap.refresh_from_db()
+    return swap
 
 
 class SwapServiceTests(TestCase):
@@ -55,7 +69,7 @@ class SwapServiceTests(TestCase):
 
         with patch("lichca.services.timezone", wraps=timezone) as clock:
             clock.now.return_value = berlin_time(11, 20, 10, 0)
-            swap = request_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
+            swap = confirmed_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
 
         self.assertEqual(swap.status, SwapRequest.Status.PENDING)
         self.assertEqual(swap.original_a_employee.code, "NV01")
@@ -84,7 +98,7 @@ class SwapServiceTests(TestCase):
 
         with patch("lichca.services.timezone", wraps=timezone) as clock:
             clock.now.return_value = berlin_time(11, 20, 10, 0)
-            swap = request_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
+            swap = confirmed_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
 
         Evidence.objects.filter(employee__code="NV04", evidence_type__code="GIAY_BEP").update(
             valid_until=berlin_time(11, 22, 0, 0).date(),
@@ -170,8 +184,8 @@ class SwapServiceTests(TestCase):
 
         with patch("lichca.services.timezone", wraps=timezone) as clock:
             clock.now.return_value = berlin_time(11, 20, 10, 0)
-            swap1 = request_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
-            swap2 = request_swap(user_nv05, a_nv05.public_code, a_nv04.public_code)
+            swap1 = confirmed_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
+            swap2 = confirmed_swap(user_nv05, a_nv05.public_code, a_nv04.public_code)
 
             clock.now.return_value = berlin_time(11, 20, 11, 0)
             decide_swap(manager, swap1.pk, SwapRequest.Status.APPROVED)
@@ -193,7 +207,7 @@ class SwapServiceTests(TestCase):
 
         with patch("lichca.services.timezone", wraps=timezone) as clock:
             clock.now.return_value = berlin_time(11, 20, 10, 0)
-            swap = request_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
+            swap = confirmed_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
 
             with self.assertRaises(PermissionDenied):
                 decide_swap(other_manager, swap.pk, SwapRequest.Status.APPROVED)
@@ -233,7 +247,8 @@ class SwapServiceTests(TestCase):
 
         with patch("lichca.services.timezone", wraps=timezone) as clock:
             clock.now.return_value = berlin_time(11, 20, 10, 0)
-            swap = request_swap(user_nv01, a1.public_code, a2.public_code)
+            share_assignment(user_nv04, a2.public_code, available=True)
+            swap = confirmed_swap(user_nv01, a1.public_code, a2.public_code)
             decided = decide_swap(manager, swap.pk, SwapRequest.Status.APPROVED)
 
         self.assertEqual(decided.status, SwapRequest.Status.APPROVED)
@@ -249,7 +264,7 @@ class SwapConcurrencyAndRollbackTests(TransactionTestCase):
         manager, user_nv01, _, ca01, ca03, a_nv01, _, a_nv04 = setup_published_ca01_and_ca03()
         with patch("lichca.services.timezone", wraps=timezone) as clock:
             clock.now.return_value = berlin_time(11, 20, 10, 0)
-            swap = request_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
+            swap = confirmed_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
 
         starting_line = Barrier(2, timeout=10)
 
@@ -278,7 +293,7 @@ class SwapConcurrencyAndRollbackTests(TransactionTestCase):
         manager, user_nv01, _, ca01, ca03, a_nv01, _, a_nv04 = setup_published_ca01_and_ca03()
         with patch("lichca.services.timezone", wraps=timezone) as clock:
             clock.now.return_value = berlin_time(11, 20, 10, 0)
-            swap = request_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
+            swap = confirmed_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
 
         original_save = Assignment.save
         calls = 0
@@ -346,7 +361,7 @@ class SwapWebViewTests(TestCase):
             sched_resp = emp_client.get(reverse("lichca:personal_schedule") + "?tuan=2026-11-23")
             self.assertEqual(a_nv01.public_code, "CA01-NV01")
             self.assertContains(sched_resp, '<code class="code-pill">CA01-NV01</code>')
-            self.assertContains(sched_resp, f'href="/doi-ca/tao/?phan_cong={a_nv01.public_code}">Đổi ca</a>')
+            self.assertContains(sched_resp, reverse("lichca:swap_create", args=[a_nv01.public_code]))
 
             self.assertEqual(emp_client.get(reverse("lichca:manage_swaps")).status_code, 403)
 
@@ -357,10 +372,19 @@ class SwapWebViewTests(TestCase):
                 "assignment_b_code": a_nv04.public_code.lower(),
                 "csrfmiddlewaretoken": emp_client.cookies["csrftoken"].value,
             })
-            self.assertRedirects(post_resp, reverse("lichca:my_swaps"))
-            self.assertContains(emp_client.get(reverse("lichca:my_swaps")), "Chờ duyệt")
+            swap = SwapRequest.objects.get(assignment_a=a_nv01, assignment_b=a_nv04)
+            self.assertRedirects(post_resp, reverse("lichca:swap_detail", args=[swap.pk]))
+            self.assertContains(emp_client.get(reverse("lichca:my_swaps")), "Chờ đối tác")
 
             swap = SwapRequest.objects.get(assignment_a=a_nv01, assignment_b=a_nv04)
+            partner_client = Client(enforce_csrf_checks=True)
+            partner_client.force_login(a_nv04.employee.user)
+            partner_client.get(reverse("lichca:swap_detail", args=[swap.pk]))
+            consent = partner_client.post(reverse("lichca:swap_respond", args=[swap.pk]), {
+                "action": "accept",
+                "csrfmiddlewaretoken": partner_client.cookies["csrftoken"].value,
+            })
+            self.assertEqual(consent.status_code, 302)
 
             other_client = Client(enforce_csrf_checks=True)
             self._login(other_client, other_manager.username, pw)
@@ -383,12 +407,12 @@ class SwapWebViewTests(TestCase):
                 "csrfmiddlewaretoken": mgr_client.cookies["csrftoken"].value,
             })
             self.assertEqual(bad_reject.status_code, 200)
-            self.assertContains(bad_reject, "Vui lòng nhập lý do từ chối.")
+            self.assertContains(bad_reject, "Hãy ghi lý do từ chối")
 
             approve_resp = mgr_client.post(reverse("lichca:swap_approve", args=[swap.pk]), {
                 "csrfmiddlewaretoken": mgr_client.cookies["csrftoken"].value,
             })
-            self.assertRedirects(approve_resp, manage_url)
+            self.assertRedirects(approve_resp, reverse("lichca:swap_detail", args=[swap.pk]))
             self.assertContains(mgr_client.get(manage_url), "Đã duyệt")
 
         self.assertEqual(set(ca01.assignment_set.values_list("employee__code", flat=True)), {"NV04", "NV05"})
@@ -402,7 +426,7 @@ class SwapWebViewTests(TestCase):
 
         with patch("lichca.services.timezone", wraps=timezone) as s_clock:
             s_clock.now.return_value = berlin_time(11, 20, 10, 0)
-            swap = request_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
+            swap = confirmed_swap(user_nv01, a_nv01.public_code, a_nv04.public_code)
 
         Evidence.objects.filter(employee__code="NV04", evidence_type__code="GIAY_BEP").update(
             valid_until=berlin_time(11, 22, 0, 0).date(),
@@ -425,6 +449,6 @@ class SwapWebViewTests(TestCase):
             "reason": "NV04 cần gia hạn GIAY_BEP trước khi đổi.",
             "csrfmiddlewaretoken": mgr_client.cookies["csrftoken"].value,
         })
-        self.assertRedirects(reject_resp, manage_url)
+        self.assertRedirects(reject_resp, reverse("lichca:swap_detail", args=[swap.pk]))
         self.assertContains(mgr_client.get(manage_url), "Từ chối")
         self.assertContains(mgr_client.get(manage_url), "NV04 cần gia hạn GIAY_BEP trước khi đổi.")

@@ -10,11 +10,11 @@ from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Assignment, Branch, Employee, Evidence, ManagerBranch, ScheduleGate, Shift
+from .models import Assignment, Branch, Employee, Evidence, ManagerBranch, ScheduleGate, Shift, ShiftEvent
 from .schedule_lock import lock_schedule
 from .services import AssignmentRejected, assign_employee, publish_shift
 from .state_tokens import evidence_edit_token
-from .test_assignments import berlin_time, seed_ca01
+from .test_assignments import berlin_time, make_hr, seed_ca01
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
@@ -144,12 +144,14 @@ class PublicationAcceptanceTests(TransactionTestCase):
 
         self.assertEqual(clients["NV02"].get(f"{personal}{employees['NV01'].pk}/", week).status_code, 404)
 
-    def test_q4_warns_after_shortening_nv01_evidence_and_keeps_ca01_published(self):
+    def test_q4_hr_blocks_then_restores_the_published_assignment_before_start(self):
         ScheduleGate.objects.get_or_create(id=1)
         manager, shift = seed_ca01(self.password)
         detail = reverse("lichca:shift_detail", args=[shift.pk])
         publish = reverse("lichca:shift_publish", args=[shift.pk])
         manager_client = self.login_client(manager, reverse("lichca:shift_list"))
+        hr = make_hr(shift.branch, password=self.password)
+        hr_client = self.login_client(hr, reverse("lichca:employee_list"))
         warning = "Ca đã công bố cần rà soát"
         nv01 = Employee.objects.get(code="NV01")
         nv01.user = get_user_model().objects.create_user(username="demo_nv01", password=self.password)
@@ -157,8 +159,7 @@ class PublicationAcceptanceTests(TransactionTestCase):
         personal = reverse("lichca:personal_schedule")
         nv01_client = self.login_client(nv01.user, personal)
 
-        with patch("lichca.services.timezone", wraps=timezone) as clock:
-            clock.now.return_value = berlin_time(11, 20, 9)
+        with patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 9)) as now:
             for code in ("NV01", "NV05"):
                 assign_employee(manager, shift.code, code)
             self.assertNotContains(manager_client.get(detail), warning)
@@ -168,15 +169,16 @@ class PublicationAcceptanceTests(TransactionTestCase):
             roster = shift.assignment_set.order_by("pk").values()
             published_state, published_roster = state.get(), list(roster)
             self.assertEqual(published_state["status"], Shift.Status.PUBLISHED)
-            self.assertEqual(published_state["published_at"], clock.now.return_value)
+            self.assertEqual(published_state["published_at"], now.return_value)
             self.assertEqual(published_state["published_by_id"], manager.pk)
 
-            clock.now.return_value = berlin_time(11, 20, 10)
+            now.return_value = berlin_time(11, 20, 10)
             document = nv01.evidence_set.get(reference="NV01-GIAY_BEP")
             evidence_edit = reverse("lichca:evidence_edit", args=[nv01.pk, document.pk])
             employee_detail = reverse("lichca:employee_detail", args=[nv01.pk])
+            hr_client.get(evidence_edit)
             self.assertRedirects(self.post(
-                manager_client, evidence_edit, evidence_type=document.evidence_type_id,
+                hr_client, evidence_edit, evidence_type=document.evidence_type_id,
                 issued_on=document.issued_on.isoformat(), valid_from=document.valid_from.isoformat(),
                 valid_until="2026-11-22",
                 expected_state=evidence_edit_token(document),
@@ -189,15 +191,19 @@ class PublicationAcceptanceTests(TransactionTestCase):
             self.assertContains(response, warning)
             self.assertContains(response, "GIAY_BEP của NV01 hết hạn ngày 22/11/2026")
             self.assertContains(response, "Đã công bố")
-            self.assertContains(response, "2/2 người")
+            self.assertContains(response, "1/2 người")
             self.assertEqual([(issue.code, issue.employee) for issue in response.context["review_issues"]], [
                 ("DOCUMENT_EXPIRED", "NV01"),
             ])
             self.assertEqual(state.get(), published_state)
-            self.assertEqual(list(roster.all()), published_roster)
+            self.assertEqual(shift.assignment_set.get(employee=nv01).state, Assignment.State.ACTION_REQUIRED)
+            self.assertContains(manager_client.get(reverse("lichca:shift_list")), "Ca cần xử lý")
+            self.assertEqual(shift.events.get(kind=ShiftEvent.Kind.BLOCKED).actor_id, hr.pk)
 
             personal_response = nv01_client.get(personal, {"tuan": "2026-11-23"})
             self.assertContains(personal_response, "CA01")
+            self.assertContains(personal_response, "Không được làm ca này")
+            self.assertEqual(personal_response.context["shifts"], [])
             self.assertNotContains(personal_response, "GIAY_BEP")
             self.assertEqual(nv01_client.get(detail).status_code, 404)
             manager_cn02 = get_user_model().objects.create_user(username="manager_cn02", password=self.password)
@@ -207,12 +213,17 @@ class PublicationAcceptanceTests(TransactionTestCase):
 
             evidence_add = reverse("lichca:evidence_add", args=[nv01.pk])
             self.assertRedirects(self.post(
-                manager_client, evidence_add, evidence_type=document.evidence_type_id,
+                hr_client, evidence_add, evidence_type=document.evidence_type_id,
                 issued_on="2026-11-20", valid_from="2026-11-20", valid_until="2026-11-23",
                 reference="NV01-GIAY_BEP-Q4-GIAHAN",
             ), employee_detail, fetch_redirect_response=False)
             self.assertNotContains(manager_client.get(detail), warning)
             self.assertEqual(state.get(), published_state)
+            self.assertEqual(list(roster.all()), published_roster)
+            self.assertTrue(shift.events.filter(kind=ShiftEvent.Kind.RESTORED).exists())
+        restored_page = nv01_client.get(personal, {"tuan": "2026-11-23"})
+        self.assertEqual([shift.code for shift in restored_page.context["shifts"]], ["CA01"])
+        self.assertContains(restored_page, '<th scope="row">CA01</th>', count=1, html=True)
 
 
 class PublicationRuleTests(TestCase):
@@ -250,7 +261,7 @@ class PublicationRuleTests(TestCase):
             publish_shift(self.manager, self.shift.code)
 
         self.assertEqual([(issue.employee, issue.code) for issue in rejected.exception.evaluation.issues], [
-            ("NV01", "REST_SHORT"),
+            ("NV01", "REST_SHORT"), ("NV01", "HOURS_EXCEEDED"),
         ])
         self.shift.refresh_from_db()
         self.assertEqual(self.shift.status, Shift.Status.DRAFT)
@@ -288,20 +299,21 @@ class PublicationRuleTests(TestCase):
         self.assertEqual(repeated.published_at, first.published_at)
         self.assertEqual(repeated.published_by_id, self.manager.pk)
 
-    def test_q4_warning_requires_a_shift_that_is_published_and_has_not_started(self):
+    def test_q4_live_review_applies_to_published_work_through_the_end_of_the_shift(self):
         self.client.force_login(self.manager)
         detail = reverse("lichca:shift_detail", args=[self.shift.pk])
         evidence = Evidence.objects.filter(reference="NV01-GIAY_BEP")
 
-        with patch("lichca.services.timezone", wraps=timezone) as clock:
-            clock.now.return_value = berlin_time(11, 20, 9)
+        with patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 9)) as now:
             original_expiry = evidence.get().valid_until
             evidence.update(valid_until=date(2026, 11, 22))
             self.assertNotContains(self.client.get(detail), "Ca đã công bố cần rà soát")
             evidence.update(valid_until=original_expiry)
             publish_shift(self.manager, self.shift.code)
             evidence.update(valid_until=date(2026, 11, 22))
-            clock.now.return_value = self.shift.start_at
+            now.return_value = self.shift.start_at
+            self.assertContains(self.client.get(detail), "Ca đã công bố cần rà soát")
+            now.return_value = self.shift.end_at
 
             response = self.client.get(detail)
             self.assertNotContains(response, "Ca đã công bố cần rà soát")

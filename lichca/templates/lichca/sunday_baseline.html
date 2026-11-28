@@ -1,4 +1,5 @@
 {% extends "lichca/base.html" %}
+{% load static %}
 
 {% block title %}Lịch nền Chủ nhật · {{ employee.code }}{% endblock %}
 
@@ -7,24 +8,37 @@
     <h1>Lịch nền Chủ nhật · {{ employee.code }}</h1>
     <p>{{ employee.display_name }} · {{ employee.home_branch }}</p>
     <p>Chỉ ghi việc làm ngoài các ca trong ứng dụng. Chọn “Chưa có thông tin” khi chưa được xác nhận;
-       lựa chọn này xóa thông tin của ngày đó nếu đã có. Không tự coi ngày trước khi vào làm là ngày nghỉ.</p>
+       lựa chọn này xóa thông tin của ngày đó nếu đã có. Lịch nền chỉ xét Chủ nhật từ ngày vào làm.</p>
     <form class="panel entry-form" method="get">
+        <input type="hidden" name="next" value="{{ next }}">
         {{ year_form.as_div }}
         <button type="submit">Xem năm</button>
     </form>
     {% if form %}
-        <p>Đã có thông tin cho {{ known_count }}/{{ form.day_fields|length }} Chủ nhật.</p>
-        <p class="muted">Dữ liệu thiếu vẫn chặn phân ca. Quy tắc demo yêu cầu ít nhất 15 Chủ nhật nghỉ mỗi năm;
-           cách xử lý năm vào làm chờ xác nhận Q3.</p>
+        {% if form.day_fields %}
+        <p>Đã có thông tin cho {{ form.known_count }}/{{ form.day_fields|length }} Chủ nhật trong kỳ.</p>
+        <p class="muted">Quỹ nghỉ theo quy tắc DT05: ít nhất <strong>{{ form.required_sundays_off }}</strong> Chủ nhật trong kỳ. Thiếu dữ liệu sẽ chặn phân ca Chủ nhật.</p>
         <form class="panel entry-form baseline-form" method="post">
             {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
             {{ form.non_field_errors }}
             {% for hidden in form.hidden_fields %}{{ hidden.errors }}{{ hidden }}{% endfor %}
-            <div class="sunday-grid">
-                {% for field in form.visible_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}
+            <div class="actions" data-baseline-tools hidden>
+                <label><input type="checkbox" data-unknown-only> Chỉ hiện ngày chưa có thông tin</label>
+                <label>Gán cho ngày đã chọn <select data-bulk-value><option value="off">Không làm ngoài ứng dụng</option><option value="worked">Có làm ngoài ứng dụng</option><option value="unknown">Chưa có thông tin</option></select></label>
+                <button type="button" class="secondary" data-bulk-apply>Áp dụng cho ngày đã chọn</button>
             </div>
+            <div class="sunday-grid">{% for month, fields in form.months %}
+                <section class="sunday-month"><h2>Tháng {{ month }}</h2>
+                {% for field in fields %}<div class="sunday-choice" data-sunday><input type="checkbox" aria-label="Chọn ngày {{ field.label }}" data-sunday-select hidden><div>{{ field.as_field_group }}</div></div>{% endfor %}
+                </section>
+            {% endfor %}</div>
             <button type="submit">Lưu lịch nền</button>
         </form>
-        <p><a href="?year={{ form.initial.year }}">Tải lại lịch nền đã lưu</a></p>
+        <p><a href="?year={{ form.initial.year }}&next={{ next|urlencode }}">Tải lại lịch nền đã lưu</a></p>
+        {% else %}
+            <p>Không có Chủ nhật nào thuộc thời gian làm việc trong năm đã chọn.</p>
+        {% endif %}
     {% endif %}
+    <script src="{% static 'lichca/entry.js' %}" defer></script>
 {% endblock %}
