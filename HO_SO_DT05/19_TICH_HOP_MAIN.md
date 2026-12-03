@@ -97,3 +97,9 @@ Nhật ký cục bộ trên máy Hiệp: `.local/hiep-check-20261203/migrations.
 Đã đối chiếu yêu cầu, thiết kế, T01–T15, tổng hợp kỹ thuật Q1–Q6, hướng dẫn Windows và mẫu biên bản với mã nguồn: HR ghi hồ sơ/minh chứng/lịch nền; Quản lý/Điều phối ghi lịch theo phạm vi; hỗ trợ nhiều lần nghỉ; quỹ Chủ nhật theo kỳ vào làm; xử lý ca sau công bố; đối tác đồng ý trước khi quản lý duyệt đổi. Các bản trình duyệt và ảnh/xuất Word/PDF trước đó giữ làm lịch sử của đợt soạn, không đổi thành bằng chứng nghiệm thu mới.
 
 **Chung** tiếp nhận cùng bản, migrate trên SQL Server riêng và làm các bài M3/M4 trong [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md). Ghi tên máy, bản mã, người thực hiện và kết quả vào [biên bản](MAU_BIEN_BAN_KIEM_THU_M3.md). **Cả hai** bổ sung nhật ký cá nhân, xác nhận nghiệp vụ và đánh giá mốc với người hướng dẫn. Lượt này chỉ xác nhận kỹ thuật trên máy Hiệp.
+
+### Bằng chứng chia sẻ theo commit đã chốt
+
+Mã sửa và kênh phối hợp được commit tại `22c7cb1b9769e0b5f2aff2fcd714dc2b5e6e71e4`. Công cụ mới chạy đầy đủ trên chính commit đó, không có thay đổi mã local: **192/192 Django đạt trong 228,949 giây**, **7/7 import SQL đạt**, 5 kiểm môi trường đạt. Lượt chạy trên `hiepnh` từ 15:17:07 đến 15:22:11 ngày 03/12/2026 UTC+07:00.
+
+[Bằng chứng JSON và log từng lệnh](../PHOI_HOP_AI/hiep/bang_chung/20261203-151706-ed5a1d/ket_qua.json) đã được đối chiếu log SHA-256 và dấu vân tay mã chạy. [Trạng thái Hiệp](../PHOI_HOP_AI/hiep/TRANG_THAI.md) ghi bản cần nhận; [thư HIEP-002](../PHOI_HOP_AI/trao_doi/20261203-HIEP-002.md) hướng dẫn Chung phản hồi. Các commit bổ sung báo cáo không thay mã ứng dụng đã kiểm. Công cụ phối hợp có bộ kiểm riêng **7/7 đạt**, không tính cộng vào 192 test ứng dụng.

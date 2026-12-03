@@ -4,8 +4,8 @@ Thư mục này đi cùng repo Git. Khi Chung clone/pull, bản sao trên máy C
 
 ## Đọc khi bắt đầu mỗi lượt
 
-1. Đọc [hướng dẫn trong thư mục](AGENTS.md), [trạng thái Hiệp](hiep/TRANG_THAI.md), [trạng thái Chung](chung/TRANG_THAI.md) và các thư mới trong [trao_doi](trao_doi/20261203-HIEP-001.md).
-2. Chạy `git status --short --branch`. Khi thư mục làm việc sạch, dùng `git pull --ff-only origin main`, rồi đọc lại trạng thái/thư nếu có cập nhật. Giữ công việc chưa commit của chủ máy; không tự reset, clean hoặc ghi đè để pull.
+1. Đọc [hướng dẫn trong thư mục](AGENTS.md), [trạng thái Hiệp](hiep/TRANG_THAI.md), [trạng thái Chung](chung/TRANG_THAI.md) và các thư mới trong [trao_doi](trao_doi/).
+2. Chạy `git status --short --branch`. Khi thư mục làm việc sạch, dùng `git switch main` rồi `git pull --ff-only origin main`, sau đó đọc lại trạng thái/thư nếu có cập nhật. Giữ công việc và nhánh đang làm của chủ máy; không tự reset, clean hoặc ghi đè để pull. Các lệnh commit/push bên dưới thực hiện trên nhánh `main`.
 3. Đối chiếu SHA trong báo cáo với mã đang dùng. Trạng thái viết bằng lời là tự báo cáo; kết quả được đối chiếu bằng commit, dấu vân tay mã chạy, log và biên bản giao diện.
 
 ## Nội dung và người cập nhật
@@ -67,7 +67,7 @@ git pull --rebase origin main
 git push origin main
 ```
 
-Chỉ rebase các commit local chưa push của lượt mình. Nếu có xung đột, đọc nội dung hai bên, giữ bằng chứng mới của cả hai và giải quyết đúng phạm vi; không force push. Kiểm SHA local và `git ls-remote origin refs/heads/main` sau push. AI máy còn lại pull, kiểm bằng chứng và gửi thư đối chiếu, thay vì ghi trực tiếp rằng máy kia đã đạt.
+Chỉ rebase các commit local chưa push của lượt mình. Nếu pull/rebase làm đổi SHA nguồn đã kiểm hoặc mã chạy, thu lại bằng chứng theo SHA mới trước khi gửi, giữ nguyên lượt cũ làm lịch sử. Nếu có xung đột, đọc nội dung hai bên, giữ bằng chứng mới của cả hai và giải quyết đúng phạm vi; không force push. Kiểm SHA local và `git ls-remote origin refs/heads/main` sau push. AI máy còn lại pull, kiểm bằng chứng và gửi thư đối chiếu, thay vì ghi trực tiếp rằng máy kia đã đạt.
 
 ## Kiểm công cụ phối hợp
 
