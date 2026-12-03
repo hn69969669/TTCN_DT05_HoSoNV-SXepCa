@@ -8,6 +8,7 @@
 2. Chạy `git status --short --branch`. Đọc các thay đổi đang có trong phần sắp sửa. Dùng `rg` để tìm điểm vào, model, dịch vụ và kiểm thử liên quan. Giữ phần việc đang làm của thành viên khác.
 3. Chọn đúng tài liệu trong bảng dưới. Kiểm tra lại bằng code, migration, câu trả lời nghiệp vụ hoặc kết quả chạy cùng phiên bản. Một URL trong tài liệu thiết kế chỉ thể hiện ý định cho đến khi tìm thấy route và view tương ứng.
 4. Nếu yêu cầu là **“tiếp tục”**, tìm đầu việc đầu tiên chưa đạt trong [hướng dẫn Hiệp và Chung](HO_SO_DT05/06_BUOC_TIEP_THEO.md). Nêu người thực hiện, điều kiện đầu vào và một thao tác phải chạy được cuối buổi. Nếu mã nguồn đã vượt tài liệu, tiếp tục từ phần thiếu thực tế.
+5. Khi phối hợp giữa hai máy, đọc [PHOI_HOP_AI](PHOI_HOP_AI/README.md), trạng thái Hiệp/Chung và các thư mới trước khi tiếp tục. AI chỉ cập nhật trạng thái và bằng chứng của máy mình; phản hồi bằng thư mới có ID, commit và log. Dùng quy trình pull/kiểm bằng chứng/commit/push trong thư mục để không suy diễn kết quả máy khác.
 
 | Cần quyết định | Nguồn trong repo |
 |---|---|

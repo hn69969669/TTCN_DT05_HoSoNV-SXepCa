@@ -15,8 +15,9 @@ Mỗi thành viên sao chép mẫu này và điền theo lượt tự chạy. D�
 | Hạng mục | Kết quả quan sát | Trạng thái / minh chứng |
 |---|---|---|
 | Xác minh bản bàn giao, cài từ cơ sở dữ liệu mới | | |
-| Cấu hình, hai migration, nạp lại `Created 0 records` | | |
-| Django và kiểm nhập SQL | | |
+| Cấu hình, 7 migration đều [X] đến 0006; nạp lại `Created 0 records` trên bộ mẫu mới | | |
+| Django: số thực chạy/đạt/trượt/bỏ qua; đối chiếu bộ 192 bài | | |
+| Import SQL độc lập: 7 PASS và dọn database thử | | |
 | T02/T03 và T12, giấy hết hạn, thiếu đào tạo và giờ ca sai | | |
 | T01/T08, CA01 nháp ở 1/2 và ẩn khỏi lịch cá nhân | | |
 | T04/T11, chặn trùng giờ và truy cập ngoài chi nhánh | | |
@@ -24,6 +25,10 @@ Mỗi thành viên sao chép mẫu này và điền theo lượt tự chạy. D�
 | Khởi động lại web và kiểm lại kết quả trên | | |
 | Hai tab NV05, giữ trạng thái ngừng hoạt động | | |
 | Hai tab giấy NV01, giữ hạn 22/11 và tiếp tục chặn xếp CA01 | | |
+| M4: tạo ca hai lần nghỉ, tải lại đúng 480 phút làm thực | | |
+| M4: gửi WAITING_PARTNER, đối tác đồng ý PENDING, quản lý duyệt APPROVED và hai lịch đổi đúng | | |
+| M4: đối tác từ chối DECLINED, quản lý từ chối REJECTED, mất điều kiện chặn duyệt | | |
+| M4/Q3/Q4: quỹ năm vào làm, quyền HR/Điều phối và xử lý sau công bố | | |
 
 **Lỗi và kết quả chạy lại**
 
@@ -33,4 +38,4 @@ Mỗi thành viên sao chép mẫu này và điền theo lượt tự chạy. D�
 
 **Kết luận kỹ thuật trên máy này**
 
-Ghi **Đạt** khi hoàn thành các hạng mục bắt buộc. Nếu có hạng mục trượt hoặc chưa chạy, ghi rõ hạng mục còn thiếu và người xử lý tiếp. [Quy trình kiểm thử](15_HUONG_DAN_KIEM_THU_WINDOWS.md)
+Ghi rõ phạm vi kết luận **M3** hay **M3–M4**, rồi ghi **Đạt** khi hoàn thành các hạng mục bắt buộc tương ứng. Nếu có hạng mục trượt hoặc chưa chạy, nêu phần còn thiếu và người xử lý tiếp. Không tự điền kết quả máy khác hoặc trạng thái mốc đã được duyệt. [Quy trình kiểm thử](15_HUONG_DAN_KIEM_THU_WINDOWS.md)

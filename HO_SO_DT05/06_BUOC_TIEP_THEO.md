@@ -1,5 +1,17 @@
 # Việc tiếp theo của Hiệp và Chung
 
+**Kênh bàn giao hai máy:** dùng [PHOI_HOP_AI](../PHOI_HOP_AI/README.md) để đọc trạng thái, thu thập bằng chứng gắn commit và gửi phản hồi qua Git. AI máy Chung cập nhật thư mục `chung/`; AI máy Hiệp cập nhật `hiep/`. Thư mới dẫn ID thư trước, không ghi thay kết quả máy kia.
+
+**Điểm tiếp tục sau lượt hoàn thiện phần Hiệp ngày 03/12/2026.** Hai test phân công đã chọn rõ tuần mẫu 23/11/2026; bộ đầy đủ đạt **192/192**, kiểm riêng hai test với ngày hiện tại mô phỏng 12/04/2027 đạt **2/2**, import SQL chạy riêng đạt **7/7**. `DT05_Demo` trên máy Hiệp đã áp dụng đủ migration đến `0006_merge_assignment_codes`, giữ số bản ghi và mã phân công cũ. Đặc tả, thiết kế, nghiệm thu và hướng dẫn Windows đã đồng bộ với quyền HR/Điều phối, nhiều lần nghỉ, Q3/Q4 và xác nhận đối tác. [Chi tiết và nhật ký kiểm](19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026)
+
+**Chung thực hiện tiếp.** Đầu vào là đúng bản mã có sửa ngày 03/12 (nền `6999803` kèm thay đổi này, hoặc cùng manifest bàn giao), Python 3.13, ODBC 17/18 và SQL Server riêng. Làm theo [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md), kiểm đủ 7 migration và ghi kết quả từ chính máy mình vào [biên bản](MAU_BIEN_BAN_KIEM_THU_M3.md). Thao tác cuối buổi: tạo ca 09:00–17:30 có hai lần nghỉ 15 phút, tải lại thấy 480 phút làm thực; sau đó dùng ba tài khoản gửi, xác nhận và duyệt một hoán đổi giữa hai ca tương lai, mở lại cả hai lịch để đối chiếu.
+
+**Cả hai bổ sung hồ sơ nghiệm thu.** Gắn sản phẩm cá nhân vào nhật ký, nhận xác nhận nghiệp vụ/phạm vi M2 và đánh giá M3 từ người hướng dẫn. Kết quả trên máy Hiệp chưa thay cho minh chứng máy Chung hoặc trạng thái mốc chính thức.
+
+## Lịch sử các lần bàn giao trước ngày 03/12
+
+Các mục sau ghi phiên bản và kết quả của từng lượt trước; dùng điểm tiếp tục ngày 03/12 ở trên khi triển khai hiện tại.
+
 **Điểm tiếp tục sau tích hợp main ngày 28/11.** Hiệp bàn giao [bản ghép hai nhánh](19_TICH_HOP_MAIN.md), giữ tổng quan/cảnh báo, mã phân công dễ đọc và luồng lập ca/đổi ca mới. Chung cập nhật cùng commit, chạy migration đến `0006_merge_assignment_codes` bằng SQL Server riêng. Thao tác cuối buổi: tạo ca có hai lần nghỉ, kiểm tổng thời gian rồi gửi, xác nhận và duyệt một đổi ca giữa hai ca tương lai. Ghi minh chứng trên máy Chung.
 
 **Điểm tiếp tục sau bản 0.7.** Hiệp bàn giao phần lập ca nhiều lần nghỉ và đổi ca có xác nhận đối tác theo [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md). Chung dùng cùng bản mã, migration và SQL Server riêng để thử các vai trò. Thao tác cuối buổi gồm tạo ca hai lần nghỉ rồi gửi, xác nhận và duyệt một hoán đổi giữa hai ca tương lai. Ghi kết quả thực tế trên máy Chung và các xác nhận còn thiếu.

@@ -1,21 +1,23 @@
 # Biên bản trao đổi nghiệp vụ và xác nhận M2
 
+**Đối chiếu kỹ thuật ngày 03/12/2026.** Bảng tổng hợp ngay dưới phần tiếp nhận phản ánh mã nguồn tích hợp 0006. Yêu cầu, quyền, công thức mô phỏng và kịch bản hiện hành nằm ở [02](02_YEU_CAU.md), [03](03_THIET_KE.md), [04](04_NGHIEM_THU.md). Các phiếu trao đổi ngày 20/11 và ô phản hồi/xác nhận bên dưới giữ làm hồ sơ lịch sử; chỉ điền người, ngày và kết luận khi có minh chứng thực tế.
+
 **Q5 cập nhật ngày 27/11/2026 theo lựa chọn của người dùng.** Chủ ca tự bật Sẵn sàng đổi, người gửi chọn ca được chia sẻ cùng chi nhánh, đối tác đồng ý rồi quản lý quyết định. Đơn mới có bước Chờ đối tác. Các yêu cầu cũ đang chờ cần đối tác xác nhận, lịch sử đã kết thúc được giữ. Xem [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md). Xác nhận chính thức của đơn vị tiếp tục ghi theo minh chứng thực tế.
 
 **DT05 · Nhóm N01 · Bản trình duyệt 0.3 ngày 20/11/2026**
 
 **Phản hồi tiếp theo ngày 27/11.** Hiệp yêu cầu bổ sung Q3 cho người vào làm giữa năm. Với Q4, ca tương lai phải đánh dấu và khóa người mất điều kiện, quản lý xử lý thay người, giảm định biên hoặc hủy, HR xác minh để khôi phục trước giờ ca. Nhóm ghi nhận phân vai Q6 gồm HR, quản lý chi nhánh và điều phối theo phạm vi được giao. Xem [cách áp dụng ở bản 0.6](17_CA_SAU_CONG_BO_VA_CHU_NHAT.md). Mục 4 được phản hồi “ok”. Minh chứng cá nhân và kết quả chạy trên máy Chung được ghi theo lượt thực tế.
 
-**Tiếp nhận ngày 27/11/2026:** đã nhận [câu trả lời do người dùng cung cấp](phan_hoi_phap_ly_20261127.txt) cho phần pháp lý Q1–Q3, Q5, Q6; đối chiếu và triển khai theo [bản cập nhật 0.5](16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md). Đây là phản hồi pháp lý một phần, chưa có tên người trả lời và xác nhận quy trình/phạm vi của người hướng dẫn hoặc doanh nghiệp. Bảng bên dưới giữ nội dung đã trình ngày 20/11; các điểm kỹ thuật thay thế được ghi trong bản 0.5.
+**Tiếp nhận ngày 27/11/2026:** đã nhận [câu trả lời do người dùng cung cấp](phan_hoi_phap_ly_20261127.txt) cho phần pháp lý Q1–Q3, Q5, Q6; triển khai qua các bản 0.5–0.7 và tích hợp 0006. Đây là phản hồi pháp lý một phần, chưa có tên người trả lời và xác nhận quy trình/phạm vi của người hướng dẫn hoặc doanh nghiệp. Bảng tổng hợp dưới đây được cập nhật theo mã nguồn ngày 03/12; phần Q1–Q6 đã trình ngày 20/11 được giữ ở các mục sau.
 
 | Mục | Đã tiếp nhận và xử lý | Còn cần xác nhận |
 |---|---|---|
 | Q1 | Kiểm IfSG ban đầu tại mốc làm thực phẩm lần đầu, nguồn cấp, ngày cấp không hồi tố; hướng dẫn lại 24 tháng và hồ sơ tham gia; tách LMHV khỏi giấy nội bộ. | Hoạt động và danh mục theo từng vị trí; người có trách nhiệm kiểm chứng và nguồn hồ sơ thực tế. |
 | Q2 | Thêm kiểm nghỉ nội ca; M3 giữ 8 giờ trong cửa sổ 24 giờ và nghỉ 11 giờ, chưa bật ngoại lệ có bù. | Chấp thuận phạm vi mô phỏng; dữ liệu nhiều chủ sử dụng, ca gãy, bình quân, ca đêm và bù nghỉ nếu triển khai. |
-| Q3 | Giữ quỹ 15 Chủ nhật cho bộ mẫu đủ năm; chặn bằng `NEED_DATA` ở năm vào làm giữa năm. | Căn cứ/công thức/làm tròn tỷ lệ; lịch nền thực tế, ngày nghỉ bù, ngày lễ theo bang và thỏa ước nếu có. |
-| Q4 | Không có câu trả lời nội bộ mới. | Người công bố và quy trình sửa/đổi người, cảnh báo sau công bố. |
-| Q5 | Ghi nhận phải kiểm lại điều kiện cả hai người khi duyệt. | Quy trình đồng ý, người duyệt, đơn lỗi thời; thực hiện ở M4. |
-| Q6 | Giảm dữ kiện hồ sơ trong phản hồi cho quản lý ngoài chi nhánh chủ quản. | Ma trận quyền và trường được chia sẻ theo quy trình doanh nghiệp. |
+| Q3 | Quỹ DT05 là `ceil(15 × số Chủ nhật trong kỳ làm việc / số Chủ nhật cả năm)`. Chỉ yêu cầu lịch nền từ ngày vào làm; thiếu hàng mới trả `NEED_DATA`/`SUNDAY_DATA_MISSING`. | Đơn vị xác nhận công thức mô phỏng/làm tròn, nguồn lịch nền, nghỉ bù, ngày lễ và ngoại lệ thực tế. |
+| Q4 | Đánh dấu người mất điều kiện ở ca tương lai; HR khôi phục trước khi bị gỡ; quản lý/Điều phối gỡ, thay người, giảm định biên hoặc hủy có lý do. Người thay chờ công bố cập nhật, có lịch sử và chặn form cũ. | Đầu mối công bố/xử lý, cách thông báo và phê duyệt quy trình vận hành tại đơn vị. |
+| Q5 | Chủ động chia sẻ ca → gửi WAITING_PARTNER → đúng đối tác đồng ý PENDING → quản lý/Điều phối duyệt. Kiểm hai lịch, chống duyệt lặp/đơn lỗi thời và rollback đã có trong mã nguồn. | Đơn vị/người hướng dẫn xác nhận quy trình đồng ý, người duyệt và giới hạn cùng chi nhánh trong phạm vi M4. |
+| Q6 | HR ghi hồ sơ/minh chứng/lịch nền; quản lý đọc hồ sơ trong phạm vi; quản lý/Điều phối được giao ghi lịch. Thông báo liên chi nhánh và cho Điều phối chỉ chứa dữ kiện tối thiểu. | Ma trận quyền, trường được chia sẻ và đầu mối xác minh theo quy trình doanh nghiệp. |
 
 **Trạng thái biên bản** · Ngày 20/11/2026, nhóm xác nhận chưa có trao đổi hoặc phản hồi M2 để ghi nhận. Hai ô người hướng dẫn và người phụ trách nghiệp vụ của N01 còn trống khi đối chiếu bảng chương trình. Hiệp chuẩn bị ví dụ và căn cứ. Chung ghi ý kiến, quyết định và việc còn mở. [Đăng ký nhóm N01](https://docs.google.com/spreadsheets/d/1NY6msgE6lJuXRuEuBP4bVPVmSU7FKnFBtdhE9q2dKEU/edit?gid=1611919510#gid=1611919510&range=I5:J5)
 

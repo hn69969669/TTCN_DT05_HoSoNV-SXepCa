@@ -2,7 +2,11 @@
 
 Nhóm N01 — Nguyễn Hữu Hiệp và Lê Thành Chung.
 
+**Phối hợp AI hai máy:** đọc [trạng thái Hiệp/Chung, thư trao đổi và công cụ đối chiếu bằng chứng](PHOI_HOP_AI/README.md). Chung pull main để nhận cùng thư mục, chạy kiểm trên máy mình rồi push báo cáo và câu hỏi trong đó.
+
 Dự án dùng Django 5.2, Python 3.13 và SQL Server qua mssql-django/pyodbc.
+
+**Kiểm lại phần Hiệp ngày 03/12/2026:** sửa hai test chọn tuần mẫu, đạt **192/192 kiểm thử SQL Server**, **2/2 kiểm ngày tương lai** và **7/7 kiểm import SQL**. Database `DT05_Demo` đã lên đủ migration 0006, giữ nguyên dữ liệu và mã phân công cũ. [Kết quả và phần Chung cần kiểm độc lập](HO_SO_DT05/19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026).
 
 **Bản tích hợp ngày 28/11/2026** ghép giao diện tổng quan/cảnh báo và mã phân công dễ đọc với lập ca nhiều lần nghỉ, vai trò HR/Điều phối và đổi ca có đối tác xác nhận. Chạy `migrate` để nối cả hai lịch sử nâng cấp tại `0006_merge_assignment_codes`. [Thay đổi, cách nâng cấp và kiểm thử](HO_SO_DT05/19_TICH_HOP_MAIN.md).
 
@@ -12,7 +16,7 @@ Dự án dùng Django 5.2, Python 3.13 và SQL Server qua mssql-django/pyodbc.
 
 **Bản kỹ thuật 0.5 ngày 27/11/2026:** tiếp nhận phần trả lời pháp lý, bổ sung kiểm chứng nhận IfSG và LMHV, nghỉ nội ca, tổng giờ trong cửa sổ 24 giờ và thông tin tối thiểu liên chi nhánh. Giữ giới hạn mô phỏng 8 giờ/11 giờ; các cơ chế bù và quyết định nội bộ còn mở. [Thay đổi, cách nâng cấp và kết quả kiểm](HO_SO_DT05/16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md).
 
-Khi nâng cấp dữ liệu đang dùng, chạy `manage.py migrate` và xác minh các trường hồ sơ IfSG mới qua **Nhân sự**. Trường thiếu tiếp tục để chưa biết và chặn thao tác liên quan; không chạy seed để tự điền nguồn pháp lý. Khi trình diễn lại, tạo database mới theo hướng dẫn Windows để có bộ mẫu 0.5 đầy đủ.
+Khi nâng cấp dữ liệu đang dùng, chạy `manage.py migrate` và kiểm `showmigrations lichca` đủ 7 mục `[X]`, gồm cả hai nhánh 0003 và điểm ghép 0006. HR xác minh các trường hồ sơ IfSG qua **Nhân sự**; trường thiếu tiếp tục để chưa biết và chặn thao tác liên quan. Migration giữ dữ liệu hiện có, không tự ghi đè bằng mẫu. Khi cần bộ mẫu đầy đủ hiện hành, tạo database thử mới theo hướng dẫn Windows.
 Khung ban đầu có trang chủ, Django Admin và ứng dụng lichca để phát triển nghiệp vụ.
 
 ## Chạy trên máy Hiệp

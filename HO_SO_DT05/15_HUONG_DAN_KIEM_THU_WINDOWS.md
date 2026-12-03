@@ -2,9 +2,9 @@
 
 **Nhóm N01 · Nguyễn Hữu Hiệp và Lê Thành Chung**
 
-**Với bản 0.6**, làm thêm [bài Q3/Q4](04_NGHIEM_THU.md#bài-bổ-sung-ngày-2711-cho-q3-và-q4). `nhansu01` chỉnh hồ sơ và minh chứng. `quanly01` xếp ca và xử lý sau công bố. Nhật ký phải ghi bản đang dùng. Số bài kiểm bên dưới thuộc bản 0.5.
+**Bản tích hợp 0006, đối chiếu ngày 03/12/2026.** Bộ hiện hành có **192 bài kiểm Django** và **7 bài kiểm import SQL**. Dùng `nhansu01` để ghi hồ sơ, minh chứng và lịch nền; `quanly01`/`dieuphoi01` tác nghiệp ca trong phạm vi được giao. Làm thêm [bài Q3/Q4](04_NGHIEM_THU.md#bài-bổ-sung-ngày-2711-cho-q3-và-q4) và luồng đổi ca có đối tác xác nhận ở mục 4.
 
-Hai thành viên dùng cùng một bản mã, tự cài trên máy mình và ghi kết quả riêng. Bản kỹ thuật 0.5 ngày 27/11 bổ sung quy tắc theo [phản hồi pháp lý](16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md), có **136 bài kiểm Django trên SQL Server** và **7 bài kiểm nhập SQL**. Các thay đổi 0.5 còn ở bản làm việc, cần dùng đúng thư mục bàn giao mới hoặc commit xuất bản sau này. Bản đối chiếu `e98bcb7` chỉ có 111 bài; bản `fe09b786` có 99 bài và còn hai lỗi ghi đè. [Báo cáo khắc phục cũ](14_KHAC_PHUC_GHI_DE_HO_SO_MINH_CHUNG.md)
+Hai thành viên dùng cùng một bản mã hoặc cùng manifest bàn giao, tự cài trên máy mình và ghi kết quả riêng. Mã nền tích hợp là `6999803`; hai test phụ thuộc tuần đã được sửa trong lượt 03/12, nên phải dùng đúng bản sửa hoặc manifest mới. Số 99/111/136 bài trong các báo cáo trước là lịch sử phiên bản. [Kết quả trên máy Hiệp và phần còn chờ Chung](19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026)
 
 ## 1. Chuẩn bị Windows và xác minh bản bàn giao
 
@@ -54,7 +54,9 @@ Mặc định dùng Windows Authentication. Nếu môi trường của bạn dù
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\import_database.ps1 -Server $sql -Database $db
 ```
 
-Script tạo môi trường Python, cài thư viện, chạy migration và nạp bộ mẫu. Kết quả phải có `DATA READY` và `Database setup completed`. Database mới có **5 chi nhánh, 10 nhân viên, 15 ca, 11 phân công, 5 đơn đổi ca mẫu** và một dòng `ScheduleGate`.
+Script tạo môi trường Python, cài thư viện, chạy migration và nạp bộ mẫu. Kết quả phải có `DATA READY` và `Database setup completed`. Bộ đầy đủ mới có **5 chi nhánh, 5 vị trí, 10 nhân viên, 49 minh chứng, 16 ca, 5 khoảng nghỉ, 11 phân công, 5 đơn đổi ca** và một dòng `ScheduleGate(id=1)`.
+
+Khi nâng database đang dùng, chạy `manage.py migrate` và `manage.py showmigrations lichca` bằng cấu hình của máy đó. Migration không tự biến bộ mẫu cũ thành bộ cài mới: giữ hồ sơ, phân công và quyết định đang có. Dùng database mới ở bước này khi cần thử bộ đầy đủ nguyên trạng; chỉ chạy `seed_demo`/`check_demo_data` trong quy trình kiểm mẫu chủ động.
 
 ```powershell
 & $py manage.py shell -c "from django.db import connection; c=connection.cursor(); c.execute('SELECT @@SERVERNAME, DB_NAME()'); print(c.fetchone())"
@@ -94,12 +96,12 @@ try {
 | Hạng mục | Kết quả mong đợi |
 |---|---|
 | Thư viện và cấu hình | `No broken requirements found` và `System check identified no issues`. |
-| Cấu trúc SQL | `[X] 0001_initial`, `[X] 0002_schedule_gate` và `No changes detected`, không kèm cảnh báo mất kết nối. |
+| Cấu trúc SQL | Cả 7 migration `lichca` đều `[X]`, gồm hai nhánh `0003_alter_assignment_public_code`/`0003_ifsg_verification` và điểm ghép `0006_merge_assignment_codes`; `No changes detected`, không cảnh báo mất kết nối. |
 | Nạp lại dữ liệu | `Created 0 records`, sau đó `DATA READY`. |
-| Django trên SQL Server | Bản 0.5: `Ran 136 tests` và `OK`. Dòng `Web startup stopped` có thể xuất hiện giữa bài mô phỏng lỗi khởi động. |
+| Django trên SQL Server | `Ran 192 tests` và `OK`. Dòng `Web startup stopped` có thể xuất hiện trong bài mô phỏng lỗi khởi động; kết luận theo dòng tổng kết cuối. |
 | Nhập SQL độc lập | **7 dòng `PASS`**, cuối lượt có `Removed disposable database`. |
 
-Django và bộ kiểm nhập SQL tự tạo và dọn database thử riêng. Nếu chỉ chạy 99 bài, xác minh lại bản bàn giao. Nếu có `FAILED`, `ERROR`, bài bị bỏ qua hoặc chạy 0 bài, lưu đoạn lỗi và xử lý trước khi đánh dấu đạt.
+Django và bộ kiểm nhập SQL tự tạo và dọn database thử riêng. Chạy hai bộ lần lượt theo khối lệnh, đợi bộ Django kết thúc trước import. Nếu số bài khác 192, xác minh bản bàn giao và ghi đúng số thực chạy. Nếu có `FAILED`, `ERROR`, bài bị bỏ qua hoặc chạy 0 bài, lưu lỗi và xử lý trước khi đánh dấu đạt.
 
 ## 4. Kiểm từ trình duyệt
 
@@ -119,8 +121,8 @@ foreach ($ten in 'quanly01','quanly02','nhansu01','dieuphoi01','demo_nv01','demo
 
 | Bài | Thao tác | Kết quả cần quan sát |
 |---|---|---|
-| T02, T03 | `quanly01` mở **Ca làm việc → CN01 → CA01**, thử chọn NV02 rồi NV03 và bấm **Lưu phân công** sau mỗi lần. | `GIAY_BEP` của NV02 hết **22/11/2026**. NV03 thiếu `IFSG_NHAC`. Mở lại CA01 từ danh sách vẫn thấy **0/2**. |
-| T12 | Từ **Tạo ca nháp**, nhập mã thử mới, chọn CN01 và vị trí BEP, nhập bắt đầu 23/11/2026 13:00, kết thúc cùng ngày 12:00, cần 1 người. Bấm **Lưu ca nháp**. | Có lỗi ở trường kết thúc. Quay về danh sách và kiểm mã vừa nhập chưa được tạo. |
+| T02, T03 | `quanly01` mở **Ca làm việc → CN01 → CA01**, xem trạng thái NV02/NV03. Người bị chặn không có nút **Thêm vào ca**. Khi cần thử bổ sung, dùng `nhansu01` xác minh đúng giấy/đào tạo rồi quản lý tải lại. | `GIAY_BEP` của NV02 hết **22/11/2026**, NV03 thiếu `IFSG_NHAC`. Trước bổ sung ca giữ **0/2**. POST trực tiếp với người không đủ điều kiện cũng bị chặn trong bộ tự động. |
+| T12 | Từ **Tạo ca nháp**, chọn mã mới, CN01/BEP, ngày 23/11/2026, vào 13:00, ra 12:00. Mở **Tùy chọn ngày và đổi giờ**, đặt **Ngày kết thúc riêng** là 22/11/2026 rồi lưu. | Biểu mẫu báo giờ/ngày kết thúc sai, không tạo mã ca. Khi không chọn ngày kết thúc riêng, giờ ra sớm hơn được hiểu là ca qua đêm hợp lệ để kiểm tiếp các quy tắc. |
 | T01, T08, T12 | Xếp NV01 vào CA01, mở lại chi tiết. Trong phiên `demo_nv01`, xem lịch đúng tuần. | CA01 **Nháp**, **1/2**. Màn hình yêu cầu đủ 2 người mới công bố. NV01 chưa thấy CA01 trong lịch. |
 | T04, T11 | Trong phiên `quanly02`, mở đường dẫn CA01 đã sao chép từ phiên CN01. Sau đó mở CA02 ở CN02, thử xếp NV01. | CA01 trả **404**. CA02 báo trùng giờ và giữ **0/1**. |
 | T01, T08 | `quanly01` thêm NV05 và bấm **Công bố ca**. Mở lại CA01 rồi vào **Lịch của tôi** của `demo_nv01`, `demo_nv05` và `demo_nv02`. | CA01 **Đã công bố**, **2/2**, có người và thời điểm công bố. NV01 và NV05 thấy CA01. NV02 không thấy. |
@@ -128,7 +130,7 @@ foreach ($ten in 'quanly01','quanly02','nhansu01','dieuphoi01','demo_nv01','demo
 
 ### Hai bài thử biểu mẫu cũ
 
-Với **mỗi bài**, dừng web, thực hiện lại bước 2 để có một database mẫu mới và khởi động lại. Mở cả hai tab sửa trước khi lưu tab A. Ở bản 0.6, hai tab sửa dùng `nhansu01`, còn thao tác xếp ca dùng `quanly01`. Ở bản 0.5, dùng `quanly01` cho cả hai việc.
+Với **mỗi bài**, dừng web, thực hiện lại bước 2 để có một database mẫu mới và khởi động lại. Mở cả hai tab sửa bằng `nhansu01` trước khi lưu tab A; dùng `quanly01` khi xếp ca. Quản lý không có quyền ghi hồ sơ/minh chứng trong bản hiện hành.
 
 | Bài | Tab A lưu trước | Tab B đang mở từ trước | Sau khi tải lại |
 |---|---|---|---|
@@ -136,6 +138,14 @@ Với **mỗi bài**, dừng web, thực hiện lại bước 2 để có một 
 | Hạn giấy NV01 | **Nhân sự → NV01 → NV01-GIAY_BEP**. Đổi **Hết hạn** từ 31/12 thành **22/11/2026** và lưu. | Chỉ đổi **Ngày cấp** thành **19/11/2026** và bấm lưu. Form báo xung đột và có liên kết tải lại. | Hạn vẫn **22/11/2026** và ngày cấp vẫn **01/01/2026**. Xếp NV01 vào CA01 ngày 23/11 bị chặn vì hết hạn, ca vẫn **0/2**. |
 
 Khi cần minh chứng riêng theo từng mã, làm thêm T05–T07 cho giờ nghỉ, tổng giờ và Chủ nhật, T12–T13 cho dữ liệu ca sai và ca qua đêm, T14A cho hai thao tác tranh chỗ cuối. Bộ tự động đã kiểm các trường hợp này và phần Q4 về cảnh báo trên **ca tương lai đã công bố**. Khi thử Q4 trên trình duyệt, chọn một ca còn sắp tới và có minh chứng bao phủ ngày ca rồi mới rút hạn giấy. [Kịch bản và kết quả mong đợi](04_NGHIEM_THU.md) · [Kiểm thử công bố và cảnh báo](../lichca/test_publication.py)
+
+### Nhiều lần nghỉ và đổi ca M4
+
+1. `quanly01` tạo ca nháp CN01/BEP, 09:00–17:30, dùng **Thêm lần nghỉ** để nhập 11:00–11:15 và 14:00–14:15. Lưu, mở lại và kiểm hai dòng nghỉ cùng **480 phút làm thực**. Khi thử phân công/công bố, chọn ngày còn tương lai và hồ sơ bao phủ ngày đó.
+2. Trên database thử, tạo hai ca CN01/BEP vào hai ngày thường còn tương lai, mỗi ca 09:00–13:00, cần một người. Xếp NV01 vào ca A, NV04 vào ca B rồi công bố; kiểm giờ nghỉ và các ca khác của cả hai người trước khi tiếp tục.
+3. `demo_nv04` mở đúng tuần trong **Lịch của tôi**, bật **Sẵn sàng đổi** cho ca B. `demo_nv01` chọn **Đề nghị đổi** từ ca A, chọn B và gửi. Hai lịch vẫn giữ nguyên, đơn là **Chờ đối tác** (`WAITING_PARTNER`).
+4. Quản lý chưa được duyệt khi thiếu đồng ý. `demo_nv04` mở **Đơn đổi ca** và đồng ý; đơn chuyển **Chờ quản lý** (`PENDING`). `quanly01` duyệt, rồi tải lại đơn và hai lịch: NV01 nhận B, NV04 nhận A; mã phản ánh người mới, cả hai tắt chia sẻ. Bấm duyệt lại giữ kết quả.
+5. Ở lượt riêng, thử đối tác từ chối (`DECLINED`), quản lý từ chối có lý do (`REJECTED`), hoặc HR rút hạn giấy sau khi đối tác đồng ý rồi quản lý duyệt. Cả ba nhánh phải giữ hai chủ sở hữu hiện có; nhánh mất điều kiện giữ đơn chờ và giải thích phù hợp quyền. T14B/C về đồng thời và rollback chạy bằng bộ tự động trên database thử.
 
 ## 5. Xử lý lỗi và ghi kết quả
 
@@ -151,4 +161,4 @@ Khi cần minh chứng riêng theo từng mã, làm thêm T05–T07 cho giờ ng
 
 Mỗi thành viên dùng một bản [biên bản kiểm thử M3](MAU_BIEN_BAN_KIEM_THU_M3.md), đính kèm nhật ký và ảnh kết quả. Khi có lỗi, ghi bước gây lỗi, kết quả thực tế và bằng chứng sau khi chạy lại.
 
-Chốt **M3 kỹ thuật đạt trên cả hai máy** khi Hiệp và Chung cùng dùng một bản bàn giao và các bài bắt buộc ở trên đều đạt. Toàn bộ DT05 còn cần nghiệm thu **YC10–YC11** cho gửi và duyệt đổi ca với T09, T10, T14B/C, T15. Minh chứng cá nhân và xác nhận chính thức theo từng mốc được ghi theo việc thực tế đã làm. [Việc còn cần xác nhận](14_KHAC_PHUC_GHI_DE_HO_SO_MINH_CHUNG.md#bước-tiếp-theo-của-nhóm)
+Chốt **M3 kỹ thuật đạt trên cả hai máy** khi hai thành viên cùng bản bàn giao và các bài M3 bắt buộc đều đạt. Khi nghiệm thu M4, ghi thêm nhiều lần nghỉ, Q3/Q4 và **YC10–YC11** theo T09/T10/T14B–C/T15 ở trên. Kết quả tự động trên máy Hiệp không thay cho biên bản máy Chung hoặc xác nhận mốc chính thức. [Bước tiếp theo](06_BUOC_TIEP_THEO.md)

@@ -2,13 +2,13 @@
 
 **Tích hợp main ngày 28/11/2026:** [hợp đồng ghép hai nhánh và nâng cấp 0006](19_TICH_HOP_MAIN.md). `Assignment.public_code` dài tối đa 64 ký tự, mã mới dễ đọc và xử lý trùng với lịch sử. Mã chỉ định danh phân công; máy chủ vẫn kiểm chủ sở hữu, chia sẻ ca, xác nhận đối tác và phạm vi quản lý. Mã đang có được giữ khi nâng cấp.
 
-**Thiết kế hiện hành bổ sung ở [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md).** `ShiftBreak` lưu từ 0 đến nhiều khoảng nghỉ theo UTC. Token sửa ca bao gồm danh sách này. M4 dùng `Assignment.swap_available` và `SwapRequest.partner_responded_by/partner_responded_at`. Trạng thái mới gồm `WAITING_PARTNER` và `DECLINED`, `PENDING` mang nghĩa đã có đối tác đồng ý và chờ quản lý. Những mô tả một khoảng nghỉ hoặc nhập mã đối tác bên dưới thuộc thiết kế trước bản 0.7.
+**Đối chiếu mã nguồn ngày 03/12/2026.** Các bảng, route, hợp đồng và trạng thái bên dưới đã đồng bộ với bản tích hợp 0006. `ShiftBreak` lưu nhiều lần nghỉ; `Assignment.swap_available` và thông tin phản hồi đối tác bảo vệ luồng đổi ca. [Lịch sử bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md) và [bản Q3/Q4](17_CA_SAU_CONG_BO_VA_CHU_NHAT.md) ghi quá trình bổ sung. Nghiệm thu chính thức và kết quả máy Chung vẫn cần minh chứng riêng.
 
-**Kiến trúc.** Một ứng dụng Django phục vụ HTML cho cả hai vai trò. Mọi thao tác ảnh hưởng lịch đi qua cùng lớp xử lý nghiệp vụ. SQL Server giữ hồ sơ, ca, phân công và đơn đổi. Mỗi máy phát triển dùng database riêng. Cấu hình host và driver đọc từ môi trường. [Hướng dẫn cài đặt của nhóm](../BAT_DAU_DT05.md) · [Backend SQL Server của Microsoft](https://github.com/microsoft/mssql-django)
+**Kiến trúc.** Một ứng dụng Django phục vụ HTML cho HR, Quản lý chi nhánh, Điều phối vận hành và Nhân viên. Mọi thao tác ảnh hưởng lịch đi qua cùng lớp xử lý nghiệp vụ. SQL Server giữ hồ sơ, ca, phân công và đơn đổi. Mỗi máy phát triển dùng database riêng. Cấu hình host và driver đọc từ môi trường. [Hướng dẫn cài đặt của nhóm](../BAT_DAU_DT05.md) · [Backend SQL Server của Microsoft](https://github.com/microsoft/mssql-django)
 
 ```mermaid
 flowchart LR
-  Browser["Trình duyệt quản lý hoặc nhân viên"] --> View["Django views, session, CSRF và Forms"]
+  Browser["Trình duyệt HR, quản lý, điều phối hoặc nhân viên"] --> View["Django views, session, CSRF và Forms"]
   View --> Read["Truy vấn theo quyền và tuần"]
   View --> Cmd["Dịch vụ ghi phân công, công bố, duyệt đổi"]
   Cmd --> Rule["Kiểm điều kiện hồ sơ và lịch dự kiến"]
@@ -41,6 +41,9 @@ erDiagram
     Branch ||--o{ Shift : schedules
     Position ||--o{ Shift : needs
     Shift ||--o{ Assignment : contains
+    Shift ||--o{ ShiftBreak : pauses
+    Shift ||--o{ ShiftEvent : records
+    Assignment |o--o{ ShiftEvent : concerns
     Employee ||--o{ Assignment : fills
     Assignment ||--o{ SwapRequest : offered
     Assignment ||--o{ SwapRequest : requested
@@ -51,34 +54,38 @@ erDiagram
 | Model | Trường nghiệp vụ và khóa | Ràng buộc, mục đích |
 |---|---|---|
 | Branch, Position | code, name | UNIQUE(code) theo từng bảng. Ví dụ CN01 và BEP. |
-| ManagerBranch | user_id, branch_id | UNIQUE(user_id, branch_id). Kết hợp vai trò quản lý với phạm vi cụ thể. |
+| ManagerBranch | user_id, branch_id, role | UNIQUE(user_id, branch_id). `MANAGER`, `HR` hoặc `OPERATIONS` trong chi nhánh được giao. |
 | Employee | code, display_name, user_id có thể trống, home_branch_id, started_on, first_food_activity_on có thể trống, active | UNIQUE(code). User khác NULL duy nhất. Mốc làm thực phẩm lần đầu được xác minh riêng, có thể ở nơi làm trước; không tự suy từ ngày vào làm hiện tại. |
 | EmployeeBranch | employee_id, branch_id | UNIQUE(employee_id, branch_id). Thêm cả chi nhánh chính khi tạo hồ sơ. |
 | EvidenceType | code, name, category, expiry_required | Mã riêng cho giấy theo vị trí, chứng nhận vệ sinh ban đầu và lần hướng dẫn lại. category nhận DOCUMENT hoặc TRAINING. |
 | PositionRequirement | position_id, evidence_type_id | UNIQUE theo cặp. Mỗi loại là một điều kiện bắt buộc của vị trí. |
 | Evidence | employee_id, evidence_type_id, issued_on, valid_from, valid_until có thể trống, reference, verified_by, issuer_kind, issuer_name, participation_documented | Ghi nhiều lần gia hạn; ngày kết thúc từ ngày hiệu lực trở đi. Lưu nguồn và tình trạng hồ sơ tham gia IfSG. Dữ liệu cũ thiếu trường mới giữ chưa biết, không tự xác minh. |
 | SundayBaseline | employee_id, sunday_date, worked_elsewhere | UNIQUE(employee_id, sunday_date). Mỗi hàng xác nhận có/không có làm việc ngoài các ca ứng dụng quản lý vào Chủ nhật đó. Thiếu hàng là chưa biết. Kiểm tra thứ của ngày khi nhập. |
-| Shift | code, branch_id, position_id, start_at, end_at, break_start/break_end có thể trống, required_count, status, published_at/published_by có thể trống | UNIQUE(code), required_count > 0, end_at > start_at. Một khoảng nghỉ ở bản đầu, có đủ hai đầu, nằm trong ca và ngắn hơn ca. DRAFT hoặc PUBLISHED. |
-| Assignment | public_code, shift_id, employee_id, state, removed_at, swap_available | UNIQUE(public_code), UNIQUE(shift_id, employee_id) khi chưa gỡ. Mã mới dạng MÃ_CA-MÃ_NV, thêm hậu tố nếu cần; ID vẫn gắn với chỗ trong ca khi đổi người. Mã không thay thế kiểm quyền. |
-| SwapRequest | assignment_a_id, assignment_b_id, original_a_employee_id, original_b_employee_id, created_by, created_at, status, decided_by/decided_at/reason có thể trống | Hai phân công và hai người khác nhau. PENDING, APPROVED hoặc REJECTED. Lưu chủ sở hữu ban đầu để phát hiện đơn cũ và tra lịch sử sau khi đổi. |
+| Shift | code, branch_id, position_id, start_at, end_at, break_start/break_end có thể trống, required_count, status, published_at/published_by có thể trống | UNIQUE(code), required_count > 0, end_at > start_at. Trạng thái `DRAFT`, `PUBLISHED`, `OPEN`, `CANCELLED`. Hai trường nghỉ cũ đồng bộ với lần nghỉ đầu để tương thích. |
+| ShiftBreak | shift_id, sequence, start_at, end_at | UNIQUE(shift_id, sequence), kết thúc sau bắt đầu. Dịch vụ kiểm mọi khoảng nằm trong ca, không chồng nhau; toàn bộ danh sách tham gia tính giờ và token sửa ca. |
+| Assignment | public_code, shift_id, employee_id, state, removed_at, swap_available | Mã duy nhất dài tối đa 64 ký tự; mã mới dạng MÃ_CA-MÃ_NV, có hậu tố nếu cần. UNIQUE(shift_id, employee_id) khi chưa gỡ. Trạng thái `ACTIVE`, `ACTION_REQUIRED`, `PENDING`, `REMOVED`; chỉ `REMOVED` có removed_at. ID vẫn gắn với chỗ trong ca khi đổi người. |
+| ShiftEvent | shift_id, assignment_id có thể trống, kind, occurred_at, actor có thể trống, reason, previous_count/new_count có thể trống | Lưu công bố, mất/khôi phục điều kiện, gỡ/thay người, giảm định biên, công bố cập nhật và hủy. Các sự kiện tự động có thể không có actor. |
+| SwapRequest | assignment_a_id, assignment_b_id, original_a_employee_id, original_b_employee_id, created_by, created_at, status, partner_responded_by/partner_responded_at, decided_by/decided_at/reason có thể trống | `WAITING_PARTNER`, `PENDING`, `APPROVED`, `REJECTED`, `DECLINED`. `PENDING` nghĩa là đối tác đã đồng ý, chờ quản lý. Lưu chủ sở hữu gốc để phát hiện đơn lỗi thời; hai phân công và hai người khác nhau. |
 | ScheduleGate | id | Một hàng cố định id=1, tạo bằng data migration. Dùng để tuần tự hóa thao tác ghi lịch trong bản thực tập ít người dùng. |
 
 Tạo chỉ mục cho Shift(branch_id, start_at), Assignment(employee_id, shift_id), Evidence(employee_id, evidence_type_id, valid_from) và SwapRequest(status, created_at). Dùng FK bảo vệ hồ sơ đã được tham chiếu và đánh dấu nhân viên ngừng hoạt động khi nghỉ việc. member, branch, employee trong ví dụ màn hình được suy ra từ bản ghi và tài khoản đăng nhập. Các kiểm tra liên quan nhiều hàng như sức chứa và ca trùng được thực hiện trong giao dịch.
 
 ### Màn hình và điểm vào
 
-| Màn hình | Đường dẫn đề xuất và thao tác | Quyền và phản hồi |
+| Màn hình | Đường dẫn hiện hành và thao tác | Quyền và phản hồi |
 |---|---|---|
 | Đăng nhập | GET/POST /login/ dùng Django Auth | Người dùng hợp lệ vào lịch phù hợp vai trò. |
-| Danh sách và hồ sơ | GET /nhan-su/ và /nhan-su/{id}/. GET/POST /nhan-su/tao/ và /nhan-su/{id}/sua/ | Quản lý sửa hồ sơ thuộc chi nhánh chính được giao. Hồ sơ luôn có chi nhánh chính trong danh sách nơi được nhận ca. Chuyển chi nhánh chính cần quyền ở cả hai nơi. |
-| Minh chứng | GET/POST /nhan-su/{id}/minh-chung/them/ và /nhan-su/{id}/minh-chung/{minh_chung_id}/sua/ | Quản lý chi nhánh chính ghi người xác minh từ phiên đăng nhập. Mỗi lần gia hạn thêm bản ghi với mã chứng từ mới và giữ lịch sử. |
-| Lịch nền Chủ nhật M3 | GET/POST /nhan-su/{id}/chu-nhat/?year=2026 | Quản lý chi nhánh chính ghi có làm/không làm ngoài ứng dụng cho từng Chủ nhật. Chưa biết thì để thiếu; kiểm ngày, năm và biểu mẫu cũ phía máy chủ. |
-| Lịch chi nhánh | GET /lich/?chi_nhanh=CN01&tuan=2026-11-23; GET/POST /ca/tao/ | Quản lý chọn tuần, thấy mỗi dòng gồm ngày, vị trí, giờ, số đã xếp/cần, trạng thái. Tuần rỗng có nút tạo ca. |
-| Sửa ca nháp | GET/POST /ca/{id}/sua/ | Quản lý của ca cập nhật giờ, khoảng nghỉ và số người cần. Máy chủ đối chiếu bản dữ liệu lúc mở form dưới khóa, báo `SHIFT_EDIT_CONFLICT` khi đã đổi và kiểm lại từng người trước khi lưu. Vị trí và chi nhánh không sửa qua form M3. |
-| Chi tiết ca | GET /ca/{id}/; POST /ca/{id}/phan-cong/, /ca/{id}/bo-phan-cong/, /ca/{id}/cong-bo/ | Quản lý của ca. Chọn ứng viên từ chi nhánh được phép. Hiện lỗi cạnh ô chọn. Sau thành công chuyển về chi tiết và đọc số người từ DB. |
-| Lịch cá nhân | GET /lich-cua-toi/?tuan=… | Máy chủ suy ra nhân viên từ User. Chỉ trả phân công đã công bố. M3 hiện mã hồ sơ và tài khoản; mã chia sẻ phân công và nút đề nghị đổi thuộc M4. |
-| Gửi đơn và xem kết quả | GET/POST /doi-ca/tao/; GET /doi-ca/cua-toi/ | Nhân viên chọn phân công của mình, nhập mã đối tác. Chỉ hiển thị phần cần cho giao dịch, kiểm quyền ở cả POST. |
-| Duyệt | GET /quan-ly/doi-ca/; POST /quan-ly/doi-ca/{id}/duyet/ hoặc /tu-choi/ | Quản lý chi nhánh hai ca. Thấy lịch trước/sau dự kiến, lý do thất bại hoặc quyết định đã ghi. |
+| Danh sách và hồ sơ | GET /nhan-su/ và /nhan-su/{id}/. GET/POST /nhan-su/tao/ và /nhan-su/{id}/sua/ | HR ghi hồ sơ thuộc chi nhánh chủ quản được giao; quản lý chỉ đọc trong phạm vi. Chuyển chi nhánh chính cần quyền HR ở cả hai nơi. |
+| Minh chứng | GET/POST /nhan-su/{id}/minh-chung/them/ và /nhan-su/{id}/minh-chung/{minh_chung_id}/sua/ | HR được giao ghi người xác minh từ phiên đăng nhập. Khi gia hạn thêm chứng từ mới để giữ lịch sử; sửa chứng từ phải đối chiếu trạng thái đã mở. |
+| Lịch nền Chủ nhật | GET/POST /nhan-su/{id}/chu-nhat/?year=2026 | HR ghi có làm/không làm ngoài ứng dụng cho từng Chủ nhật trong kỳ làm việc. Chưa biết thì để thiếu; kiểm ngày, năm và biểu mẫu cũ phía máy chủ. |
+| Lịch chi nhánh | GET /lich/?chi_nhanh=CN01&tuan=2026-11-23; GET/POST /ca/tao/ | Quản lý/Điều phối chọn tuần và chi nhánh được giao. Không truyền tuần thì dùng tuần hiện tại; chọn rõ tuần 23/11 khi đọc CA01/CA02 mẫu. Form hỗ trợ nhiều lần nghỉ và tạo ca tương tự. |
+| Sửa ca nháp | GET/POST /ca/{id}/sua/ | Quản lý/Điều phối của ca cập nhật giờ, danh sách nghỉ và nhu cầu. Token chặn `SHIFT_EDIT_CONFLICT`, kiểm lại mọi người trước khi lưu. Không sửa vị trí/chi nhánh bằng form sửa ca. |
+| Chi tiết ca | GET /ca/{id}/; POST /ca/{id}/phan-cong/, /ca/{id}/bo-phan-cong/, /ca/{id}/cong-bo/ | Quản lý/Điều phối được giao chọn ứng viên có trạng thái đủ điều kiện hoặc lý do được phép xem. Sau ghi đọc lại DB; giữ đường quay về tuần/chi nhánh. |
+| Xử lý sau công bố | POST /ca/{id}/xu-ly/ | Quản lý/Điều phối được giao gỡ người mất điều kiện, giảm định biên hoặc hủy có lý do trên ca tương lai. Người thay ở ca `OPEN` chờ công bố cập nhật. |
+| Lịch cá nhân và chia sẻ | GET /lich-cua-toi/?tuan=…; POST /phan-cong/{code}/chia-se/ | Suy nhân viên từ User; chỉ chủ ca bật/tắt chia sẻ. Phân biệt ca xác nhận với thông báo bị khóa/gỡ/hủy và người thay chờ công bố. |
+| Gửi đơn và xem kết quả | GET/POST /doi-ca/tao/{code}/; GET /doi-ca/cua-toi/ và /doi-ca/{id}/ | Chủ ca chọn ca đối tác được chia sẻ, cùng chi nhánh. URL cũ /doi-ca/tao/ vẫn dùng cùng dịch vụ và điều kiện. Chỉ người liên quan hoặc người quản lý có quyền đọc đơn. |
+| Đối tác phản hồi | POST /doi-ca/{id}/phan-hoi/ | Đúng chủ ca đối tác đồng ý hoặc từ chối; lưu người và thời điểm, chưa đổi lịch. |
+| Duyệt | GET /quan-ly/doi-ca/; POST /quan-ly/doi-ca/{id}/quyet-dinh/ | Quản lý/Điều phối có quyền với cả hai ca, đối tác đã đồng ý. Các URL cũ /duyet/ và /tu-choi/ gọi cùng dịch vụ. |
 
 Ví dụ CA01 trên màn hình quản lý hiện **Bếp · 23/11 · 09:00–17:30 · Nháp · 0/2 người**. Chọn NV02 thì ngay dưới nút lưu hiện “Giấy điều kiện bếp của NV02 hết hạn ngày 22/11. Hãy cập nhật hồ sơ hoặc chọn người khác.” Chọn NV01 hợp lệ thì số đã xếp đổi thành **1/2**. Nhân viên chỉ thấy CA01 sau khi đủ người và quản lý công bố.
 
@@ -88,16 +95,18 @@ Chung viết forms/views/templates trong app lichca. Hiệp viết models, migra
 
 | Hàm | Đầu vào | Đầu ra và tác động |
 |---|---|---|
-| evaluate_assignment | M3: `employee, shift, *, previous_work_days=()` | Chỉ đọc; đọc lịch DB ở mọi chi nhánh, loại ca đang xét và kiểm ca đề xuất. `previous_work_days` giữ các năm Chủ nhật bị ảnh hưởng khi bỏ/sửa ca. M4 cần bổ sung hợp đồng lịch sau cả hai thay đổi trước khi nối đổi ca; chưa nhận đối số lịch dự kiến hoặc ngày đánh giá. |
+| evaluate_assignment | `employee, shift, *, previous_work_days=(), excluded_assignment_ids=(), exclude_shift_ids=()` | Chỉ đọc; kiểm lịch mọi chi nhánh sau khi loại phân công/ca được thay. `previous_work_days` giữ các năm Chủ nhật bị ảnh hưởng khi bỏ/sửa/đổi ca. |
 | save_employee | Người thao tác, hồ sơ, `first_food_activity_on`, chi nhánh được nhận ca; khi sửa cần `expected_state` | Khóa lịch, kiểm quyền và toàn bộ trạng thái hồ sơ/chi nhánh, gồm mốc làm thực phẩm lần đầu. Xung đột trả `EMPLOYEE_EDIT_CONFLICT`. Đối số mới tùy chọn khi gọi dịch vụ: bỏ đối số giữ nguyên mốc đang có, gửi `None` để xóa. |
 | save_evidence | Người thao tác, hồ sơ, loại/ngày/hạn/mã, `issuer_kind`, `issuer_name`, `participation_documented`; khi sửa cần `expected_state` | Khóa lịch, kiểm quyền và đối chiếu cả nguồn, hồ sơ tham gia, người xác minh. Xung đột trả `EVIDENCE_EDIT_CONFLICT`. Bỏ các đối số mới khi gọi dịch vụ giữ nguyên giá trị đã có; tạo mới chưa đủ dữ kiện được lưu để bổ sung nhưng chưa đủ điều kiện phân ca. |
-| assign_employee / remove_assignment | Người thao tác, mã ca, mã nhân viên hoặc phân công | Kiểm quyền và trạng thái nháp. Khi thêm, kiểm điều kiện và sức chứa. Trả phân công và số người sau giao dịch. |
-| edit_shift | Người thao tác, mã ca, `expected_state` có chữ ký từ `shift_edit_token`, giờ, khoảng nghỉ và nhu cầu mới | Khóa lịch, kiểm quyền, trạng thái và dữ liệu so với lúc mở form. Xung đột giữ nguyên DB. Chỉ lưu khi nhu cầu đủ cho số người đã xếp và mọi phân công vẫn đạt. |
-| save_sunday_baseline | Người thao tác, ID hồ sơ, năm, các ngày đã xác nhận, `expected_state` | Khóa lịch, kiểm chi nhánh chính và đối chiếu lịch nền đã mở. Chỉ nhận Chủ nhật đúng năm và giá trị có/không/chưa biết; lưu toàn bộ hoặc rollback. |
-| configure_account | Quản trị kỹ thuật, username, mã hồ sơ hoặc toàn bộ mã chi nhánh | Lệnh CLI M3 dùng cùng khóa lịch; chỉ superuser cài đặt riêng đang hoạt động. Không ghi đè liên kết hồ sơ của người khác; đặt hoặc thu hồi phạm vi chi nhánh nguyên tử. Admin nghiệp vụ vẫn chỉ đọc. |
-| publish_shift | Người thao tác, mã ca | Kiểm lại toàn bộ ca. Khi đạt thì ghi người và thời điểm công bố. |
-| request_swap | Người gửi, mã phân công của mình và của đối tác | Kiểm quyền sở hữu, cùng chi nhánh, hai ca tương lai đã công bố, hai người khác nhau. Chặn đơn chờ trùng cùng cặp kể cả thứ tự đảo. Lưu yêu cầu chờ. |
-| decide_swap | Người duyệt, mã đơn, quyết định, lý do nếu từ chối | Kiểm lại quyền, trạng thái và lịch. Đơn đã xử lý trả kết quả đang lưu, không áp dụng thay đổi lần hai. |
+| create_shift / edit_shift | Người thao tác, dữ liệu ca, `breaks=[(start_at, end_at), ...]`; sửa cần `expected_state`, tạo có `creation_key` | Khóa lịch, kiểm quyền, thời gian và toàn bộ danh sách nghỉ. Token chặn form sửa cũ; creation_key chặn bấm tạo lặp. Khi sửa ca có người phải kiểm lại từng phân công. |
+| assign_employee / remove_assignment | Người thao tác, mã ca, mã nhân viên hoặc phân công | Ghi ca nháp hoặc người thay chưa công bố trong ca `OPEN` còn tương lai. Kiểm điều kiện, sức chứa và đúng phân công trước khi ghi; gỡ người đã công bố dùng dịch vụ xử lý ca riêng. |
+| save_sunday_baseline | Người thao tác, ID hồ sơ, năm, các ngày đã xác nhận, `expected_state` | Khóa lịch, kiểm quyền HR theo chi nhánh chủ quản và đối chiếu lịch nền đã mở. Chỉ nhận Chủ nhật đúng năm và giá trị có/không/chưa biết; lưu toàn bộ hoặc rollback. |
+| configure_account | Quản trị kỹ thuật, username, mã hồ sơ hoặc toàn bộ mã chi nhánh và `branch_role` | Chỉ superuser cài đặt riêng đang hoạt động; đặt/thu hồi phạm vi và vai trò `MANAGER`/`HR`/`OPERATIONS` nguyên tử. Không giành liên kết hồ sơ của người khác. Admin nghiệp vụ chỉ đọc. |
+| publish_shift | Người thao tác, mã ca; ca mở lại cần `expected_state` | Kiểm đủ số người và điều kiện toàn ca. Công bố cập nhật chuyển người thay sang `ACTIVE`, lưu người/thời điểm và `ShiftEvent`. |
+| adjust_published_shift / recheck_published_shifts | Người thao tác, ca, action, token, người/nhu cầu/lý do; lệnh rà soát không nhận actor | Gỡ người mất điều kiện, giảm định biên hoặc hủy ca tương lai đúng quyền; rà soát đánh dấu/khôi phục điều kiện và giữ lịch sử. |
+| share_assignment / request_swap | Chủ ca, mã phân công; bật/tắt chia sẻ hoặc chọn cặp ca | Kiểm chủ sở hữu, hai ca tương lai khác nhau đã công bố trong cùng chi nhánh. Đối tác phải đang chia sẻ; chặn đơn đang chờ trùng cặp. Tạo `WAITING_PARTNER`. |
+| respond_swap | Chủ ca đối tác, mã đơn, `accept` | Kiểm đúng chủ sở hữu, trạng thái và cặp ca; lưu phản hồi. Đồng ý sang `PENDING`, từ chối sang `DECLINED`, giữ lịch. |
+| evaluate_swap / decide_swap | Đơn cần đánh giá; người quyết định, mã đơn, `decision` hoặc `approve`, lý do nếu từ chối | Kiểm chủ sở hữu và lịch dự kiến cả hai người, yêu cầu đối tác đồng ý. Đổi hai phân công và quyết định cùng giao dịch; lỗi rollback. Đơn đã kết thúc trả kết quả đang lưu. |
 
 Ví dụ kết quả từ evaluate_assignment khi chọn NV02 cho CA01:
 
@@ -115,7 +124,7 @@ Khi sửa hồ sơ/minh chứng, form gửi trạng thái có chữ ký từ lú
 2. Tạo tập phân công dự kiến từ cả nháp và đã công bố của những người liên quan ở mọi chi nhánh. Khi kiểm một phân công đã lưu, loại chính bản ghi đó trước khi thêm ứng viên. Khi đổi, thay cả hai phân công trong bản dự kiến trước khi kiểm ai. Khi xét lịch cá nhân chỉ hiển thị lịch đã công bố.
 3. Xác nhận trạng thái nhân viên, quyền chi nhánh, ngày làm thực từ `Employee.started_on` trở đi và đủ minh chứng phủ ca. Trước ngày vào làm trả `EMPLOYEE_NOT_STARTED`; hết hạn trả `DOCUMENT_EXPIRED`, thiếu loại trả `EVIDENCE_MISSING`, thiếu căn cứ trả `NEED_DATA`. Bản 0.5 kiểm nguồn và ngày cấp IfSG: `EVIDENCE_ISSUED_LATE`, `EVIDENCE_SOURCE_INVALID`, `IFSG_INITIAL_INVALID`. `first_food_activity_on` là mốc lần đầu làm thực phẩm đã xác minh, độc lập ngày vào làm hiện tại; chứng nhận ban đầu không quá 3 tháng lịch ở mốc đó. Hướng dẫn lại kiểm tối đa 24 tháng, có hồ sơ tham gia; không ghi đè hạn trong DB khi tính hạn kiểm. [Căn cứ và giới hạn](16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md).
 4. Hai khoảng trùng khi đầu A < cuối B và đầu B < cuối A; nghỉ vẫn thuộc ca khi xét trùng. Kiểm hai phía với mức nghỉ 660 phút, trả `OVERLAP`/`REST_SHORT`. Trừ nghỉ theo thời gian thực, kiểm nghỉ ít nhất 15 phút/đoạn, 30/45 phút theo tổng giờ và tối đa 6 giờ làm liên tục, trả `BREAK_INVALID`. So trần 480 phút/ca và cửa sổ 24 giờ từ đầu mỗi ca bị ảnh hưởng, kể cả khi chèn ca trước ca đã có, trả `HOURS_EXCEEDED`. Giới hạn 24 giờ là quy tắc mô phỏng, chưa xử lý các cơ chế bình quân và ngoại lệ.
-5. Với ca chạm Chủ nhật, xác định ngày có phút làm thực. Năm vào làm sau 01/01 trả `NEED_DATA` vì chưa có cách tính tỷ lệ được xác minh. Các năm đủ kỳ lấy tất cả Chủ nhật; một ngày được tính làm nếu baseline ghi làm hoặc lịch dự kiến có phút làm. Nhiều ca cùng ngày chỉ tính một lần. Thiếu hàng nền trả `SUNDAY_DATA_MISSING`; đủ nhưng dưới ngưỡng trả `SUNDAY_QUOTA`. Kiểm cả hai năm nếu có tác động; ca ngày thường không đòi dữ liệu Chủ nhật của năm không liên quan. Chưa tự kiểm ngày nghỉ bù.
+5. Với ca chạm Chủ nhật, xác định ngày có phút làm thực. `sundays_in_employment_year` lấy các Chủ nhật từ ngày vào làm đến hết năm, tính quỹ mô phỏng bằng `ceil(15 × số Chủ nhật trong kỳ / số Chủ nhật cả năm)`. Chỉ yêu cầu baseline trong kỳ; ngày trước khi vào làm không tính là nghỉ. Một ngày được tính làm khi baseline ghi làm hoặc lịch dự kiến có phút làm, nhiều ca chỉ tính một lần. Thiếu hàng trả `NEED_DATA` với mã `SUNDAY_DATA_MISSING`; đủ nhưng dưới quỹ trả `SUNDAY_QUOTA`. Kiểm cả hai năm khi có tác động; chưa tự kiểm nghỉ bù/ngày lễ.
 6. Đếm phân công riêng biệt. Thêm người khi ca đã đủ trả CAPACITY_FULL. Công bố khi số lượng chưa đúng trả HEADCOUNT_MISMATCH. Chỉ ghi dữ liệu sau khi toàn bộ điều kiện của thao tác đạt.
 
 ### Trạng thái và tính nhất quán trên SQL Server
@@ -125,13 +134,19 @@ Khi sửa hồ sơ/minh chứng, form gửi trạng thái có chữ ký từ lú
 | Ca DRAFT | Thêm, bỏ hoặc sửa giờ/nhu cầu | Ca vẫn nháp. Nếu sửa giờ/nhu cầu của ca đã có người, kiểm lại tất cả và từ chối thay đổi khi không đạt. |
 | Ca DRAFT | Công bố thành công | PUBLISHED, lưu người và giờ công bố. Công bố lặp trả trạng thái đã có. |
 | Ca PUBLISHED | Duyệt một hoán đổi hợp lệ | Ca vẫn công bố, đổi người ở hai vị trí. Giữ số lượng. |
+| Phân công ca tương lai PUBLISHED/OPEN | Hồ sơ mất điều kiện / HR bổ sung trước khi bị gỡ | `ACTION_REQUIRED` / khôi phục `ACTIVE`, lưu lịch sử; người mất điều kiện nhận thông báo không được làm. |
+| Ca PUBLISHED/OPEN | Gỡ người không hợp lệ | Phân công `REMOVED`, giữ lịch sử; ca sang `OPEN`. Người thay ở `PENDING` đến khi công bố cập nhật. |
+| Ca OPEN | Giảm định biên có lý do, rồi công bố cập nhật | Kiểm đủ số người/điều kiện và token hiện hành; chuyển `PUBLISHED`, xác nhận người thay và lưu sự kiện. |
+| Ca PUBLISHED/OPEN còn tương lai | Hủy có lý do | `CANCELLED`, giữ lịch sử và thông báo; không công bố lại ca đã hủy. |
+| Đơn WAITING_PARTNER | Đúng đối tác đồng ý / từ chối | `PENDING` / `DECLINED`, ghi phản hồi, giữ cả hai lịch. |
+| Đơn WAITING_PARTNER | Quản lý quyết định sớm | Chặn bằng `SWAP_PARTNER_REQUIRED`, giữ lịch và đơn. |
 | Đơn PENDING | Bấm từ chối cùng lý do | REJECTED, giữ lịch. |
 | Đơn PENDING | Duyệt vào lịch hợp lệ | APPROVED, đổi đúng hai phân công và lưu quyết định cùng giao dịch. |
 | Đơn PENDING | Bấm duyệt khi sai quyền, ca đã bắt đầu, chủ sở hữu đã đổi hoặc kiểm tra thất bại | Giữ dữ liệu, trả nguyên nhân trong phạm vi được xem. Quản lý có thể từ chối và ghi lý do. |
 
 Với hai quản lý cùng thêm người vào chỗ cuối, chỉ bọc thao tác đếm và ghi trong transaction mức mặc định vẫn có thể cho cả hai đọc cùng số chỗ. Với quy mô demo, chọn cách đơn giản: trong transaction.atomic(), khóa hàng ScheduleGate trước khi đọc các điều kiện, dùng SELECT có UPDLOCK, HOLDLOCK trên khóa chính rồi chỉ nhả khi kết thúc giao dịch. Sau đó đọc lại quyền, hồ sơ, lịch, sức chứa, trạng thái và chủ sở hữu. Cùng quy ước này áp dụng cho các đường ghi làm thay đổi kết quả kiểm tra, kể cả sửa hồ sơ, lịch nền hoặc quyền nghiệp vụ. Dùng tham số khi truyền dữ liệu vào SQL. Trang quản trị kỹ thuật chỉ đọc các bảng nghiệp vụ hoặc gọi cùng dịch vụ. Thiết kế một hàng khóa phù hợp tải demo, đổi lại các thao tác ghi lịch phải lần lượt chờ nhau. [Giao dịch Django](https://docs.djangoproject.com/en/5.2/topics/db/transactions/) · [Khóa bảng và hàng trên SQL Server](https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table)
 
-Khi duyệt, đọc lại hai Assignment, so với chủ sở hữu gốc và dựng lịch dự kiến. Nếu một người đã có chỗ khác trong ca đích, trả lỗi trùng phân công. Ghi chủ mới cho hai hàng rồi cập nhật quyết định. Lỗi ở bất kỳ bước nào phải rollback cả hai. Đọc lịch sau commit bằng truy vấn mới. Nếu hồ sơ đã đổi sau công bố, lúc xem chi tiết quản lý hiển thị cảnh báo cần rà soát cho ca sắp tới. Thao tác duyệt đổi luôn đánh giá lại điều kiện của lịch mới. Quy trình thay thế khẩn cấp ngoài luồng hoán đổi đưa vào phiếu Q4 để đơn vị quyết định.
+Khi duyệt, đọc lại hai Assignment, so chủ sở hữu gốc, xác nhận đối tác và dựng lịch dự kiến. Nếu một người đã có chỗ khác trong ca đích, trả lỗi trùng phân công. Ghi chủ mới, mã phân công mới, tắt chia sẻ cho hai hàng rồi ghi quyết định; lỗi ở bất kỳ bước nào rollback toàn bộ. Đọc lịch sau commit bằng truy vấn mới. Ca tương lai mất điều kiện được rà soát qua cùng khóa lịch; HR khôi phục hồ sơ hoặc quản lý/Điều phối xử lý theo Q4, người thay chỉ nhận lịch xác nhận sau công bố cập nhật. Đây là quy trình mô phỏng hiện hành; xác nhận vận hành của đơn vị tiếp tục ghi tại phiếu M2.
 
 ### Thứ tự thực hiện trên máy nhóm
 

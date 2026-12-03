@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 from io import StringIO
 from threading import Barrier
 from unittest.mock import patch
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
@@ -55,7 +56,9 @@ class CA01CommitTests(TransactionTestCase):
             "password": password,
             "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
         }), shifts)
-        self.assertContains(client.get(shifts), f'href="{detail}?next=%2Flich%2F">CA01</a>')
+        demo_week = f"{shifts}?tuan=2026-11-23"
+        return_query = urlencode({"next": demo_week})
+        self.assertContains(client.get(demo_week), f'href="{detail}?{return_query}">CA01</a>')
         response = client.get(detail)
         self.assertContains(response, "0/2 người")
         self.assertContains(response, "23/11/2026 09:00")
@@ -205,7 +208,7 @@ class AssignmentRuleTests(TestCase):
             assign_employee(self.manager_cn02, self.shift.code, "NV01")
         self.assertFalse(self.shift.assignment_set.exists())
 
-        shifts = self.client.get(reverse("lichca:shift_list"))
+        shifts = self.client.get(reverse("lichca:shift_list"), {"tuan": "2026-11-23"})
         self.assertContains(shifts, "CA02")
         self.assertNotContains(shifts, "CA01")
         self.assertContains(self.client.get(ca02_url), 'value="NV01"')

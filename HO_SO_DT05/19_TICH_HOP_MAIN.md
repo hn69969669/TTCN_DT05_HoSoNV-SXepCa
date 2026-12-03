@@ -62,3 +62,38 @@ Nhật ký trên máy chạy: `.local/merge-regressions-20261128.txt`, `.local/m
 ## Việc tiếp theo
 
 Hiệp bàn giao bản tích hợp trên main. Chung cập nhật cùng commit, chạy migrate trên SQL Server của mình, thử trang tổng quan/cảnh báo rồi tạo ca hai lần nghỉ và hoàn tất một đổi ca ba vai trò. Ghi bằng chứng từ chính máy Chung. Xác nhận nghiệp vụ và nghiệm thu độc lập tiếp tục dựa trên minh chứng thực tế, không suy ra từ kết quả trên máy Hiệp.
+
+## Kiểm lại phần Hiệp ngày 03/12/2026
+
+Bản kiểm dựa trên `699980303dd712ba7c911ce55e42cbb212b0146f` cùng thay đổi hai test và tài liệu trong lượt này. Khi chuyển bản cho Chung, dùng đúng các thay đổi này hoặc một gói nguồn cùng manifest; commit nền riêng chưa có bản sửa ngày 03/12.
+
+### Hai test phụ thuộc tuần đã sửa
+
+`CA01CommitTests.test_expired_nv02_keeps_zero_then_nv01_persists_after_reload` và `AssignmentRuleTests.test_cross_branch_manager_can_pick_employee_without_access_to_main_profile` trước đây mở `/lich/` không truyền tuần, trong khi CA01/CA02 cố định ngày 23/11/2026. Ngày kiểm 03/12, màn hình đúng là tuần 30/11–06/12 nên hai assertion tìm ca mẫu thất bại.
+
+Hai test nay chọn rõ `tuan=2026-11-23`. Test CA01 còn kiểm đường quay về lịch mang đúng tham số tuần; các kiểm quyền, CSRF, chặn NV02, lưu NV01 và tải lại DB được giữ. Không đổi ngày hệ thống hay hành vi mặc định của ứng dụng.
+
+### Migration trên database đang dùng
+
+Đã áp dụng `0003_alter_assignment_public_code` và `0006_merge_assignment_codes` trên **DT05_Demo**. Cột `Assignment.public_code` tăng từ 32 lên 64 ký tự; migration ghép không có thao tác dữ liệu. Không tạo hoặc sửa migration đã xuất bản.
+
+Đối chiếu trước/sau giữ nguyên số dòng ở cả 15 bảng `lichca`, gồm **10 nhân viên, 39 minh chứng, 15 ca, 3 khoảng nghỉ, 11 phân công và 5 đơn đổi ca**. Toàn bộ cặp ID–mã phân công giữ nguyên; `ScheduleGate(id=1)` vẫn có đúng một dòng. Đây là dữ liệu đang dùng từ bản cũ; bộ cài mới đầy đủ vẫn có 16 ca, 5 khoảng nghỉ và 49 minh chứng. Không nạp mẫu đè lên dữ liệu cũ.
+
+### Kết quả kiểm tra
+
+| Phần kiểm | Kết quả thực tế |
+|---|---|
+| Hai test đã sửa, ngày hiện tại mô phỏng 12/04/2027 | **2/2 đạt**; chỉ đổi ngày hiện tại dùng cho lọc tuần, giữ nguyên phép chuyển ngày của thời điểm ca. |
+| Toàn bộ Django trên SQL Server thử mới | **192/192 đạt**, chạy trong **184,995 giây**, dọn database thử sau lượt. |
+| Import SQL chạy riêng sau bộ Django | **7/7 đạt**: cài mới, lịch sử migration, nạp lặp, bù mẫu thiếu, rollback xung đột, constraint và nâng từ bộ cơ bản; đã dọn database thử. |
+| Django check và thư viện | Không có lỗi hệ thống; `No broken requirements found`. |
+| Model/migration | `No changes detected`; cả 7 migration `lichca` đều `[X]` đến 0006. |
+| Tài liệu và diff | Kiểm 113 liên kết/điểm neo nội bộ trong 10 tài liệu Markdown đều hợp lệ; `git diff --check` không báo lỗi. |
+
+Nhật ký cục bộ trên máy Hiệp: `.local/hiep-check-20261203/migrations.txt`, `target-future-tests.txt`, `full-tests.txt`, `sql-import.txt`, `config-checks.txt`. Các tệp sau nằm cùng thư mục nhật ký đầu tiên. Cấu hình, mật khẩu và database tiếp tục nằm ngoài Git.
+
+### Tài liệu và bước tiếp theo
+
+Đã đối chiếu yêu cầu, thiết kế, T01–T15, tổng hợp kỹ thuật Q1–Q6, hướng dẫn Windows và mẫu biên bản với mã nguồn: HR ghi hồ sơ/minh chứng/lịch nền; Quản lý/Điều phối ghi lịch theo phạm vi; hỗ trợ nhiều lần nghỉ; quỹ Chủ nhật theo kỳ vào làm; xử lý ca sau công bố; đối tác đồng ý trước khi quản lý duyệt đổi. Các bản trình duyệt và ảnh/xuất Word/PDF trước đó giữ làm lịch sử của đợt soạn, không đổi thành bằng chứng nghiệm thu mới.
+
+**Chung** tiếp nhận cùng bản, migrate trên SQL Server riêng và làm các bài M3/M4 trong [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md). Ghi tên máy, bản mã, người thực hiện và kết quả vào [biên bản](MAU_BIEN_BAN_KIEM_THU_M3.md). **Cả hai** bổ sung nhật ký cá nhân, xác nhận nghiệp vụ và đánh giá mốc với người hướng dẫn. Lượt này chỉ xác nhận kỹ thuật trên máy Hiệp.

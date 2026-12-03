@@ -1,5 +1,9 @@
 # Hồ sơ trình duyệt M2 DT05
 
+**Bản triển khai hiện hành, đối chiếu ngày 03/12/2026.** Dùng [yêu cầu chi tiết](02_YEU_CAU.md), [thiết kế](03_THIET_KE.md), [kịch bản nghiệm thu](04_NGHIEM_THU.md) và [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md) đã đồng bộ với bản tích hợp 0006. Phần Hiệp đạt **192/192 kiểm Django**, **2/2 kiểm hai test ở ngày tương lai** và **7/7 kiểm import**; [kết quả, nâng cấp database và việc còn chờ](19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026).
+
+Các mốc 0.3–0.7 dưới đây ghi lịch sử hồ sơ và phản hồi. Bản đặc tả rút gọn Word/PDF cùng bộ sơ đồ xuất trước đó là bản lưu của đợt soạn tương ứng; dùng các tài liệu hiện hành ở đoạn trên để kiểm bản tích hợp. Việc đã chuẩn bị hồ sơ không thay cho xác nhận M2 hay minh chứng máy Chung.
+
 **Lập ca và đổi ca 0.7.** Hướng dẫn thao tác, nâng cấp, hợp đồng và ca kiểm ở [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md).
 
 **Hồ sơ nhân viên và xếp ca · Nhóm N01 · Bản 0.3 ngày 20/11/2026**
