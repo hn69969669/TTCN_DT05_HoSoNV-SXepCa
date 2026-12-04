@@ -50,7 +50,9 @@ Kiểm lại bằng chứng sau khi pull, thay đường dẫn ví dụ bằng �
 
 `VERIFIED` nghĩa là log còn khớp SHA-256, kết luận không mâu thuẫn log, và mã chạy hiện tại khớp dấu vân tay đã ghi. Kết quả `DAT` chỉ áp dụng cho mức kiểm được ghi trong báo cáo. Nếu mã nguồn khác, đối chiếu đúng commit hoặc trạng thái mã chưa commit trước khi kết luận lỗi đã được tái hiện. SHA-256 giúp phát hiện thay đổi tệp; tên máy/người chạy vẫn là thông tin tự khai, cần đối chiếu cùng Git và biên bản khi nghiệm thu.
 
-Với bản bàn giao 03/12, mong đợi **192 test Django**, **7 PASS import**, đủ migration đến **0006**. Công cụ ghi số thực chạy; số khác, bài bỏ qua hoặc lỗi cần được giải thích. Kiểm giao diện dùng [kịch bản Windows](../HO_SO_DT05/15_HUONG_DAN_KIEM_THU_WINDOWS.md) và [mẫu biên bản M3/M4](../HO_SO_DT05/MAU_BIEN_BAN_KIEM_THU_M3.md), lưu bản đã điền vào thư mục của máy mình. Không tự đánh dấu UI đã đạt từ kết quả tự động.
+Với bản bàn giao 03/12 sau bổ sung ca ảnh PNG/đào tạo không có hạn, mong đợi **227 test Django** (gồm 35 bài hồ sơ tự khai/xóa ca nháp), **7 PASS import**, đủ 8 mục migration đến **0007**. Công cụ ghi số thực chạy; số khác, bài bỏ qua hoặc lỗi cần được giải thích. Kiểm giao diện dùng [kịch bản Windows](../HO_SO_DT05/15_HUONG_DAN_KIEM_THU_WINDOWS.md) và [mẫu biên bản M3/M4](../HO_SO_DT05/MAU_BIEN_BAN_KIEM_THU_M3.md), lưu bản đã điền vào thư mục của máy mình. Không tự đánh dấu UI đã đạt từ kết quả tự động.
+
+**Bản bàn giao 04/12:** lượt mới có 235/235 Django và 7/7 import SQL; xem [thư HIEP-001 ngày 04/12](trao_doi/20261204-HIEP-001.md). Các con số 227 của ngày 03/12 phía trên là lịch sử. Công cụ đã tính thêm templates Admin ở gốc repo vào dấu vân tay mã chạy.
 
 ## Gửi kết quả cho máy còn lại
 
@@ -75,4 +77,4 @@ Chỉ rebase các commit local chưa push của lượt mình. Nếu pull/rebase
 .\.venv\Scripts\python.exe -m unittest discover -s PHOI_HOP_AI -p 'test_*.py' -v
 ```
 
-Bộ này kiểm trường hợp báo đạt sai, log bị sửa, đường dẫn thoát khỏi thư mục bằng chứng, khác mã nguồn, che bí mật và khác xuống dòng Windows/Linux. Đây là kiểm công cụ phối hợp, không thay 192 bài của ứng dụng.
+Bộ này kiểm trường hợp báo đạt sai, log bị sửa, đường dẫn thoát khỏi thư mục bằng chứng, khác mã nguồn, che bí mật và khác xuống dòng Windows/Linux. Đây là kiểm công cụ phối hợp, không thay 227 bài của ứng dụng.

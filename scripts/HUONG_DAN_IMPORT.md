@@ -1,6 +1,6 @@
 # Tự tạo SQL Server database và mock data đầy đủ
 
-**Bản tích hợp 28/11/2026:** nếu database từng chạy một trong hai nhánh, cập nhật mã rồi chạy `manage.py migrate` đến `0006_merge_assignment_codes` trước khi kiểm mẫu. Giữ nguyên mã phân công đã có. [Chi tiết nâng cấp và kiểm thử hai đầu nhánh](../HO_SO_DT05/19_TICH_HOP_MAIN.md).
+**Bản bổ sung 03/12/2026:** cập nhật mã rồi chạy `manage.py migrate` đến `0007_employee_contact_email_employee_phone_and_more` trước khi kiểm mẫu. Migration nối hai nhánh tại 0006 rồi thêm liên hệ và yêu cầu tự khai; giữ nguyên hồ sơ, phân công và mã đang có. [Chi tiết nâng cấp và kiểm thử](../HO_SO_DT05/19_TICH_HOP_MAIN.md#bổ-sung-hồ-sơ-tự-khai-và-xóa-ca-nháp-ngày-03122026).
 
 ## Tự kiểm SQL mỗi lần chạy web
 
@@ -24,7 +24,7 @@ DECLARE @Database sysname=N'DT05_Demo';
 
 Chạy **toàn bộ file bằng F5**, không cần bật SQLCMD Mode. File không cần Python để chạy trong SSMS. Tài khoản SQL/Windows cần quyền tạo database nếu chưa có và quyền tạo bảng/ghi dữ liệu trong database được chọn.
 
-File tự tạo database nếu thiếu, tạo schema cuối của migration (gồm bảng Django và 15 bảng `lichca_`), FK/CHECK/UNIQUE/index, lịch sử migration, content types/quyền Django và bộ mẫu mở rộng. Với database đã có, script kiểm phiên bản migration và cấu trúc trước khi nạp. Database thiếu migration cần chạy cách 2 trước; database có cấu trúc khác hoặc dữ liệu mẫu khác cùng khóa sẽ bị chặn, không xóa để làm lại.
+File tự tạo database nếu thiếu, tạo schema cuối của migration (gồm bảng Django và 16 bảng `lichca_`), FK/CHECK/UNIQUE/index, lịch sử migration, content types/quyền Django và bộ mẫu mở rộng. Với database đã có, script kiểm phiên bản migration và cấu trúc trước khi nạp. Database thiếu migration cần chạy cách 2 trước; database có cấu trúc khác hoặc dữ liệu mẫu khác cùng khóa sẽ bị chặn, không xóa để làm lại.
 
 Script kiểm các khóa mẫu và số dòng, thêm hàng mẫu còn thiếu, giữ nguyên hàng đúng và dữ liệu khác ngoài bộ mẫu. Khi lỗi, rollback toàn bộ phần tạo schema/nạp mẫu của lần chạy. Database mới rỗng vẫn có thể còn lại sau lỗi. Schema và mẫu ghi trong một transaction; phần nạp dùng khóa `ScheduleGate(id=1)` cùng thiết kế ứng dụng. Kết quả thành công có `DATA READY` và bảng đếm `OK`.
 
@@ -60,22 +60,25 @@ Chỉ tạo cấu trúc, không seed: thêm `-SkipSeed` vào PowerShell hoặc `
 
 | Bảng | Số dòng mẫu |
 |---|---:|
-| auth_user | 15 (5 quản lý, 10 nhân viên) |
+| auth_user | 17 (7 tài khoản phụ trách chi nhánh, 10 nhân viên) |
 | lichca_branch | 5 |
 | lichca_position | 5 |
-| lichca_managerbranch | 5 |
+| lichca_managerbranch | 12 |
 | lichca_employee | 10 |
 | lichca_employeebranch | 15 |
-| lichca_evidencetype | 5 |
-| lichca_positionrequirement | 11 |
-| lichca_evidence | 39 |
+| lichca_evidencetype | 6 |
+| lichca_positionrequirement | 12 |
+| lichca_evidence | 49 |
+| lichca_evidencesubmission | 0 (nhân viên tự gửi trong ứng dụng) |
 | lichca_sundaybaseline | 520 |
-| lichca_shift | 15 |
+| lichca_shift | 16 |
+| lichca_shiftbreak | 5 |
 | lichca_assignment | 11 |
+| lichca_shiftevent | 11 |
 | lichca_swaprequest | 5 |
 | lichca_schedulegate | **1** |
 
-12 bảng nghiệp vụ có ít nhất 5 dòng. `ScheduleGate` bắt buộc chỉ có **một dòng id=1**, theo CHECK và thiết kế khóa. Bảng kỹ thuật Django như session, log quản trị, group và các bảng nối quyền chỉ có dữ liệu khi chức năng tương ứng được sử dụng; không tạo giả phiên đăng nhập hoặc lịch sử quản trị để đủ 5 dòng. Metadata content type/quyền/migration được tạo đầy đủ. Nếu dùng tài khoản local có sẵn, tổng tài khoản thực tế có thể khác 15.
+14 bảng trong bộ mẫu có ít nhất 5 dòng. `ScheduleGate` bắt buộc chỉ có **một dòng id=1**, theo CHECK và thiết kế khóa. `EvidenceSubmission` ban đầu rỗng; không tạo yêu cầu hay quyết định xác nhận giả khi cài mới. Các trường liên hệ mới được tạo rỗng, giữ giá trị nhân viên tự nhập khi nạp mẫu lần sau. Bảng kỹ thuật Django như session, log quản trị, group và các bảng nối quyền chỉ có dữ liệu khi chức năng tương ứng được sử dụng; không tạo giả phiên đăng nhập hoặc lịch sử quản trị để đủ 5 dòng. Metadata content type/quyền/migration được tạo đầy đủ. Nếu dùng tài khoản local có sẵn, tổng tài khoản thực tế có thể khác 17.
 
 ## Dữ liệu phục vụ yêu cầu đề tài
 

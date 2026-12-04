@@ -1,4 +1,6 @@
-from .models import Branch, Employee, ManagerBranch, Shift
+from django.db.models import Q
+
+from .models import Branch, Employee, EvidenceSubmission, ManagerBranch, Shift
 
 
 def _branches_for(user, roles):
@@ -22,12 +24,26 @@ def managed_shifts(user):
 
 
 def managed_profiles(user):
-    branches = _branches_for(user, (ManagerBranch.Role.MANAGER, ManagerBranch.Role.HR))
-    return Employee.objects.filter(home_branch__in=branches)
+    return Employee.objects.filter(home_branch__in=review_branches(user))
+
+
+def review_branches(user):
+    return _branches_for(user, (ManagerBranch.Role.MANAGER, ManagerBranch.Role.HR))
 
 
 def hr_profiles(user):
     return Employee.objects.filter(home_branch__in=hr_branches(user))
+
+
+def reviewable_submissions(user):
+    # Approval is a separate capability; a manager still cannot edit HR fields.
+    return EvidenceSubmission.objects.filter(employee__in=managed_profiles(user))
+
+
+def visible_submissions(user):
+    return EvidenceSubmission.objects.filter(
+        Q(employee__user_id=user.pk) | Q(employee__in=managed_profiles(user)),
+    ) if user.is_active else EvidenceSubmission.objects.none()
 
 
 def employees_at(branch_id):

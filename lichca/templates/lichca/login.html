@@ -1,13 +1,13 @@
 {% extends "lichca/base.html" %}
-
 {% block title %}Đăng nhập{% endblock %}
-
 {% block content %}
-    <h1>Đăng nhập</h1>
+<div class="login-layout">
+    <div><p class="eyebrow">DT05 · Không gian làm việc</p><h1>Hồ sơ nhân viên<br>và xếp ca</h1><p class="muted">Đăng nhập để chuẩn bị lịch chi nhánh, xem ca cá nhân và cập nhật hồ sơ.</p></div>
     <form class="panel entry-form" method="post" action="{% url 'lichca:login' %}">
-        {% csrf_token %}
-        {{ form.as_p }}
+        <h2>Đăng nhập</h2>
+        {% csrf_token %}{{ form.as_p }}
         <input type="hidden" name="next" value="{{ next }}">
         <button type="submit">Đăng nhập</button>
     </form>
+</div>
 {% endblock %}

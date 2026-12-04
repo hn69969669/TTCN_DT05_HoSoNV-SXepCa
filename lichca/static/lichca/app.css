@@ -509,7 +509,38 @@ thead {
     background: rgba(255, 255, 255, 0.78);
     border-radius: 6px;
 }
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 0 24px;
+.profile-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: start; }
+.submission-values { display: grid; gap: 12px; }
+.submission-values div, .panel, .task-row > div { min-width: 0; overflow-wrap: anywhere; }
+.task-row, .section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.task-row p { margin-block: 5px; }
+.task-row .button { flex-shrink: 0; }
+.shift-time { font-size: clamp(18px, 2.5vw, 24px); font-weight: 700; line-height: 1.4; margin-block: 12px; }
+.next-shift { border-top: 4px solid #205341; padding: 24px; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: #4b6359; }
+h3 { font-size: 18px; margin-block: 12px 6px; }
+section { margin-block: 24px; }
+.helptext { display: block; font-size: 14px; color: #4b6359; margin-block: 4px 12px; }
+.entry-form input[type="file"] { padding: 10px; overflow: hidden; }
+.entry-form textarea { margin-block: 4px 14px; }
+.entry-form input[aria-invalid="true"], .entry-form select[aria-invalid="true"] { border-color: #a53023; }
+.skip-link { position: absolute; top: -100px; left: 16px; padding: 12px; background: #fff; z-index: 10; }
+.skip-link:focus { top: 8px; }
+.kpi-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.badge { white-space: normal; }
+.schedule-table td { white-space: normal; }
+@media (max-width: 640px) {
+    h1 { font-size: 30px; }
+    main { padding-top: 20px; }
+    .site-header { gap: 12px; }
+    nav { gap: 12px 18px; }
+    .profile-columns { gap: 8px; }
+    .entry-form { max-width: none; }
+    .panel { padding: 16px; }
+    .schedule-table, .schedule-table tbody, .schedule-table tr, .schedule-table td, .schedule-table th[scope="row"] { display: block; }
+    .schedule-table thead { display: none; }
+    .schedule-table tr { padding: 12px; border-bottom: 1px solid #d5ded7; }
+    .schedule-table td, .schedule-table th[scope="row"] { border: 0; padding: 5px; white-space: normal; }
+    .schedule-table td::before { content: attr(data-label); display: block; font-size: 13px; color: #4b6359; }
+    .schedule-table .shift-time { font-size: 20px; }
 }

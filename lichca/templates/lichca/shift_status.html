@@ -1,0 +1,3 @@
+<span class="badge {% if shift.status == 'PUBLISHED' %}badge-success{% elif shift.status == 'OPEN' %}badge-warning{% else %}badge-neutral{% endif %}">{{ shift.get_status_display }}</span>
+{% if shift.status != 'CANCELLED' %}<span>{{ shift.headcount }}/{{ shift.required_count }} người</span>{% if shift.remaining_count > 0 %}<span class="short-label">Còn thiếu {{ shift.remaining_count }} người</span>{% endif %}{% endif %}
+{% if shift.blocked_count %}<span class="badge badge-danger">Cần xử lý</span>{% endif %}

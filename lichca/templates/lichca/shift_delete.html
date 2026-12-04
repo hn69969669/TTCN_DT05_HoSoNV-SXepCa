@@ -1,0 +1,24 @@
+{% extends "lichca/base.html" %}
+{% load lichca_time %}
+{% block title %}Xóa ca nháp {{ shift.code }}{% endblock %}
+{% block content %}
+<a href="{% url 'lichca:shift_detail' shift.pk %}?next={{ next|urlencode }}">Quay lại chi tiết ca</a>
+<h1>Xóa ca nháp</h1>
+{% if errors %}<div class="errorlist" role="alert">{% for error in errors %}<p>{{ error }}</p>{% endfor %}<p>Dưới đây là dữ liệu mới nhất. Hãy xem lại trước khi xác nhận.</p></div>{% endif %}
+<section class="panel" aria-labelledby="preview-title">
+    <h2 id="preview-title">{{ shift.code }} · {{ shift.branch }}</h2>
+    <p class="shift-time">{{ shift|branch_shift_range }}</p>
+    <p>{{ shift.position.name }} · <span class="badge badge-neutral">{{ shift.get_status_display }}</span></p>
+    <p><strong>{{ assignments|length }}/{{ shift.required_count }} người</strong></p>
+    <h2>Nhân viên sẽ bị gỡ khỏi ca</h2>
+    <ul class="staff-list">{% for assignment in assignments %}<li>{{ assignment.employee }}</li>{% empty %}<li>Chưa có nhân viên</li>{% endfor %}</ul>
+</section>
+{% if shift.status == "DRAFT" %}
+<p>Ca nháp và các phân công sẽ bị xóa. Những lịch khác vẫn được kiểm lại theo quy tắc hiện hành.</p>
+<form method="post" class="actions">
+    {% csrf_token %}<input type="hidden" name="expected_state" value="{{ expected_state }}"><input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="button-danger">Xóa ca nháp</button>
+    <a class="button secondary" href="{% url 'lichca:shift_detail' shift.pk %}?next={{ next|urlencode }}">Quay lại</a>
+</form>
+{% else %}<p class="review-warning panel">Ca đã công bố không thể xóa bằng thao tác này. Mở chi tiết ca để xử lý theo trạng thái hiện tại.</p>{% endif %}
+{% endblock %}

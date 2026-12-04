@@ -1,0 +1,6 @@
+{% extends "admin/change_list.html" %}
+{% load dt05_admin %}
+{% block content_title %}<p class="dt05-eyebrow">Dữ liệu nghiệp vụ / Chỉ đọc</p><h1>{{ opts|dt05_opts_label }}</h1>{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Quản trị</a> &rsaquo; {{ opts|dt05_opts_label }}</div>
+{% endblock %}

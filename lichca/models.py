@@ -10,6 +10,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from .legal_rules import IFSG_TYPES
+from .private_files import PrivateEvidenceStorage, attachment_path, validate_attachment
 
 
 SHIFT_TIME_FIELDS = ("start_at", "end_at", "break_start", "break_end")
@@ -72,6 +73,8 @@ class Employee(models.Model):
     started_on = models.DateField()
     first_food_activity_on = models.DateField(null=True, blank=True)
     active = models.BooleanField(default=True)
+    phone = models.CharField(max_length=30, blank=True, default="")
+    contact_email = models.EmailField(blank=True, default="")
 
     class Meta:
         constraints = [
@@ -174,6 +177,56 @@ class Evidence(models.Model):
         elif isinstance(self.valid_from, date) and isinstance(self.valid_until, date):
             if self.valid_until < self.valid_from:
                 raise ValidationError({"valid_until": "Ngày hết hạn phải từ ngày bắt đầu hiệu lực trở đi."})
+
+
+class EvidenceSubmission(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Chờ xác nhận"
+        APPROVED = "APPROVED", "Đã xác nhận"
+        RETURNED = "RETURNED", "Đã trả lại"
+
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="evidence_submissions")
+    evidence_type = models.ForeignKey(EvidenceType, on_delete=models.PROTECT)
+    issued_on = models.DateField()
+    valid_from = models.DateField()
+    valid_until = models.DateField(null=True, blank=True)
+    reference = models.CharField(max_length=100)
+    issuer_name = models.CharField(max_length=150)
+    renewal_of = models.ForeignKey(Evidence, null=True, blank=True, on_delete=models.PROTECT, related_name="renewal_submissions")
+    previous_submission = models.OneToOneField("self", null=True, blank=True, on_delete=models.PROTECT, related_name="resubmission")
+    attachment = models.FileField(upload_to=attachment_path, storage=PrivateEvidenceStorage(),
+                                  validators=[validate_attachment], blank=True, max_length=200)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="evidence_submissions")
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="evidence_decisions")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    reason = models.CharField(max_length=500, blank=True, default="")
+    approved_evidence = models.OneToOneField(Evidence, null=True, blank=True, on_delete=models.PROTECT, related_name="source_submission")
+
+    class Meta:
+        ordering = ["-submitted_at", "-pk"]
+        indexes = [models.Index(fields=["status", "employee"], name="ix_submission_queue")]
+        constraints = [
+            models.CheckConstraint(condition=Q(valid_until__isnull=True) | Q(valid_until__gte=F("valid_from")), name="ck_submission_dates"),
+            models.CheckConstraint(condition=(
+                Q(status="PENDING", decided_by__isnull=True, decided_at__isnull=True, approved_evidence__isnull=True)
+                | Q(status="APPROVED", decided_by__isnull=False, decided_at__isnull=False, approved_evidence__isnull=False)
+                | Q(status="RETURNED", decided_by__isnull=False, decided_at__isnull=False, approved_evidence__isnull=True) & ~Q(reason="")
+            ), name="ck_submission_decision"),
+        ]
+
+    def clean(self):
+        super().clean()
+        Evidence(evidence_type_id=self.evidence_type_id, issued_on=self.issued_on,
+                 valid_from=self.valid_from, valid_until=self.valid_until).clean()
+        if isinstance(self.issued_on, date) and self.issued_on > timezone.localdate():
+            raise ValidationError({"issued_on": "Ngày cấp / hoàn thành không thể ở tương lai."})
+        if self.renewal_of_id and (self.renewal_of.employee_id != self.employee_id or self.renewal_of.evidence_type_id != self.evidence_type_id):
+            raise ValidationError("Giấy gia hạn phải cùng nhân viên và loại minh chứng.")
+
+    def __str__(self):
+        return f"{self.reference} · {self.get_status_display()}"
 
 
 class SundayBaseline(models.Model):

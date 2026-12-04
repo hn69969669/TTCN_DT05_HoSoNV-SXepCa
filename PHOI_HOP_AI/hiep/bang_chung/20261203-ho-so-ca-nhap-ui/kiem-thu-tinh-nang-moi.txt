@@ -1,0 +1,121 @@
+Creating test database for alias 'default' ('test_DT05_FeatureLog_b20908d9bbb7')...
+
+Created schema inspectdb_special in test database test_DT05_FeatureLog_b20908d9bbb7
+
+Created schema inspectdb_pascal in test database test_DT05_FeatureLog_b20908d9bbb7
+
+Found 34 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, contenttypes, lichca, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying lichca.0001_initial... OK
+  Applying lichca.0002_schedule_gate... OK
+  Applying lichca.0003_ifsg_verification... OK
+  Applying lichca.0004_published_shift_adjustment... OK
+  Applying lichca.0005_multiple_breaks_and_swap_consent... OK
+  Applying lichca.0003_alter_assignment_public_code... OK
+  Applying lichca.0006_merge_assignment_codes... OK
+  Applying lichca.0007_employee_contact_email_employee_phone_and_more... OK
+test_changed_roster_and_schedule_require_review 
+(lichca.test_draft_delete.DraftDeletionTests.test_changed_roster_and_schedule_require_review) ... ok
+test_empty_preview_cancel_and_csrf_do_not_delete_then_post_deletes 
+(lichca.test_draft_delete.DraftDeletionTests.test_empty_preview_cancel_and_csrf_do_not_delete_then_post_deletes) ... ok
+test_failure_on_second_remove_rolls_back_everything 
+(lichca.test_draft_delete.DraftDeletionTests.test_failure_on_second_remove_rolls_back_everything) ... ok
+test_protected_second_assignment_rolls_back_first_removal 
+(lichca.test_draft_delete.DraftDeletionTests.test_protected_second_assignment_rolls_back_first_removal) ... ok
+test_published_shift_and_outside_branch_are_preserved 
+(lichca.test_draft_delete.DraftDeletionTests.test_published_shift_and_outside_branch_are_preserved) ... ok
+test_shift_history_is_protected_even_when_empty 
+(lichca.test_draft_delete.DraftDeletionTests.test_shift_history_is_protected_even_when_empty) ... ok
+test_sunday_removal_rule_aborts_delete 
+(lichca.test_draft_delete.DraftDeletionTests.test_sunday_removal_rule_aborts_delete) ... ok
+test_two_people_and_all_breaks_are_deleted_after_preview 
+(lichca.test_draft_delete.DraftDeletionTests.test_two_people_and_all_breaks_are_deleted_after_preview) ... ok
+test_approval_rechecks_published_roster_and_rollback_restores_blocked_state (lichca.test_self_service.SelfServiceTests.
+test_approval_rechecks_published_roster_and_rollback_restores_blocked_state) ... ok
+test_changed_request_employee_catalog_and_evidence_conflict_with_open_review (lichca.test_self_service.SelfServiceTests
+.test_changed_request_employee_catalog_and_evidence_conflict_with_open_review) ... ok
+test_combined_role_keeps_personal_and_branch_navigation 
+(lichca.test_self_service.SelfServiceTests.test_combined_role_keeps_personal_and_branch_navigation) ... ok
+test_contact_survives_reload_and_ignores_hr_and_authentication_fields 
+(lichca.test_self_service.SelfServiceTests.test_contact_survives_reload_and_ignores_hr_and_authentication_fields) ... 
+ok
+test_csrf_and_account_identity_protect_contact_and_submission 
+(lichca.test_self_service.SelfServiceTests.test_csrf_and_account_identity_protect_contact_and_submission) ... ok
+test_duplicate_reference_approval_and_failure_after_evidence_write_roll_back (lichca.test_self_service.SelfServiceTests
+.test_duplicate_reference_approval_and_failure_after_evidence_write_roll_back) ... ok
+test_empty_branch_still_exposes_its_empty_review_queue 
+(lichca.test_self_service.SelfServiceTests.test_empty_branch_still_exposes_its_empty_review_queue) ... ok
+test_home_branch_transfer_revokes_old_reviewer_and_grants_new_one 
+(lichca.test_self_service.SelfServiceTests.test_home_branch_transfer_revokes_old_reviewer_and_grants_new_one) ... ok
+test_home_counts_and_links_match_each_roles_visible_queue 
+(lichca.test_self_service.SelfServiceTests.test_home_counts_and_links_match_each_roles_visible_queue) ... ok
+test_invalid_optional_ids_return_404_and_never_write 
+(lichca.test_self_service.SelfServiceTests.test_invalid_optional_ids_return_404_and_never_write) ... ok
+test_keyboard_only_renewal_is_pending_and_expired_original_still_blocks 
+(lichca.test_self_service.SelfServiceTests.test_keyboard_only_renewal_is_pending_and_expired_original_still_blocks) 
+... ok
+test_manager_and_hr_can_each_approve_alone_once_and_preserve_hr_permissions (lichca.test_self_service.SelfServiceTests.
+test_manager_and_hr_can_each_approve_alone_once_and_preserve_hr_permissions) ... ok
+test_resubmission_keeps_previous_file_when_no_new_attachment 
+(lichca.test_self_service.SelfServiceTests.test_resubmission_keeps_previous_file_when_no_new_attachment) ... ok
+test_return_requires_reason_and_resubmission_keeps_original_history 
+(lichca.test_self_service.SelfServiceTests.test_return_requires_reason_and_resubmission_keeps_original_history) ... ok
+test_review_csrf_and_ifsg_professional_checks 
+(lichca.test_self_service.SelfServiceTests.test_review_csrf_and_ifsg_professional_checks) ... ok
+test_saved_file_is_removed_if_database_write_fails 
+(lichca.test_self_service.SelfServiceTests.test_saved_file_is_removed_if_database_write_fails) ... ok
+test_scoped_review_queue_and_attachment_reject_other_users_and_operations 
+(lichca.test_self_service.SelfServiceTests.test_scoped_review_queue_and_attachment_reject_other_users_and_operations) 
+... ok
+test_seed_repeat_preserves_self_entered_contacts 
+(lichca.test_self_service.SelfServiceTests.test_seed_repeat_preserves_self_entered_contacts) ... ok
+test_stale_contact_and_invalid_email_keep_saved_values 
+(lichca.test_self_service.SelfServiceTests.test_stale_contact_and_invalid_email_keep_saved_values) ... ok
+test_submission_date_expiry_category_and_renewal_validation_preserve_input 
+(lichca.test_self_service.SelfServiceTests.test_submission_date_expiry_category_and_renewal_validation_preserve_input) 
+... ok
+test_training_with_and_without_pdf_preserves_values 
+(lichca.test_self_service.SelfServiceTests.test_training_with_and_without_pdf_preserves_values) ... ok
+test_wrong_extension_signature_or_size_is_rejected 
+(lichca.test_self_service.SelfServiceTests.test_wrong_extension_signature_or_size_is_rejected) ... ok
+test_publishing_and_deleting_compete_without_partial_roster 
+(lichca.test_draft_delete.DraftDeletionConcurrencyTests.test_publishing_and_deleting_compete_without_partial_roster) 
+... ok
+test_two_managers_delete_same_reviewed_draft_once 
+(lichca.test_draft_delete.DraftDeletionConcurrencyTests.test_two_managers_delete_same_reviewed_draft_once) ... ok
+test_two_independent_reviewers_create_one_evidence 
+(lichca.test_self_service.EvidenceReviewConcurrencyTests.test_two_independent_reviewers_create_one_evidence) ... ok
+test_upgrade_from_0006_keeps_existing_profiles_evidence_and_rosters (lichca.test_self_service.SelfServiceMigrationTests
+.test_upgrade_from_0006_keeps_existing_profiles_evidence_and_rosters) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 27.814s
+
+OK
+Destroying test database for alias 'default' ('test_DT05_FeatureLog_b20908d9bbb7')...
+
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).

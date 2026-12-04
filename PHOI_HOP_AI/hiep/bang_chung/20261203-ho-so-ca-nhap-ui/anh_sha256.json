@@ -1,0 +1,189 @@
+{
+  "created_at": "2026-12-03T20:27:52+07:00",
+  "purpose": "Checksums and actual dimensions of saved DT05 UI screenshots; runtime evidence is collected separately.",
+  "synthetic_data": true,
+  "capture_note": "Some long screenshots are 16 px narrower than the selected viewport. Do not treat them as proof of no horizontal overflow. Retaking was unavailable; automatic review rejected observing the existing Edge window because it contained unrelated personal content.",
+  "runtime_evidence": "../20261203-200402-9edf7e/ket_qua.json",
+  "files": {
+    "dao-tao-co-pdf-mobile.jpg": {
+      "sha256": "2104a6f2e70aaac116e1f823df97d752d0ea978dd6e1cb372911ea46a35a8786",
+      "bytes": 72587,
+      "dimensions": [
+        374,
+        1284
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 16
+    },
+    "duyet-ho-so-desktop.jpg": {
+      "sha256": "f8352f440886021fb6a336f3f019697c7108bdd3f824950bc226aaf3cd5e7fe0",
+      "bytes": 141797,
+      "dimensions": [
+        1350,
+        1422
+      ],
+      "selected_viewport_width": 1366,
+      "width_difference_px": 16
+    },
+    "duyet-ho-so-mobile.jpg": {
+      "sha256": "b3d524c7cecd3676f10e2a75c6d7ac8c8bc821d7f82cf61a6576b80ce216a8c2",
+      "bytes": 137353,
+      "dimensions": [
+        374,
+        2172
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 16
+    },
+    "ho-so-desktop.jpg": {
+      "sha256": "33a37e81647613993926604f45e27b1a3c7db94b5633429c6a01d586cc3c4be8",
+      "bytes": 242144,
+      "dimensions": [
+        1350,
+        2334
+      ],
+      "selected_viewport_width": 1366,
+      "width_difference_px": 16
+    },
+    "ho-so-mobile.jpg": {
+      "sha256": "f8a9b330594565f380403fce0caf348acb38baf282f047f5971509dd51390f1c",
+      "bytes": 201049,
+      "dimensions": [
+        374,
+        4769
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 16
+    },
+    "hr-da-xac-nhan-mobile.jpg": {
+      "sha256": "df44d2b011f0c60e749568ea93a26c444cdbce4bebe357f53d0783dd1088e7ba",
+      "bytes": 127310,
+      "dimensions": [
+        374,
+        2146
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 16
+    },
+    "hr-desktop.jpg": {
+      "sha256": "43da67911951d7d33b083b9142396ae71185f0a046e062610d46e8d7d4cffbb9",
+      "bytes": 38161,
+      "dimensions": [
+        1366,
+        900
+      ],
+      "selected_viewport_width": 1366,
+      "width_difference_px": 0
+    },
+    "hr-mobile.jpg": {
+      "sha256": "c7d7be3147fdcce6b57902f1a423118ddc6d9b4a1943239a4536ca9793459911",
+      "bytes": 25793,
+      "dimensions": [
+        390,
+        844
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 0
+    },
+    "lich-desktop.jpg": {
+      "sha256": "01a88a22e0f66914c5ad39f9e3c70975809e0824f644edf1c298ecb28e6f75fd",
+      "bytes": 67914,
+      "dimensions": [
+        1350,
+        921
+      ],
+      "selected_viewport_width": 1366,
+      "width_difference_px": 16
+    },
+    "lich-mobile.jpg": {
+      "sha256": "8772b10bcca797307bbbfab01fcfe2c9aefd8c74f55b35affb5644b807d37289",
+      "bytes": 59220,
+      "dimensions": [
+        374,
+        1649
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 16
+    },
+    "loi-nhap-mobile.jpg": {
+      "sha256": "e66a80d83eec0a8648e2211048f404bfd729a151c20ee11c3ca47f9fa537aeb6",
+      "bytes": 76595,
+      "dimensions": [
+        374,
+        1372
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 16
+    },
+    "nhan-vien-desktop.jpg": {
+      "sha256": "82d2e6f1aea2d0c7de5124adcca4c5b99d7bfd815c62b935b339867d11687cfd",
+      "bytes": 55088,
+      "dimensions": [
+        1366,
+        900
+      ],
+      "selected_viewport_width": 1366,
+      "width_difference_px": 0
+    },
+    "nhan-vien-mobile.jpg": {
+      "sha256": "5fe941161dc8aadde03c58380ca68740d4f855c3e941577014fe59b3c0499924",
+      "bytes": 41993,
+      "dimensions": [
+        390,
+        1048
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 0
+    },
+    "quan-ly-desktop.jpg": {
+      "sha256": "a1fa5c7757f8e5d0a20f0092e499189126077f1252a1cddfcfee0c7b3f57f86e",
+      "bytes": 133150,
+      "dimensions": [
+        1350,
+        1547
+      ],
+      "selected_viewport_width": 1366,
+      "width_difference_px": 16
+    },
+    "quan-ly-mobile.jpg": {
+      "sha256": "138adc991c03e354f1e164dc3b0d0c99b8ac4733f044713c223b7e097f4cb72d",
+      "bytes": 111511,
+      "dimensions": [
+        390,
+        2762
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 0
+    },
+    "trang-trong-320.jpg": {
+      "sha256": "f4bc1ab76025c5d46f56fcbac522257e86f4fc285fb4578e2bcc6725c95b8d99",
+      "bytes": 80954,
+      "dimensions": [
+        304,
+        2617
+      ],
+      "selected_viewport_width": 320,
+      "width_difference_px": 16
+    },
+    "xoa-ca-desktop.jpg": {
+      "sha256": "7badb74b8250545f2161fc59ebdb018e478fed63caa3f5dd074f15e5c6b10143",
+      "bytes": 52835,
+      "dimensions": [
+        1366,
+        900
+      ],
+      "selected_viewport_width": 1366,
+      "width_difference_px": 0
+    },
+    "xoa-ca-mobile.jpg": {
+      "sha256": "32ba389c520c1ee07ec1a4f4c2523092abdbc7e83c7a19efc1b6c153fd95dc83",
+      "bytes": 49807,
+      "dimensions": [
+        390,
+        844
+      ],
+      "selected_viewport_width": 390,
+      "width_difference_px": 0
+    }
+  }
+}

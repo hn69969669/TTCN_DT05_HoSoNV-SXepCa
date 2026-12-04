@@ -2,6 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import views
+from . import profile_views
 
 app_name = "lichca"
 
@@ -13,11 +14,17 @@ urlpatterns = [
     path("ca/tao/", views.shift_create, name="shift_create"),
     path("ca/<int:shift_id>/", views.shift_detail, name="shift_detail"),
     path("ca/<int:shift_id>/sua/", views.shift_edit, name="shift_edit"),
+    path("ca/<int:shift_id>/xoa/", views.shift_delete, name="shift_delete"),
     path("ca/<int:shift_id>/phan-cong/", views.shift_assign, name="shift_assign"),
     path("ca/<int:shift_id>/bo-phan-cong/", views.shift_remove_assignment, name="shift_remove_assignment"),
     path("ca/<int:shift_id>/cong-bo/", views.shift_publish, name="shift_publish"),
     path("ca/<int:shift_id>/xu-ly/", views.shift_adjust, name="shift_adjust"),
     path("lich-cua-toi/", views.personal_schedule, name="personal_schedule"),
+    path("ho-so-cua-toi/", profile_views.my_profile, name="my_profile"),
+    path("ho-so-cua-toi/gui/", profile_views.evidence_submit, name="evidence_submit"),
+    path("ho-so/cho-xac-nhan/", profile_views.evidence_queue, name="evidence_queue"),
+    path("ho-so/yeu-cau/<int:submission_id>/", profile_views.evidence_review, name="evidence_review"),
+    path("ho-so/yeu-cau/<int:submission_id>/tep/", profile_views.evidence_attachment, name="evidence_attachment"),
     path("doi-ca/tao/", views.swap_create_legacy, name="swap_create"),
     path("doi-ca/cua-toi/", views.swap_list, name="my_swaps"),
     path("quan-ly/doi-ca/", views.swap_list, {"manager": True}, name="manage_swaps"),

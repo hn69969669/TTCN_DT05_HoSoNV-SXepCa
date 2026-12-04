@@ -1,0 +1,1 @@
+<span class="badge {% if swap.status == 'APPROVED' %}badge-success{% elif swap.status == 'WAITING_PARTNER' or swap.status == 'PENDING' %}badge-warning{% elif swap.status == 'REJECTED' or swap.status == 'DECLINED' %}badge-danger{% else %}badge-neutral{% endif %}">{{ swap.get_status_display }}</span>

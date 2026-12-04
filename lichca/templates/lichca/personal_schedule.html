@@ -4,10 +4,11 @@
 {% block title %}Lịch của tôi{% endblock %}
 
 {% block content %}
-    <h1>Lịch của tôi</h1>
+    <div class="page-heading"><div><p class="eyebrow">Không gian nhân viên</p><h1>Lịch của tôi</h1>
     <p>{{ employee.code }} · {{ employee.display_name }} · Tài khoản {{ user.get_username }}</p>
     <p>{{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }} · Europe/Berlin</p>
-    <nav aria-label="Chọn tuần">
+    </div></div>
+    <nav class="week-links" aria-label="Chọn tuần">
         {% if previous_week %}
             <a href="?tuan={{ previous_week|date:'Y-m-d' }}">Tuần trước</a>
         {% endif %}
@@ -34,7 +35,7 @@
 
     {% if shifts %}
         <div class="table-wrap">
-            <table>
+            <table class="schedule-table">
                 <thead>
                     <tr>
                         <th scope="col">Mã ca</th>
@@ -49,14 +50,14 @@
                     {% for shift in shifts %}
                         <tr>
                             <th scope="row">{{ shift.code }}{% if shift.status == "OPEN" %}<br><small class="muted">Ca đang cập nhật</small>{% endif %}</th>
-                            <td>{{ shift.branch }}</td>
-                            <td>{{ shift.position.name }}</td>
-                            <td class="col-nowrap">{{ shift|branch_shift_range }}</td>
-                            <td>
+                            <td data-label="Chi nhánh">{{ shift.branch }}</td>
+                            <td data-label="Vị trí">{{ shift.position.name }}</td>
+                            <td class="col-nowrap shift-time" data-label="Giờ Berlin">{{ shift|branch_shift_range }}</td>
+                            <td data-label="Nghỉ nội ca">
                                 {% for start, end in shift.break_intervals %}{{ start|branch_datetime }} – {{ end|branch_datetime }}<br>{% empty %}—{% endfor %}
                                 <small>Làm thực {{ shift|working_time }}</small>
                             </td>
-                            <td>{% if shift.start_at > now and shift.status == 'PUBLISHED' %}
+                            <td data-label="Đổi ca">{% if shift.start_at > now and shift.status == 'PUBLISHED' %}
                                 <code class="code-pill">{{ shift.personal_assignment.public_code }}</code>
                                 <form method="post" action="{% url 'lichca:assignment_share' shift.personal_assignment.public_code %}">
                                     {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">

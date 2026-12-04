@@ -1,0 +1,19 @@
+{% extends "lichca/base.html" %}{% load static %}
+{% block title %}Gửi hồ sơ để xác nhận{% endblock %}
+{% block content %}
+<a href="{% url 'lichca:my_profile' %}">Về Hồ sơ của tôi</a>
+<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="document" %}Hồ sơ nhân viên</p><h1>{% if previous %}Sửa và gửi lại{% elif renewal %}Gửi bản gia hạn{% else %}Gửi hồ sơ để xác nhận{% endif %}</h1>
+<p class="muted">{{ employee.code }} · {{ employee.display_name }}</p></div></div>
+{% if form.errors %}<div class="workflow-error-summary" role="alert" data-error-summary tabindex="-1"><strong>Chưa thể gửi hồ sơ.</strong><p>Thông tin đã gõ được giữ lại. Kiểm tra các trường có lỗi bên dưới.</p><a href="#submission-form">Đến biểu mẫu →</a></div>{% endif %}
+{% if previous %}<p class="panel review-warning">Lý do trả lại: {{ previous.reason }}</p>{% endif %}
+{% if previous.attachment %}<p>Tệp của lần trước được giữ lại nếu bạn không chọn tệp mới. <a href="{% url 'lichca:evidence_attachment' previous.pk %}">Tải tệp lần trước</a></p>{% endif %}
+{% if renewal %}<p>Gia hạn {{ renewal.evidence_type.name }} · {{ renewal.reference }}. Hồ sơ cũ được giữ nguyên.</p>{% endif %}
+<p>Tự gõ các thông tin bên dưới. Có thể gửi khi không có tệp; người duyệt sẽ đối chiếu bản giấy.</p>
+<form method="post" enctype="multipart/form-data" class="panel entry-form evidence-entry-form" id="submission-form">
+    {% csrf_token %}{{ form.as_div }}
+    {% if form.errors and request.FILES %}<p class="muted">Các giá trị đã gõ được giữ lại. Hãy chọn lại tệp nếu muốn đính kèm.</p>{% endif %}
+    <div class="decision-actions"><button type="submit">Gửi để xác nhận</button><a class="button secondary" href="{% url 'lichca:my_profile' %}">Về hồ sơ của tôi</a></div>
+</form>
+{{ form.type_metadata|json_script:"evidence-types" }}
+<script src="{% static 'lichca/entry.js' %}" defer></script>
+{% endblock %}

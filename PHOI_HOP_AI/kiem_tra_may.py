@@ -15,7 +15,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parent.parent
 SHARED = ROOT / "PHOI_HOP_AI"
-SOURCE_PATHS = ["manage.py", "requirements.txt", "config", "lichca", "scripts",
+SOURCE_PATHS = ["manage.py", "requirements.txt", "config", "lichca", "scripts", "templates",
                 "HO_SO_DT05/du_lieu_mau.json", "HO_SO_DT05/du_lieu_mau_mo_rong.json"]
 TEXT_TYPES = {".py", ".html", ".css", ".js", ".sql", ".json", ".ps1", ".cmd", ".txt"}
 BASE_CHECKS = ["python", "django_check", "migrations", "model_check", "pip_check"]

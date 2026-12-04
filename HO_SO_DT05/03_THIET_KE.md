@@ -2,7 +2,7 @@
 
 **Tích hợp main ngày 28/11/2026:** [hợp đồng ghép hai nhánh và nâng cấp 0006](19_TICH_HOP_MAIN.md). `Assignment.public_code` dài tối đa 64 ký tự, mã mới dễ đọc và xử lý trùng với lịch sử. Mã chỉ định danh phân công; máy chủ vẫn kiểm chủ sở hữu, chia sẻ ca, xác nhận đối tác và phạm vi quản lý. Mã đang có được giữ khi nâng cấp.
 
-**Đối chiếu mã nguồn ngày 03/12/2026.** Các bảng, route, hợp đồng và trạng thái bên dưới đã đồng bộ với bản tích hợp 0006. `ShiftBreak` lưu nhiều lần nghỉ; `Assignment.swap_available` và thông tin phản hồi đối tác bảo vệ luồng đổi ca. [Lịch sử bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md) và [bản Q3/Q4](17_CA_SAU_CONG_BO_VA_CHU_NHAT.md) ghi quá trình bổ sung. Nghiệm thu chính thức và kết quả máy Chung vẫn cần minh chứng riêng.
+**Đối chiếu mã nguồn ngày 03/12/2026.** Các bảng, route, hợp đồng và trạng thái bên dưới đã đồng bộ với bản tích hợp 0007. `ShiftBreak` lưu nhiều lần nghỉ; `Assignment.swap_available` và thông tin phản hồi đối tác bảo vệ luồng đổi ca. Bản 0007 thêm liên hệ nhân viên, yêu cầu hồ sơ tự khai và tệp riêng; xóa ca nháp dùng token trạng thái trên `ScheduleGate`. [Lịch sử bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md) và [bản Q3/Q4](17_CA_SAU_CONG_BO_VA_CHU_NHAT.md) ghi quá trình bổ sung. Nghiệm thu chính thức và kết quả máy Chung vẫn cần minh chứng riêng.
 
 **Kiến trúc.** Một ứng dụng Django phục vụ HTML cho HR, Quản lý chi nhánh, Điều phối vận hành và Nhân viên. Mọi thao tác ảnh hưởng lịch đi qua cùng lớp xử lý nghiệp vụ. SQL Server giữ hồ sơ, ca, phân công và đơn đổi. Mỗi máy phát triển dùng database riêng. Cấu hình host và driver đọc từ môi trường. [Hướng dẫn cài đặt của nhóm](../BAT_DAU_DT05.md) · [Backend SQL Server của Microsoft](https://github.com/microsoft/mssql-django)
 
@@ -37,6 +37,8 @@ erDiagram
     EvidenceType ||--o{ PositionRequirement : defines
     EvidenceType ||--o{ Evidence : classifies
     Employee ||--o{ Evidence : holds
+    Employee ||--o{ EvidenceSubmission : submits
+    EvidenceSubmission |o--o| Evidence : approves
     Employee ||--o{ SundayBaseline : has
     Branch ||--o{ Shift : schedules
     Position ||--o{ Shift : needs
@@ -55,11 +57,12 @@ erDiagram
 |---|---|---|
 | Branch, Position | code, name | UNIQUE(code) theo từng bảng. Ví dụ CN01 và BEP. |
 | ManagerBranch | user_id, branch_id, role | UNIQUE(user_id, branch_id). `MANAGER`, `HR` hoặc `OPERATIONS` trong chi nhánh được giao. |
-| Employee | code, display_name, user_id có thể trống, home_branch_id, started_on, first_food_activity_on có thể trống, active | UNIQUE(code). User khác NULL duy nhất. Mốc làm thực phẩm lần đầu được xác minh riêng, có thể ở nơi làm trước; không tự suy từ ngày vào làm hiện tại. |
+| Employee | code, display_name, user_id có thể trống, home_branch_id, started_on, first_food_activity_on có thể trống, active, phone/contact_email có thể trống | UNIQUE(code). User khác NULL duy nhất. Mốc làm thực phẩm lần đầu được xác minh riêng, có thể ở nơi làm trước; không tự suy từ ngày vào làm hiện tại. `phone`/`contact_email` là liên hệ nhân viên tự cập nhật, tách khỏi email xác thực của `User`. |
 | EmployeeBranch | employee_id, branch_id | UNIQUE(employee_id, branch_id). Thêm cả chi nhánh chính khi tạo hồ sơ. |
 | EvidenceType | code, name, category, expiry_required | Mã riêng cho giấy theo vị trí, chứng nhận vệ sinh ban đầu và lần hướng dẫn lại. category nhận DOCUMENT hoặc TRAINING. |
 | PositionRequirement | position_id, evidence_type_id | UNIQUE theo cặp. Mỗi loại là một điều kiện bắt buộc của vị trí. |
-| Evidence | employee_id, evidence_type_id, issued_on, valid_from, valid_until có thể trống, reference, verified_by, issuer_kind, issuer_name, participation_documented | Ghi nhiều lần gia hạn; ngày kết thúc từ ngày hiệu lực trở đi. Lưu nguồn và tình trạng hồ sơ tham gia IfSG. Dữ liệu cũ thiếu trường mới giữ chưa biết, không tự xác minh. |
+| Evidence | employee_id, evidence_type_id, issued_on, valid_from, valid_until có thể trống, reference, verified_by, issuer_kind, issuer_name, participation_documented | Ghi nhiều lần gia hạn; ngày kết thúc từ ngày hiệu lực trở đi. Lưu nguồn và tình trạng hồ sơ tham gia IfSG. Dữ liệu cũ thiếu trường mới giữ chưa biết, không tự xác minh. Chỉ được tạo từ đường HR hiện hành hoặc quyết định duyệt yêu cầu tự khai. |
+| EvidenceSubmission | employee_id, evidence_type_id, issued_on, valid_from, valid_until có thể trống, reference, issuer_name, renewal_of_id/previous_submission_id/approved_evidence_id có thể trống, attachment, submitted_by/submitted_at, status, decided_by/decided_at/reason có thể trống | `PENDING`, `APPROVED`, `RETURNED`. Yêu cầu tự khai giữ dữ liệu đã gõ, người nộp và tệp tùy chọn; duyệt tạo đúng một `Evidence` và liên kết ngược. Trả lại bắt buộc lý do; gửi lại giữ lịch sử yêu cầu trước. CHECK ngày và trạng thái quyết định; chỉ mục `(status, employee)` cho hàng chờ. |
 | SundayBaseline | employee_id, sunday_date, worked_elsewhere | UNIQUE(employee_id, sunday_date). Mỗi hàng xác nhận có/không có làm việc ngoài các ca ứng dụng quản lý vào Chủ nhật đó. Thiếu hàng là chưa biết. Kiểm tra thứ của ngày khi nhập. |
 | Shift | code, branch_id, position_id, start_at, end_at, break_start/break_end có thể trống, required_count, status, published_at/published_by có thể trống | UNIQUE(code), required_count > 0, end_at > start_at. Trạng thái `DRAFT`, `PUBLISHED`, `OPEN`, `CANCELLED`. Hai trường nghỉ cũ đồng bộ với lần nghỉ đầu để tương thích. |
 | ShiftBreak | shift_id, sequence, start_at, end_at | UNIQUE(shift_id, sequence), kết thúc sau bắt đầu. Dịch vụ kiểm mọi khoảng nằm trong ca, không chồng nhau; toàn bộ danh sách tham gia tính giờ và token sửa ca. |
@@ -70,19 +73,27 @@ erDiagram
 
 Tạo chỉ mục cho Shift(branch_id, start_at), Assignment(employee_id, shift_id), Evidence(employee_id, evidence_type_id, valid_from) và SwapRequest(status, created_at). Dùng FK bảo vệ hồ sơ đã được tham chiếu và đánh dấu nhân viên ngừng hoạt động khi nghỉ việc. member, branch, employee trong ví dụ màn hình được suy ra từ bản ghi và tài khoản đăng nhập. Các kiểm tra liên quan nhiều hàng như sức chứa và ca trùng được thực hiện trong giao dịch.
 
+Tệp `EvidenceSubmission.attachment` dùng `PrivateEvidenceStorage` tại `PRIVATE_EVIDENCE_ROOT`, không nằm dưới `STATIC`/`MEDIA` và không có URL công khai. Mỗi lần tải đi qua view kiểm người sở hữu hoặc phạm vi duyệt; giới hạn 5 MB và kiểm đuôi/chữ ký PDF, PNG, JPEG phía máy chủ. Django Admin nghiệp vụ ẩn cột tệp để không sinh liên kết tải ngoài quyền.
+
 ### Màn hình và điểm vào
 
 | Màn hình | Đường dẫn hiện hành và thao tác | Quyền và phản hồi |
 |---|---|---|
-| Đăng nhập | GET/POST /login/ dùng Django Auth | Người dùng hợp lệ vào lịch phù hợp vai trò. |
+| Đăng nhập | GET/POST /login/ dùng Django Auth | Mặc định vào trang tổng quan theo vai trò; giữ đường quay về hợp lệ khi có `next`. |
 | Danh sách và hồ sơ | GET /nhan-su/ và /nhan-su/{id}/. GET/POST /nhan-su/tao/ và /nhan-su/{id}/sua/ | HR ghi hồ sơ thuộc chi nhánh chủ quản được giao; quản lý chỉ đọc trong phạm vi. Chuyển chi nhánh chính cần quyền HR ở cả hai nơi. |
 | Minh chứng | GET/POST /nhan-su/{id}/minh-chung/them/ và /nhan-su/{id}/minh-chung/{minh_chung_id}/sua/ | HR được giao ghi người xác minh từ phiên đăng nhập. Khi gia hạn thêm chứng từ mới để giữ lịch sử; sửa chứng từ phải đối chiếu trạng thái đã mở. |
 | Lịch nền Chủ nhật | GET/POST /nhan-su/{id}/chu-nhat/?year=2026 | HR ghi có làm/không làm ngoài ứng dụng cho từng Chủ nhật trong kỳ làm việc. Chưa biết thì để thiếu; kiểm ngày, năm và biểu mẫu cũ phía máy chủ. |
 | Lịch chi nhánh | GET /lich/?chi_nhanh=CN01&tuan=2026-11-23; GET/POST /ca/tao/ | Quản lý/Điều phối chọn tuần và chi nhánh được giao. Không truyền tuần thì dùng tuần hiện tại; chọn rõ tuần 23/11 khi đọc CA01/CA02 mẫu. Form hỗ trợ nhiều lần nghỉ và tạo ca tương tự. |
 | Sửa ca nháp | GET/POST /ca/{id}/sua/ | Quản lý/Điều phối của ca cập nhật giờ, danh sách nghỉ và nhu cầu. Token chặn `SHIFT_EDIT_CONFLICT`, kiểm lại mọi người trước khi lưu. Không sửa vị trí/chi nhánh bằng form sửa ca. |
 | Chi tiết ca | GET /ca/{id}/; POST /ca/{id}/phan-cong/, /ca/{id}/bo-phan-cong/, /ca/{id}/cong-bo/ | Quản lý/Điều phối được giao chọn ứng viên có trạng thái đủ điều kiện hoặc lý do được phép xem. Sau ghi đọc lại DB; giữ đường quay về tuần/chi nhánh. |
+| Xóa ca nháp | GET/POST /ca/{id}/xoa/ | Quản lý/Điều phối được giao ca nháp xem trước mã ca, chi nhánh, giờ, số người và người bị gỡ. POST có CSRF và token trạng thái; xóa ca, phân công nháp và khoảng nghỉ trong một giao dịch. Ca đã công bố/có lịch sử bảo vệ bị từ chối và giữ nguyên. |
 | Xử lý sau công bố | POST /ca/{id}/xu-ly/ | Quản lý/Điều phối được giao gỡ người mất điều kiện, giảm định biên hoặc hủy có lý do trên ca tương lai. Người thay ở ca `OPEN` chờ công bố cập nhật. |
 | Lịch cá nhân và chia sẻ | GET /lich-cua-toi/?tuan=…; POST /phan-cong/{code}/chia-se/ | Suy nhân viên từ User; chỉ chủ ca bật/tắt chia sẻ. Phân biệt ca xác nhận với thông báo bị khóa/gỡ/hủy và người thay chờ công bố. |
+| Hồ sơ của tôi | GET/POST /ho-so-cua-toi/ | Nhân viên suy từ tài khoản đăng nhập; sửa `phone`/`contact_email` với token trạng thái, xem giấy tờ/đào tạo và yêu cầu đã gửi. Không sửa mã, chi nhánh, trạng thái làm việc hay `User.email`. |
+| Gửi yêu cầu hồ sơ | GET/POST /ho-so-cua-toi/gui/?renewal=…&previous=… | Nhân viên chọn loại theo danh mục, tự nhập ngày/mã/đơn vị cấp, đính kèm tệp tùy chọn; lỗi giữ dữ liệu đã gõ. Gửi tạo `PENDING`; giấy cũ vẫn là dữ liệu xếp ca cho tới khi duyệt. |
+| Hàng chờ xác nhận | GET /ho-so/cho-xac-nhan/ | Quản lý hoặc HR đúng chi nhánh gốc thấy yêu cầu `PENDING`; bộ đếm trên trang chủ dùng cùng phạm vi. Điều phối và chi nhánh khác không thấy. |
+| Duyệt yêu cầu | GET/POST /ho-so/yeu-cau/{id}/ | Quản lý hoặc HR đúng chi nhánh gốc đọc dữ liệu tự khai, hồ sơ hiện có và tệp; duyệt tạo `Evidence` và đánh giá lại ca đã công bố trong một giao dịch. Trả lại bắt buộc lý do; token chặn quyết định lặp. |
+| Tệp yêu cầu | GET /ho-so/yeu-cau/{id}/tep/ | Chỉ chủ hồ sơ hiện tại hoặc người duyệt đúng phạm vi; trả tệp dưới dạng tải xuống, `no-store` và `nosniff`, không lộ URL lưu trữ. Tên tệp lưu ngẫu nhiên, giữ đuôi đã kiểm. |
 | Gửi đơn và xem kết quả | GET/POST /doi-ca/tao/{code}/; GET /doi-ca/cua-toi/ và /doi-ca/{id}/ | Chủ ca chọn ca đối tác được chia sẻ, cùng chi nhánh. URL cũ /doi-ca/tao/ vẫn dùng cùng dịch vụ và điều kiện. Chỉ người liên quan hoặc người quản lý có quyền đọc đơn. |
 | Đối tác phản hồi | POST /doi-ca/{id}/phan-hoi/ | Đúng chủ ca đối tác đồng ý hoặc từ chối; lưu người và thời điểm, chưa đổi lịch. |
 | Duyệt | GET /quan-ly/doi-ca/; POST /quan-ly/doi-ca/{id}/quyet-dinh/ | Quản lý/Điều phối có quyền với cả hai ca, đối tác đã đồng ý. Các URL cũ /duyet/ và /tu-choi/ gọi cùng dịch vụ. |
@@ -104,6 +115,10 @@ Chung viết forms/views/templates trong app lichca. Hiệp viết models, migra
 | configure_account | Quản trị kỹ thuật, username, mã hồ sơ hoặc toàn bộ mã chi nhánh và `branch_role` | Chỉ superuser cài đặt riêng đang hoạt động; đặt/thu hồi phạm vi và vai trò `MANAGER`/`HR`/`OPERATIONS` nguyên tử. Không giành liên kết hồ sơ của người khác. Admin nghiệp vụ chỉ đọc. |
 | publish_shift | Người thao tác, mã ca; ca mở lại cần `expected_state` | Kiểm đủ số người và điều kiện toàn ca. Công bố cập nhật chuyển người thay sang `ACTIVE`, lưu người/thời điểm và `ShiftEvent`. |
 | adjust_published_shift / recheck_published_shifts | Người thao tác, ca, action, token, người/nhu cầu/lý do; lệnh rà soát không nhận actor | Gỡ người mất điều kiện, giảm định biên hoặc hủy ca tương lai đúng quyền; rà soát đánh dấu/khôi phục điều kiện và giữ lịch sử. |
+| save_contact | Nhân viên đăng nhập, `phone`, `contact_email`, `expected_state` | Suy hồ sơ từ tài khoản; khóa lịch và đối chiếu trạng thái liên hệ trước khi ghi. Không nhận mã nhân viên, chi nhánh, trạng thái hoạt động hoặc email xác thực từ POST. |
+| submit_evidence | Nhân viên đăng nhập, `expected_state`, loại, ngày, mã, đơn vị cấp, tệp tùy chọn; token đã ký mang ID giấy gia hạn/yêu cầu gửi lại | Kiểm loại, ngày, quyền sở hữu giấy gia hạn/yêu cầu trước, tệp và token; lưu `PENDING` trong giao dịch. Lỗi giữ dữ liệu đã nhập; tệp mới đã ghi bị xóa nếu DB thất bại. Gửi lại tạo yêu cầu mới liên kết yêu cầu đã trả, giữ tệp cũ nếu không chọn tệp thay thế. |
+| decide_evidence | Người duyệt, `submission_id`, `action`, `expected_state`, lý do, xác nhận chuyên môn IfSG | Khóa lịch, kiểm lại yêu cầu `PENDING`, phạm vi chi nhánh gốc và dữ liệu; duyệt tạo đúng một `Evidence`, đánh giá lại ca đã công bố rồi commit. Trả lại lưu lý do, không tạo `Evidence`; quyết định lặp trả `SUBMISSION_ALREADY_DECIDED`, tải lại trang hiển thị kết quả đã lưu. |
+| delete_draft_shift | Người thao tác, mã ca, `expected_state` | Khóa `ScheduleGate`, kiểm quyền/chi nhánh/trạng thái `DRAFT`, token và lịch sử bảo vệ; gỡ phân công nháp, xóa khoảng nghỉ và ca trong một giao dịch. Lỗi giữ nguyên; hai người xóa đồng thời chỉ một lần thành công. |
 | share_assignment / request_swap | Chủ ca, mã phân công; bật/tắt chia sẻ hoặc chọn cặp ca | Kiểm chủ sở hữu, hai ca tương lai khác nhau đã công bố trong cùng chi nhánh. Đối tác phải đang chia sẻ; chặn đơn đang chờ trùng cặp. Tạo `WAITING_PARTNER`. |
 | respond_swap | Chủ ca đối tác, mã đơn, `accept` | Kiểm đúng chủ sở hữu, trạng thái và cặp ca; lưu phản hồi. Đồng ý sang `PENDING`, từ chối sang `DECLINED`, giữ lịch. |
 | evaluate_swap / decide_swap | Đơn cần đánh giá; người quyết định, mã đơn, `decision` hoặc `approve`, lý do nếu từ chối | Kiểm chủ sở hữu và lịch dự kiến cả hai người, yêu cầu đối tác đồng ý. Đổi hai phân công và quyết định cùng giao dịch; lỗi rollback. Đơn đã kết thúc trả kết quả đang lưu. |
@@ -117,6 +132,8 @@ Ví dụ kết quả từ evaluate_assignment khi chọn NV02 cho CA01:
 Ba kết quả là OK, BLOCKED và NEED_DATA. Khi cùng có lỗi chắc chắn và dữ liệu còn thiếu, trả BLOCKED kèm toàn bộ lý do được phép hiển thị. Nếu chỉ thiếu dữ liệu, trả NEED_DATA. Cả hai kết quả sau đều giữ nguyên phân công. Form sai định dạng trả lỗi trường trước khi gọi quy tắc. Mã lỗi nghiệp vụ dùng thống nhất cho màn hình và kiểm thử.
 
 Khi sửa hồ sơ/minh chứng, form gửi trạng thái có chữ ký từ lúc mở. Máy chủ kiểm quyền và so trạng thái trong cùng giao dịch đã khóa `ScheduleGate`, trước mọi lần ghi; gọi trực tiếp dịch vụ mà thiếu trạng thái cũng bị chặn. Hồ sơ đối chiếu cả ngày vào làm, trạng thái hoạt động và các nơi được nhận ca. Minh chứng đối chiếu cả người xác minh để không ghi đè lần xác minh mới. Trang báo xung đột có liên kết **Tải lại dữ liệu mới nhất**; POST lỗi không tự cấp lại trạng thái mới cho dữ liệu cũ.
+
+Yêu cầu tự khai dùng token riêng cho liên hệ, yêu cầu đang chờ và quyết định duyệt. Token quyết định gắn với `PENDING`, người nộp và dữ liệu yêu cầu; sau khi duyệt/trả lại, quyết định lặp trả trạng thái đã lưu. Xóa ca nháp dùng token gồm trạng thái ca, danh sách phân công và sự kiện; nếu ca đã đổi hoặc vừa được công bố, yêu cầu xem lại bản mới. Tệp được ghi trước, DB ghi sau; lỗi DB xóa tệp vừa lưu.
 
 ### Thứ tự kiểm tra lịch dự kiến
 

@@ -1,0 +1,15 @@
+{% extends "lichca/base.html" %}{% load lichca_time %}
+{% block title %}Hồ sơ chờ xác nhận{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="document" %}Quản lý chi nhánh và HR</p><h1>Hồ sơ chờ xác nhận</h1><p class="muted">{{ pending_count }} yêu cầu trong chi nhánh gốc được phụ trách. Một người có quyền xác nhận là đủ.</p></div><span class="queue-count badge {% if pending_count %}badge-warning{% else %}badge-neutral{% endif %}">{{ pending_count }} đang chờ</span></div>
+<div class="workflow-guidance"><span class="workflow-guidance-icon" aria-hidden="true">{% include "lichca/components/icon.html" with icon="auth" %}</span><p>Mở từng yêu cầu, đối chiếu thông tin đã khai với hồ sơ và minh chứng, sau đó xác nhận hoặc trả lại kèm lý do.</p></div>
+<div class="request-list">
+{% for item in submissions %}
+<article class="panel request-card">
+    <div class="request-card-heading"><div class="candidate-identity"><span class="employee-avatar" aria-hidden="true">{{ item.employee.display_name|first|upper }}</span><div><p class="eyebrow">{{ item.employee.code }} · {{ item.employee.home_branch.code }}</p><h2>{{ item.employee.display_name }}</h2></div></div><span class="badge badge-warning">Chờ xác nhận</span></div>
+    <h3>{{ item.evidence_type.name }}</h3><dl class="request-metadata"><div><dt>Mã tham chiếu</dt><dd>{{ item.reference }}</dd></div><div><dt>Gửi lúc</dt><dd>{{ item.submitted_at|branch_datetime }}</dd></div><div><dt>Chi nhánh gốc</dt><dd>{{ item.employee.home_branch }}</dd></div><div><dt>Minh chứng đối chiếu</dt><dd>{% if item.attachment %}Có tệp đối chiếu{% else %}Không có tệp · đối chiếu bản giấy{% endif %}</dd></div></dl>
+    <div class="request-card-actions"><span class="badge badge-neutral">{% if item.evidence_type.category == 'TRAINING' %}Đào tạo{% else %}Giấy tờ{% endif %}</span><a class="button" href="{% url 'lichca:evidence_review' item.pk %}" aria-label="Đọc và xác nhận {{ item.reference }} của {{ item.employee.code }}">Đọc và xác nhận →</a></div>
+</article>
+{% empty %}<div class="panel empty-state"><h2>Không có hồ sơ chờ xác nhận trong phạm vi của bạn.</h2><p>Yêu cầu mới của nhân viên thuộc chi nhánh được phụ trách sẽ xuất hiện tại đây.</p></div>{% endfor %}
+</div>
+{% endblock %}

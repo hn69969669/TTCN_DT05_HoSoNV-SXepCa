@@ -14,47 +14,60 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .access import employees_at, hr_branches, hr_profiles, managed_branches, managed_profiles, managed_shifts
+from .access import employees_at, hr_branches, hr_profiles, managed_branches, managed_profiles, managed_shifts, review_branches, reviewable_submissions
 from .forms import (
     WEEK, AssignmentForm, BranchScheduleForm, EmployeeForm, EvidenceForm, RemoveAssignmentForm, ScheduleWeekForm,
     ShiftAdjustmentForm, ShiftBreakFormSet, ShiftCreateForm, ShiftEditForm, ShiftScheduleForm, SundayBaselineForm, SundayYearForm,
     break_start_choices, resolve_branch_time, SwapRequestForm,
 )
-from .models import Assignment, Employee, Shift, SwapRequest
+from .models import Assignment, Employee, EvidenceSubmission, Shift, SwapRequest
 from .legal_rules import pause_problems, work_intervals
 from .services import (
     AssignmentRejected, adjust_published_shift, assign_employee, create_shift, current_assignments,
-    edit_shift, local_midnight_utc, publish_shift, published_assignment_issues, remove_assignment,
+    delete_draft_shift, edit_shift, local_midnight_utc, publish_shift, published_assignment_issues, remove_assignment,
     save_employee, save_evidence, save_sunday_baseline, visible_assignment_issues,
     decide_swap, evaluate_assignment, evaluate_swap, request_swap, respond_swap, set_planned_breaks,
     share_assignment, shared_assignments, classify_evidence_record, collect_evidence_alerts,
 )
-from .state_tokens import shift_adjustment_token
+from .state_tokens import shift_adjustment_token, shift_delete_token
+from .schedule_display import calendar_days
 
 
 class LoginView(DjangoLoginView):
     template_name = "lichca/login.html"
 
     def get_default_redirect_url(self):
-        user = self.request.user
-        if user.employee_profiles.exists() and not managed_branches(user).exists():
-            return reverse("lichca:personal_schedule")
-        if hr_branches(user).exists() and not managed_branches(user).exists():
-            return reverse("lichca:employee_list")
-        return super().get_default_redirect_url()
+        return reverse("lichca:home")
 
 
+@never_cache
+@require_safe
 def home(request):
     context = {}
     if request.user.is_authenticated:
+        now = timezone.now()
+        pending_profiles = reviewable_submissions(request.user).filter(status=EvidenceSubmission.Status.PENDING)
+        if review_branches(request.user).exists():
+            context["review_dashboard"] = {
+                "pending_count": pending_profiles.count(),
+                "pending": pending_profiles.select_related("employee__home_branch", "evidence_type")[:5],
+            }
         branches = managed_branches(request.user)
         if branches.exists():
-            draft_shortage = (
-                Shift.objects.filter(branch__in=branches, status=Shift.Status.DRAFT)
+            shortage_shifts = (
+                Shift.objects.filter(branch__in=branches, status=Shift.Status.DRAFT, end_at__gt=now)
                 .annotate(headcount=Count("assignment", filter=Q(assignment__removed_at__isnull=True)))
                 .filter(headcount__lt=F("required_count"))
-                .count()
+                .select_related("branch", "position").order_by("start_at", "code")
             )
+            review_shifts = Shift.objects.filter(branch__in=branches, end_at__gt=now).filter(
+                Q(status=Shift.Status.OPEN) | Q(status=Shift.Status.PUBLISHED, assignment__state=Assignment.State.ACTION_REQUIRED),
+            ).distinct().select_related("branch", "position").order_by("start_at", "code")
+            today = timezone.localdate()
+            week_start = today - timedelta(days=today.weekday())
+            week_shifts = _shifts_in_week(managed_shifts(request.user), week_start, timezone.get_default_timezone()).select_related("branch", "position").annotate(
+                headcount=Count("assignment", filter=Q(assignment__removed_at__isnull=True, assignment__state__in=(Assignment.State.ACTIVE, Assignment.State.PENDING))),
+            ).order_by("start_at", "code")
             pending_swaps = SwapRequest.objects.filter(
                 status=SwapRequest.Status.PENDING,
                 assignment_a__shift__branch__in=branches,
@@ -62,7 +75,9 @@ def home(request):
             ).count()
             alerts = collect_evidence_alerts(managed_profiles(request.user))
             context["manager_dashboard"] = {
-                "draft_shortage": draft_shortage,
+                "draft_shortage": shortage_shifts.count(), "shortage_shifts": shortage_shifts[:5],
+                "review_shifts": review_shifts[:5], "review_count": review_shifts.count(),
+                "week_shifts": week_shifts, "week_start": week_start,
                 "pending_swaps": pending_swaps,
                 "alerts": alerts,
                 "alert_count": len(alerts),
@@ -71,11 +86,17 @@ def home(request):
         employee = Employee.objects.filter(user=request.user).first()
         if employee is not None:
             now = timezone.now()
-            upcoming_shifts = Assignment.objects.filter(
+            upcoming = Assignment.objects.filter(
                 employee=employee, state=Assignment.State.ACTIVE, removed_at__isnull=True,
-                shift__status=Shift.Status.PUBLISHED,
+                shift__status__in=(Shift.Status.PUBLISHED, Shift.Status.OPEN),
                 shift__start_at__gt=now,
-            ).count()
+            ).select_related("shift__branch", "shift__position").order_by("shift__start_at", "pk")
+            # Use the same eligibility check as the personal calendar before showing a confirmed next shift.
+            confirmed = []
+            for row in upcoming:
+                row.employee = employee
+                if not published_assignment_issues(row.shift, row, now=now):
+                    confirmed.append(row)
             my_pending_swaps = SwapRequest.objects.filter(
                 status__in=(SwapRequest.Status.WAITING_PARTNER, SwapRequest.Status.PENDING),
             ).filter(
@@ -84,7 +105,8 @@ def home(request):
             personal_alerts = collect_evidence_alerts(Employee.objects.filter(pk=employee.pk))
             context["employee_dashboard"] = {
                 "employee": employee,
-                "upcoming_shifts": upcoming_shifts,
+                "upcoming_shifts": len(confirmed), "next_shift": confirmed[0].shift if confirmed else None,
+                "pending_profiles": employee.evidence_submissions.filter(status=EvidenceSubmission.Status.PENDING).count(),
                 "pending_swaps": my_pending_swaps,
                 "alerts": personal_alerts,
             }
@@ -114,6 +136,11 @@ def _shifts_in_week(shifts, week_start, branch_timezone):
 @login_required
 @require_safe
 def shift_list(request):
+    view_mode = request.GET.get("view", request.session.get("schedule_view", "list"))
+    if view_mode not in ("list", "week"):
+        view_mode = "list"
+    if request.GET.get("view") in ("list", "week"):
+        request.session["schedule_view"] = view_mode
     today = timezone.localdate()
     current_week = today - timedelta(days=today.weekday())
     data = request.GET.copy()
@@ -141,18 +168,30 @@ def shift_list(request):
         headcount=assigned, remaining_count=F("required_count") - assigned,
         blocked_count=Count("assignment", filter=Q(assignment__state=Assignment.State.ACTION_REQUIRED)),
     )
+    shortage_only = request.GET.get("shortage") == "1"
+    if shortage_only:
+        shifts = shifts.exclude(status=Shift.Status.CANCELLED).filter(remaining_count__gt=0)
+    shifts = list(shifts.order_by("start_at", "code"))
+    filter_params = {"tuan": data.get("tuan", ""), "chi_nhanh": data.get("chi_nhanh", ""),
+                     "view": view_mode}
+    if shortage_only:
+        filter_params["shortage"] = "1"
     week_links = []
     if week_start:
         for label, offset in (("Tuần trước", -7), ("Tuần này", 0), ("Tuần sau", 7)):
             try:
                 target = current_week if offset == 0 else week_start + timedelta(days=offset)
-                params = {"tuan": target.isoformat(), "chi_nhanh": data.get("chi_nhanh", "")}
+                params = filter_params | {"tuan": target.isoformat()}
                 week_links.append((label, "?" + urlencode(params)))
             except OverflowError:
                 pass
     return render(request, "lichca/shift_list.html", {
         "form": form,
-        "shifts": shifts.order_by("start_at", "code"),
+        "shifts": shifts,
+        "calendar_days": calendar_days(shifts, week_start),
+        "view_mode": view_mode, "shortage_only": shortage_only,
+        "list_url": "?" + urlencode(filter_params | {"view": "list"}),
+        "week_url": "?" + urlencode(filter_params | {"view": "week"}),
         "alerts": alerts,
         "week_start": week_start,
         "week_last_day": week_start + timedelta(days=6) if week_start is not None else None,
@@ -358,6 +397,7 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
     assigned_ids = {row.employee_id for row in assignments}
     candidates = []
     if can_fill:
+        contact_ids = set(managed_profiles(request.user).values_list("pk", flat=True))
         for employee in employees_at(shift.branch_id).filter(active=True).exclude(pk__in=assigned_ids).order_by("code"):
             evaluation = evaluate_assignment(employee, shift)
             issues = list(visible_assignment_issues(request.user, evaluation.issues))
@@ -369,7 +409,11 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
                     if issue.code == "SUNDAY_DATA_MISSING":
                         params = urlencode({"year": issue.actual[:4], "next": detail_url})
                         links.append(("Bổ sung lịch nền", reverse("lichca:employee_sundays", args=[employee.pk]) + "?" + params))
-            candidates.append({"employee": employee, "status": evaluation.status, "issues": issues, "links": links})
+            contact_url = ""
+            if employee.pk in contact_ids:
+                contact_url = reverse("lichca:employee_detail", args=[employee.pk]) + "?" + urlencode({"next": detail_url})
+            candidates.append({"employee": employee, "status": evaluation.status, "issues": issues, "links": links,
+                               "contact_url": contact_url})
         candidates.sort(key=lambda row: (row["status"] != "OK", row["employee"].code))
     missing_sundays = {issue.employee: issue.actual[:4]
                       for issue in (*publication_issues, *eligibility_issues, *review_issues)
@@ -392,6 +436,8 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
         "review_issues": tuple(visible_assignment_issues(request.user, review_issues)),
         "baseline_links": baseline_links,
         "candidates": candidates, "next": _return_url(request, reverse("lichca:shift_list")),
+        "eligible_candidates": [row for row in candidates if row["status"] == "OK"],
+        "blocked_candidates": [row for row in candidates if row["status"] != "OK"],
         "detail_url": detail_url,
         "context_query": urlencode({"next": _return_url(request, reverse("lichca:shift_list"))}) if request.GET.get("next") or request.POST.get("next") else "",
     })
@@ -402,6 +448,30 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
 @require_safe
 def shift_detail(request, shift_id):
     return _render_shift(request, _managed_shift(request.user, shift_id))
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def shift_delete(request, shift_id):
+    shift = _managed_shift(request.user, shift_id)
+    errors = []
+    if request.method == "POST":
+        try:
+            delete_draft_shift(request.user, shift.code, expected_state=request.POST.get("expected_state"))
+        except AssignmentRejected as error:
+            errors = [issue.message for issue in visible_assignment_issues(request.user, error.evaluation.issues)]
+        except ValidationError as error:
+            errors = error.messages
+        else:
+            messages.success(request, f"Đã xóa ca nháp {shift.code} và các phân công nháp.")
+            return redirect(_return_url(request, reverse("lichca:shift_list")))
+        shift = _managed_shift(request.user, shift_id)
+    return render(request, "lichca/shift_delete.html", {
+        "shift": shift, "assignments": current_assignments(shift).select_related("employee").order_by("employee__code"),
+        "expected_state": shift_delete_token(shift), "errors": errors,
+        "next": _return_url(request, reverse("lichca:shift_list")),
+    })
 
 
 @login_required

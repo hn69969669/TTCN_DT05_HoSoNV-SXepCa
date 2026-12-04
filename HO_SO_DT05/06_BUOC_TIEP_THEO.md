@@ -2,9 +2,9 @@
 
 **Kênh bàn giao hai máy:** dùng [PHOI_HOP_AI](../PHOI_HOP_AI/README.md) để đọc trạng thái, thu thập bằng chứng gắn commit và gửi phản hồi qua Git. AI máy Chung cập nhật thư mục `chung/`; AI máy Hiệp cập nhật `hiep/`. Thư mới dẫn ID thư trước, không ghi thay kết quả máy kia.
 
-**Điểm tiếp tục sau lượt hoàn thiện phần Hiệp ngày 03/12/2026.** Hai test phân công đã chọn rõ tuần mẫu 23/11/2026; bộ đầy đủ đạt **192/192**, kiểm riêng hai test với ngày hiện tại mô phỏng 12/04/2027 đạt **2/2**, import SQL chạy riêng đạt **7/7**. `DT05_Demo` trên máy Hiệp đã áp dụng đủ migration đến `0006_merge_assignment_codes`, giữ số bản ghi và mã phân công cũ. Đặc tả, thiết kế, nghiệm thu và hướng dẫn Windows đã đồng bộ với quyền HR/Điều phối, nhiều lần nghỉ, Q3/Q4 và xác nhận đối tác. [Chi tiết và nhật ký kiểm](19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026)
+**Điểm tiếp tục sau bổ sung ngày 03/12/2026.** Bộ đầy đủ đạt **227/227 kiểm Django**, gồm 35 bài trong hai module hồ sơ tự khai/xóa ca nháp; import SQL đạt **7/7**. `manage.py check` sạch và `DT05_Demo` đã áp dụng đủ 8 mục migration đến `0007_employee_contact_email_employee_phone_and_more`. Mã làm việc đang trên nền HEAD `dcb5c17` và **chưa commit/push** tại thời điểm ghi. [Bằng chứng chốt](../PHOI_HOP_AI/hiep/bang_chung/20261203-200402-9edf7e/ket_qua.json) đã qua `--verify`. Đặc tả, thiết kế, nghiệm thu và hướng dẫn Windows đã đồng bộ với YC12–YC13, T16–T17. [Chi tiết và nhật ký kiểm](19_TICH_HOP_MAIN.md#bổ-sung-hồ-sơ-tự-khai-và-xóa-ca-nháp-ngày-03122026)
 
-**Chung thực hiện tiếp.** Pull `main` mới nhất có bản sửa `22c7cb1b9769e0b5f2aff2fcd714dc2b5e6e71e4` và bằng chứng ở [trạng thái Hiệp](../PHOI_HOP_AI/hiep/TRANG_THAI.md). Đầu vào còn gồm Python 3.13, ODBC 17/18 và SQL Server riêng. Làm theo [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md), kiểm đủ 7 migration, dùng công cụ phối hợp ghi log rồi ghi kết quả UI từ chính máy mình vào [biên bản](MAU_BIEN_BAN_KIEM_THU_M3.md). Thao tác cuối buổi: tạo ca 09:00–17:30 có hai lần nghỉ 15 phút, tải lại thấy 480 phút làm thực; sau đó dùng ba tài khoản gửi, xác nhận và duyệt một hoán đổi giữa hai ca tương lai, mở lại cả hai lịch để đối chiếu.
+**Chung thực hiện tiếp.** Pull `main` sau khi người dùng push bản mới, đọc [trạng thái Hiệp](../PHOI_HOP_AI/hiep/TRANG_THAI.md) và [thư HIEP-003](../PHOI_HOP_AI/trao_doi/20261203-HIEP-003.md). Đầu vào gồm Python 3.13, ODBC 17/18 và SQL Server riêng. Làm theo [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md), kiểm đủ 8 migration và chạy 227 bài; dùng công cụ phối hợp ghi log rồi ghi kết quả UI từ chính máy mình vào [biên bản](MAU_BIEN_BAN_KIEM_THU_M3.md). Thao tác cuối buổi: sửa liên hệ NV02, gửi một giấy gia hạn không tệp, duyệt/trả lại rồi gửi lại; xóa một ca nháp hai người sau khi xem trước và kiểm dữ liệu sau tải lại. Sau đó vẫn chạy lại thao tác ca hai lần nghỉ và một hoán đổi ba vai trò để kiểm hồi quy.
 
 **Cả hai bổ sung hồ sơ nghiệm thu.** Gắn sản phẩm cá nhân vào nhật ký, nhận xác nhận nghiệp vụ/phạm vi M2 và đánh giá M3 từ người hướng dẫn. Kết quả trên máy Hiệp chưa thay cho minh chứng máy Chung hoặc trạng thái mốc chính thức.
 
@@ -75,7 +75,7 @@ Khi lệnh báo hoàn tất, đặt mật khẩu mẫu trên máy đó cho `quan
 
 Ngày 26/11, bản làm việc và bản sao mã nguồn chạy bằng môi trường Python thứ hai trên máy Hiệp đều đạt **79/79 kiểm thử SQL Server**. Database trình diễn của Hiệp giữ CA01 ở 0/2 để bắt đầu từ đầu.
 
-**Chung trình diễn Django Admin.** Mở [Admin trên máy Hiệp](http://127.0.0.1:8016/admin/) và dùng tài khoản tra cứu kỹ thuật trong tệp riêng `.local/m3-20261126/admin-tra-cuu.txt` của máy đó. Chọn **Evidences**, tìm **NV02** để thấy giấy **GIAY_BEP** hết hạn 22/11/2026. Chọn **Shifts**, tìm **CA01** để đọc trạng thái **Nháp** và cột **Đã xếp / cần** ở mức **0/2**.
+**Chung trình diễn Django Admin.** Mở [Admin trên máy Hiệp](http://127.0.0.1:8000/admin/) và dùng tài khoản tra cứu kỹ thuật trong tệp riêng `.local/m3-20261126/admin-tra-cuu.txt` của máy đó. Trong giao diện mới, chọn **Minh chứng hồ sơ** ở nhóm **Nhân sự & hồ sơ**, tìm **NV02** để thấy giấy **GIAY_BEP** hết hạn 22/11/2026. Chọn **Ca làm việc**, tìm **CA01** để đọc trạng thái **Nháp** và cột **Đã xếp / cần** ở mức **0/2** nếu dữ liệu mẫu chưa được phân công thêm. Với bản giao diện cũ, hai bảng có tên **Evidences** và **Shifts**. Cổng chạy tùy máy; xem địa chỉ do lệnh start_server.cmd thông báo.
 
 Trên máy Chung, quản trị viên cài đặt có thể tra cứu trực tiếp hoặc cấp tài khoản kỹ thuật riêng bằng **Người sử dụng** trong Django Admin. Với tài khoản chỉ tra cứu, bật trạng thái nhân viên quản trị (`is_staff`), cấp các quyền `view` của ứng dụng `lichca`, để trống quyền quản trị tối cao và liên kết hồ sơ hay chi nhánh. Từng bảng hiển thị theo quyền xem đã cấp. Tài khoản quản lý và nhân viên có liên kết nghiệp vụ dùng giao diện của chi nhánh hoặc lịch cá nhân.
 
@@ -229,3 +229,9 @@ Với phần models thay đổi, tạo migration rồi thử migrate trên SQL S
 - Phiếu Q1–Q6 đã ghi ý kiến thật hoặc còn mục nào đang chờ, ai trả lời và ngày cần phản hồi.
 
 Khi hoàn thành các mục trên, nhóm có dữ liệu và luồng phân công đầu tiên để phát triển tiếp kiểm tra đầy đủ, công bố lịch và đổi ca theo mốc M3/M4.
+
+## Giao diện đã bổ sung ngày 04/12/2026
+
+Bản local đã có Sổ ca/Lịch tuần, nhớ cách xem trong phiên và bộ chọn ngày trên điện thoại. Quản lý mở ca thiếu người để xem ứng viên đủ điều kiện trước, xem liên hệ theo quyền và thêm người sau khi trao đổi. Kết quả kiểm tự động và ảnh ở [báo cáo thiết kế lại](20_THIET_KE_LAI_GIAO_DIEN.md).
+
+Hiệp và Chung dùng bản mã đã được bàn giao, tài khoản nghiệp vụ đúng vai trò và một ca tương lai trong DB thử của mỗi máy. Khi dùng thử, quản lý cần tự tìm được ca thiếu người từ cả hai cách xem, thêm một người hợp lệ và quay lại vẫn thấy số người đã lưu. Nhân viên tự tìm được ca tiếp theo và phân biệt đơn đang chờ đồng nghiệp với chờ quản lý. Ghi riêng kết quả trên điện thoại thật và các điểm người thử chưa hiểu.

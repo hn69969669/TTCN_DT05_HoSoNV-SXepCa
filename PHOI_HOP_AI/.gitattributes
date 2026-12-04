@@ -2,6 +2,6 @@
 *.json text eol=lf
 *.md text eol=lf
 *.py text eol=lf
-# Preserve the native command transcripts, including their final blank lines.
-hiep/bang_chung/**/*.txt whitespace=-blank-at-eof
-chung/bang_chung/**/*.txt whitespace=-blank-at-eof
+# Preserve native command transcripts, including final blank lines and spacing.
+hiep/bang_chung/**/*.txt whitespace=-blank-at-eof,-blank-at-eol
+chung/bang_chung/**/*.txt whitespace=-blank-at-eof,-blank-at-eol

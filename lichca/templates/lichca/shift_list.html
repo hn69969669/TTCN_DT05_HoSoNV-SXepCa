@@ -1,70 +1,53 @@
 {% extends "lichca/base.html" %}
-{% load lichca_time %}
-
+{% load lichca_time tz l10n %}
 {% block title %}Ca làm việc{% endblock %}
-
 {% block content %}
-    <h1>Ca làm việc</h1>
-    <p class="muted">Giờ Europe/Berlin</p>
-    {% if alerts %}
-        <section class="panel review-warning" aria-labelledby="alert-title">
-            <h2 id="alert-title">Ca cần xử lý</h2>
-            <ul class="staff-list">
-                {% for alert in alerts %}
-                    <li><a href="{% url 'lichca:shift_detail' alert.pk %}">{{ alert.code }}</a> · {{ alert.branch.code }} · {{ alert.start_at|branch_datetime }} · {% if alert.status == "OPEN" %}Chờ công bố lại{% else %}Có người không đủ điều kiện{% endif %}</li>
-                {% endfor %}
-            </ul>
-        </section>
-    {% endif %}
-    {% if can_manage_shifts %}
-        <a class="button" href="{% url 'lichca:shift_create' %}?{{ create_query }}">Tạo ca nháp</a>
-        <form class="panel entry-form" method="get" action="{% url 'lichca:shift_list' %}">
-            {{ form.as_div }}
-            <button type="submit">Lọc ca</button>
-        </form>
-    {% endif %}
-    {% if week_start %}
-        <p>{{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }}</p>
-    {% endif %}
-    <nav aria-label="Chọn tuần">{% for label, url in week_links %}<a href="{{ url }}">{{ label }}</a>{% endfor %}</nav>
-    {% if shifts %}
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th scope="col">Mã ca</th>
-                        <th scope="col">Chi nhánh · Vị trí</th>
-                        <th scope="col">Thời gian</th>
-                        <th scope="col">Đã xếp / cần</th>
-                        <th scope="col">Trạng thái</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for shift in shifts %}
-                        <tr>
-                            <th scope="row" class="col-nowrap"><a href="{% url 'lichca:shift_detail' shift.pk %}?{{ return_query }}">{{ shift.code }}</a></th>
-                            <td class="col-nowrap"><span class="badge badge-neutral">{{ shift.branch.code }}</span> {{ shift.position.name }}</td>
-                            <td class="col-nowrap">{{ shift|branch_shift_range }}</td>
-                            <td class="col-nowrap">
-                                {% if shift.status == "CANCELLED" %}—{% else %}<strong>{{ shift.headcount }}/{{ shift.required_count }}</strong>{% endif %}
-                                {% if shift.status != "CANCELLED" and shift.remaining_count > 0 %}
-                                    <span class="badge badge-warning">Còn thiếu {{ shift.remaining_count }} người</span>
-                                {% endif %}
-                            </td>
-                            <td class="col-nowrap">
-                                {% if shift.blocked_count %}<strong class="blocked-label">Cần xử lý</strong>{% endif %}
-                                {% if shift.status == "PUBLISHED" %}
-                                    <span class="badge badge-success">{{ shift.get_status_display }}</span>
-                                {% else %}
-                                    <span class="badge badge-warning">{{ shift.get_status_display }}</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="schedule" %}Lịch chi nhánh</p><h1>Ca làm việc</h1><p class="muted">Theo dõi lịch, nhận ra ca cần xử lý và mở ca để phân công.</p></div>
+{% if can_manage_shifts %}<a class="button" href="{% url 'lichca:shift_create' %}?{{ create_query }}">+ Tạo ca nháp</a>{% endif %}</div>
+{% if alerts %}<details class="alert-panel"><summary>Ca cần xử lý · {{ alerts|length }}</summary><ul class="staff-list">{% for alert in alerts %}<li><a href="{% url 'lichca:shift_detail' alert.pk %}?{{ return_query }}">{{ alert.code }} · {{ alert.branch.code }}</a> · {{ alert.start_at|branch_datetime }} · {% if alert.status == "OPEN" %}Chờ công bố lại{% else %}Có người không đủ điều kiện{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+{% if can_manage_shifts %}
+<form class="panel entry-form filter-bar" method="get">
+    <input type="hidden" name="view" value="{{ view_mode }}">
+    {{ form.as_div }}
+    <label class="check-field"><input type="checkbox" name="shortage" value="1"{% if shortage_only %} checked{% endif %}> Chỉ ca thiếu người</label>
+    <button type="submit" class="secondary">Lọc ca</button>
+</form>
+{% endif %}
+<div class="schedule-toolbar">
+    <nav class="view-switch" aria-label="Cách xem ca"><a href="{{ list_url }}"{% if view_mode == 'list' %} aria-current="true"{% endif %}>Sổ ca</a><a href="{{ week_url }}"{% if view_mode == 'week' %} aria-current="true"{% endif %}>Lịch tuần</a></nav>
+    {% if week_start %}<strong>{{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }}</strong>{% endif %}
+    <nav class="week-links" aria-label="Chọn tuần">{% for label, url in week_links %}<a href="{{ url }}">{{ label }}</a>{% endfor %}</nav>
+</div>
+<div class="schedule-legend" aria-label="Chú giải mức độ ca"><span data-tone="success"><i aria-hidden="true"></i>Đã công bố</span><span data-tone="warning"><i aria-hidden="true"></i>Thiếu người</span><span data-tone="danger"><i aria-hidden="true"></i>Cần rà soát</span><span data-tone="neutral"><i aria-hidden="true"></i>Nháp / Đã hủy</span></div>
+{% if view_mode == 'week' and not week_start and not form.errors %}<p class="message">Chọn ngày trong tuần rồi bấm Lọc ca để mở Lịch tuần.</p>{% endif %}
+{% if view_mode == 'week' and week_start %}
+<p class="calendar-note">Giờ Europe/Berlin · Mở một ca để xem phân công. Ca qua đêm xuất hiện ở từng ngày liên quan.</p>
+<nav class="day-selector" aria-label="Chọn ngày trong tuần">{% for day in calendar_days %}<a href="#day-{{ day.date|date:'Y-m-d' }}" data-day-target="day-{{ day.date|date:'Y-m-d' }}">{{ day.date|date:"D" }}<strong>{{ day.date|date:"d" }}</strong></a>{% endfor %}</nav>
+<div class="calendar-wrap"><div class="week-calendar">
+    {% for day in calendar_days %}<section id="day-{{ day.date|date:'Y-m-d' }}" class="calendar-day{% if day.today %} is-today{% endif %}">
+        <h2 class="calendar-date">{{ day.date|date:"l" }}<strong>{{ day.date|date:"d/m" }}</strong>{% if day.clock_change %}<small>Ngày đổi giờ</small>{% endif %}</h2>
+        <div class="day-timeline">
+            {% for tick in day.ticks %}<span class="time-tick" style="top:{{ tick.top|unlocalize }}%">{{ tick.label }}</span>{% endfor %}
+            {% for item in day.segments %}<a data-state="{{ item.shift.status }}" data-priority="{% if item.shift.blocked_count %}danger{% elif item.shift.status == 'OPEN' or item.shift.remaining_count > 0 and item.shift.status != 'CANCELLED' %}warning{% else %}quiet{% endif %}" class="calendar-shift{% if item.shift.status == 'CANCELLED' %} is-cancelled{% elif item.shift.remaining_count > 0 %} is-short{% endif %}" style="top:{{ item.top|unlocalize }}%;height:{{ item.height|unlocalize }}%;left:{{ item.left|unlocalize }}%;width:{{ item.width|unlocalize }}%" href="{% url 'lichca:shift_detail' item.shift.pk %}?{{ return_query }}" title="{{ item.shift.code }} · {{ item.shift|branch_shift_range }}">
+                <strong>{{ item.shift.position.name }} · {{ item.shift.code }}</strong><span>{{ item.shift.branch.code }}</span>
+                <span>{% if item.continues %}Tiếp từ ngày trước · {% endif %}{{ item.shift|branch_shift_range }}{% if item.overnight %} · Sang ngày sau{% endif %}</span>
+                {% include "lichca/shift_status.html" with shift=item.shift %}
+            </a>{% empty %}<p class="day-empty">Chưa có ca</p>{% endfor %}
         </div>
-    {% elif not form.errors %}
-        <p class="panel muted">Chưa có ca trong phạm vi đang xem.</p>
-    {% endif %}
+    </section>{% endfor %}
+</div></div>
+{% elif shifts %}
+<div class="ledger">
+{% regroup shifts by start_at|localtime|date:"l, d/m/Y" as shift_days %}
+{% for group in shift_days %}<section class="ledger-day"><div class="ledger-date"><h2>{{ group.grouper }}</h2><span>{{ group.list|length }} ca</span></div>
+<div class="ledger-head" aria-hidden="true"><span>Giờ làm · Ca</span><span>Chi nhánh · Vị trí</span><span>Đã xếp / cần</span><span>Công bố</span><span></span></div>
+{% for shift in group.list %}<article class="ledger-row" data-state="{{ shift.status }}" data-priority="{% if shift.blocked_count %}danger{% elif shift.status == 'OPEN' or shift.remaining_count > 0 and shift.status != 'CANCELLED' %}warning{% else %}quiet{% endif %}">
+<div><span class="ledger-time">{{ shift|branch_shift_range }}</span><small><a href="{% url 'lichca:shift_detail' shift.pk %}?{{ return_query }}">{{ shift.code }}</a></small></div>
+<div><strong>{{ shift.position.name }}</strong><small>{{ shift.branch.code }}</small></div>
+<div>{% if shift.status == 'CANCELLED' %}—{% else %}<strong class="ledger-count">{{ shift.headcount }}/{{ shift.required_count }}</strong>{% if shift.remaining_count > 0 %}<small class="short-label">Còn thiếu {{ shift.remaining_count }} người</small>{% else %}<small>Đủ người</small>{% endif %}{% endif %}</div>
+<div>{% if shift.blocked_count %}<span class="badge badge-danger">Cần xử lý</span>{% endif %}<span class="badge {% if shift.status == 'PUBLISHED' %}badge-success{% elif shift.status == 'OPEN' %}badge-warning{% else %}badge-neutral{% endif %}">{{ shift.get_status_display }}</span></div>
+<a class="button secondary button-sm" href="{% url 'lichca:shift_detail' shift.pk %}?{{ return_query }}{% if shift.remaining_count > 0 and shift.status == 'DRAFT' or shift.remaining_count > 0 and shift.status == 'OPEN' %}#phan-cong{% endif %}">{% if shift.remaining_count > 0 and shift.status == 'DRAFT' or shift.remaining_count > 0 and shift.status == 'OPEN' %}Xếp người{% else %}Mở ca{% endif %}<span class="sr-only"> {{ shift.code }}</span> →</a>
+</article>{% endfor %}</section>{% endfor %}
+</div>
+{% elif not form.errors %}<div class="panel empty-state"><h2>Chưa có ca trong phạm vi đang xem</h2><p>Chọn tuần hoặc chi nhánh khác{% if shortage_only %}, hoặc bỏ lọc ca thiếu người{% endif %}.</p></div>{% endif %}
 {% endblock %}

@@ -6,36 +6,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Hồ sơ nhân viên và xếp ca{% endblock %} · DT05</title>
     <link rel="stylesheet" href="{% static 'lichca/app.css' %}">
+    <link rel="stylesheet" href="{% static 'lichca/workspace.css' %}">
+    <link rel="stylesheet" href="{% static 'lichca/categories.css' %}">
+    <link rel="stylesheet" href="{% static 'lichca/workspace-accents.css' %}">
+    <link rel="stylesheet" href="{% static 'lichca/workflows.css' %}">
+    <script src="{% static 'lichca/interface.js' %}" defer></script>
 </head>
-<body>
+<body{% if user.is_authenticated %} class="workspace"{% endif %} data-category="{{ ui_category|default:'overview' }}">
+    <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
     <header class="site-header">
-        <a class="brand" href="{% url 'lichca:home' %}">DT05</a>
+        <a class="brand" href="{% url 'lichca:home' %}">DT<span>05</span><small>Nhân sự &amp; xếp ca</small></a>
         {% if user.is_authenticated %}
-            <span class="account-name">Tài khoản: {{ user.get_username }}</span>
-            <nav aria-label="Điều hướng chính">
-                {% if can_manage_shifts %}
-                    <a href="{% url 'lichca:shift_list' %}">Ca làm việc</a>
-                    <a href="{% url 'lichca:swap_management' %}">Duyệt đổi ca</a>
-                {% endif %}
-                {% if can_manage_hr or can_manage_shifts %}
-                    <a href="{% url 'lichca:employee_list' %}">Nhân sự</a>
-                {% endif %}
-                {% if user.employee_profiles.exists %}
-                    <a href="{% url 'lichca:personal_schedule' %}">Lịch của tôi</a>
-                    <a href="{% url 'lichca:swap_list' %}">Đơn đổi ca</a>
-                {% endif %}
-                <form method="post" action="{% url 'lichca:logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="text-button">Đăng xuất</button>
-                </form>
-            </nav>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation" hidden>{% include "lichca/components/icon.html" with icon="menu" %}<span>Danh mục</span></button>
+        <nav id="main-navigation" aria-label="Điều hướng chính">
+            <a class="nav-home" href="{% url 'lichca:home' %}" data-category="overview">{% include "lichca/components/icon.html" with icon="grid" %}<span>Tổng quan</span></a>
+            {% if can_manage_shifts %}
+            <div class="navigation-group" data-category="schedule">
+                <span class="nav-label">{% include "lichca/components/icon.html" with icon="schedule" %}Lịch &amp; điều phối</span>
+                <a href="{% url 'lichca:shift_list' %}" data-shift-navigation>{% include "lichca/components/icon.html" with icon="schedule" %}<span>Ca làm việc</span></a>
+                <a href="{% url 'lichca:swap_management' %}">{% include "lichca/components/icon.html" with icon="swap" %}<span>Duyệt đổi ca</span></a>
+            </div>
+            {% endif %}
+            {% if can_manage_hr or can_manage_shifts or can_review_evidence %}
+            <div class="navigation-group" data-category="people">
+                <span class="nav-label">{% include "lichca/components/icon.html" with icon="people" %}Nhân sự &amp; hồ sơ</span>
+                {% if can_manage_hr or can_manage_shifts %}<a href="{% url 'lichca:employee_list' %}">{% include "lichca/components/icon.html" with icon="people" %}<span>Nhân sự</span></a>{% endif %}
+                {% if can_review_evidence %}<a href="{% url 'lichca:evidence_queue' %}" data-evidence-navigation>{% include "lichca/components/icon.html" with icon="document" %}<span>Xác nhận hồ sơ</span></a>{% endif %}
+            </div>
+            {% endif %}
+            {% if user.employee_profiles.exists %}
+            <div class="navigation-group" data-category="auth">
+                <span class="nav-label">{% include "lichca/components/icon.html" with icon="user" %}Không gian của tôi</span>
+                <a href="{% url 'lichca:personal_schedule' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="schedule" %}<span>Lịch của tôi</span></a>
+                <a href="{% url 'lichca:swap_list' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="swap" %}<span>Đơn đổi ca</span></a>
+                <a href="{% url 'lichca:my_profile' %}" data-category="people">{% include "lichca/components/icon.html" with icon="user" %}<span>Hồ sơ của tôi</span></a>
+            </div>
+            {% endif %}
+        </nav>
+        <div class="account-block" data-category="auth"><span class="account-avatar" aria-hidden="true">{{ user.get_username|first|upper }}</span><div><span class="account-name">{{ user.get_username }}</span>
+            <form method="post" action="{% url 'lichca:logout' %}">{% csrf_token %}<button type="submit" class="text-button">Đăng xuất</button></form>
+        </div></div>
         {% endif %}
     </header>
-    <main>
-        {% for message in messages %}
-            <p class="message" role="status">{{ message }}</p>
-        {% endfor %}
-        {% block content %}{% endblock %}
-    </main>
+    <div class="workspace-body">
+        {% if user.is_authenticated %}<div class="workspace-bar"><span class="workspace-location"><i aria-hidden="true"></i>{% if ui_category == 'schedule' %}Lịch &amp; điều phối{% elif ui_category == 'people' %}Nhân sự &amp; hồ sơ{% elif ui_category == 'auth' %}Tài khoản{% else %}Không gian làm việc{% endif %}</span><span>Giờ chi nhánh · Europe/Berlin</span></div>{% endif %}
+        <main id="main-content" tabindex="-1">
+            {% for message in messages %}<p class="message message-{{ message.level_tag }}" role="{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}"{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %} data-error-summary tabindex="-1"{% endif %}>{{ message }}</p>{% endfor %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% include "lichca/components/icons.html" %}
 </body>
 </html>

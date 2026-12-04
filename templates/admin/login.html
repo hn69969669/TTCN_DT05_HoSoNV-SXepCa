@@ -1,0 +1,26 @@
+{% extends "admin/login.html" %}
+
+{% block nav-global %}
+<div class="dt05-login-tools"><a href="{% url 'lichca:home' %}">Về ứng dụng <span aria-hidden="true">↗</span></a>{% include "admin/color_theme_toggle.html" %}</div>
+{% endblock %}
+{% block content %}
+<div class="dt05-login-layout">
+    <section class="dt05-login-intro" aria-labelledby="admin-intro">
+        <p class="dt05-eyebrow">DT05 / Khu vực quản trị</p>
+        <h1 id="admin-intro">Một hệ thống.<br>Dữ liệu nhất quán.</h1>
+        <p class="dt05-lead">Tra cứu dữ liệu nhân sự và lịch làm việc, quản lý tài khoản và quyền truy cập.</p>
+        <ol class="dt05-login-topics">
+            <li><span aria-hidden="true">01</span><div><strong>Nhân sự &amp; hồ sơ</strong><p>Nhân viên, minh chứng và điều kiện làm việc.</p></div></li>
+            <li><span aria-hidden="true">02</span><div><strong>Ca làm việc</strong><p>Phân công, đổi ca và lịch sử điều chỉnh.</p></div></li>
+            <li><span aria-hidden="true">03</span><div><strong>Tài khoản &amp; quyền</strong><p>Truy cập theo quyền được cấp.</p></div></li>
+        </ol>
+    </section>
+    <section class="dt05-login-card" aria-labelledby="admin-login-heading">
+        <p class="dt05-eyebrow">Truy cập hệ thống</p>
+        <h2 id="admin-login-heading">Đăng nhập quản trị</h2>
+        <p class="dt05-login-description">Sử dụng tài khoản có quyền vào trang quản trị.</p>
+        {{ block.super }}
+        <div class="dt05-business-login"><span>Quản lý, HR hoặc nhân viên?</span><a href="{% url 'lichca:login' %}">Đăng nhập không gian làm việc <span aria-hidden="true">→</span></a></div>
+    </section>
+</div>
+{% endblock %}

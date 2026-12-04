@@ -26,7 +26,7 @@ class PublicationAcceptanceTests(TransactionTestCase):
         login = reverse("lichca:login")
         client.get(login)
         response = self.post(client, login, username=user.get_username(), password=self.password)
-        self.assertRedirects(response, destination, fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("lichca:home"), fetch_redirect_response=False)
         return client
 
     def post(self, client, url, **fields):

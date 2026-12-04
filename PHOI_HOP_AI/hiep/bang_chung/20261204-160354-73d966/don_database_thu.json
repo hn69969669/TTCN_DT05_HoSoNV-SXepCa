@@ -1,0 +1,27 @@
+{
+  "real_database": "DT05_Demo",
+  "real_table_count": 26,
+  "business_table_count": 16,
+  "business_rows": 683,
+  "all_real_table_counts_and_sha256_unchanged": true,
+  "env_unchanged": true,
+  "application_same_listener_pid": true,
+  "other_user_database_metadata_unchanged": true,
+  "test_database_removed": true,
+  "approved_sql_restart_completed": true,
+  "target_master_files_absent": true,
+  "target_physical_files_removed": true,
+  "protected_database_state": {
+    "name": "DT05_Demo",
+    "state_desc": "ONLINE",
+    "user_access_desc": "MULTI_USER"
+  },
+  "scheduler0_work_queue_count_after": 0,
+  "application_http_status": {
+    "/": 200,
+    "/login/": 200,
+    "/admin/login/": 200,
+    "/static/lichca/workflows.css": 200
+  },
+  "date": "2026-12-04"
+}

@@ -1,0 +1,8 @@
+PASS fresh database: SQL schema + full dataset + Django checker
+PASS Django migration history matches SQL schema
+PASS second run: no duplicate records
+PASS repair missing mock row and preserve unrelated data
+PASS late conflict: all earlier inserts rolled back
+PASS disabled constraint detected; final dataset verified
+PASS SQL upgrades basic dataset and preserves original local manager
+Removed disposable database test_DT05_SqlImport_6d792eaab7f4.

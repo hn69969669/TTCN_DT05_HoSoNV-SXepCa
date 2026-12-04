@@ -180,7 +180,8 @@ class BothBranchUpgradeTests(TransactionTestCase):
             self.assertEqual(SwapRequest.objects.get(pk=waiting.pk).status, SwapRequest.Status.WAITING_PARTNER)
             self.assertEqual(SwapRequest.objects.get(pk=approved.pk).decided_at, NOW)
         finally:
-            MigrationExecutor(connection).migrate(self.target)
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes())
 
     def test_upgrade_from_main_preserves_long_codes_pending_and_history(self):
         self.check_upgrade("0003_alter_assignment_public_code", has_multiple_breaks=False)

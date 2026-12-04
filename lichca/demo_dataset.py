@@ -90,7 +90,8 @@ def build_dataset(*, full=False, manager="quanly01"):
         }
         if full:
             values["user"] = user(row["user"])
-        add(Employee, f"Employee:{row['code']}", {"code": row["code"]}, values)
+        add(Employee, f"Employee:{row['code']}", {"code": row["code"]}, values,
+            {"phone": "", "contact_email": ""})
         for code in row["branches"]:
             add(EmployeeBranch, f"EmployeeBranch:{row['code']}:{code}", {
                 "employee": Ref(f"Employee:{row['code']}"), "branch": Ref(f"Branch:{code}"),

@@ -3,26 +3,21 @@
 {% block title %}Đề nghị đổi ca{% endblock %}
 {% block content %}
 <a href="{% url 'lichca:personal_schedule' %}">Về lịch của tôi</a>
-<h1>Đề nghị đổi ca</h1>
-<section class="panel"><h2>Ca bạn sẽ giao</h2>{% include 'lichca/swap_shift.html' with shift=own.shift %}</section>
-{% if error %}<p class="errorlist" role="alert">{{ error }}</p>{% endif %}
+<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="swap" %}Lịch cá nhân</p><h1>Đề nghị đổi ca</h1><p class="muted">Chọn ca đồng nghiệp đã chia sẻ, đối chiếu hai ca rồi gửi đề nghị.</p></div></div>
+{% if error %}<div class="workflow-error-summary" role="alert" data-error-summary tabindex="-1"><strong>Chưa thể gửi đề nghị.</strong><p>{{ error }}</p><a href="#swap-selection">Kiểm tra lựa chọn →</a></div>{% endif %}
+{% include "lichca/components/swap_progress.html" %}
+<div class="swap-comparison{% if not selected %} swap-own-only{% endif %}">
+<section class="panel swap-transfer-card"><p class="eyebrow">Ca đang thuộc về bạn</p><h2>Ca bạn sẽ giao</h2>{% include 'lichca/swap_shift.html' with shift=own.shift %}</section>
+{% if selected %}<span class="swap-comparison-arrow" aria-label="Đổi hai ca">{% include "lichca/components/icon.html" with icon="swap" %}</span><section class="panel swap-transfer-card"><p class="eyebrow">Ca đồng nghiệp chia sẻ</p><h2>Ca bạn sẽ nhận từ {{ selected.employee.display_name }}</h2>{% include 'lichca/swap_shift.html' with shift=selected.shift %}</section>{% endif %}
+</div>
 {% if selected %}
-    <section class="panel"><h2>Ca bạn sẽ nhận từ {{ selected.employee.display_name }}</h2>{% include 'lichca/swap_shift.html' with shift=selected.shift %}</section>
-    <form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ selected.public_code }}">
-        <p>Đồng nghiệp xác nhận trước, sau đó quản lý kiểm tra và quyết định.</p>
-        <button name="action" value="send">Gửi đề nghị</button> <a href="">Chọn ca khác</a>
-    </form>
+    <form class="panel decision-panel" id="swap-selection" method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ selected.public_code }}"><h2>Gửi đề nghị tới đồng nghiệp</h2><p class="muted">Đồng nghiệp xác nhận trước, sau đó quản lý kiểm tra và quyết định.</p><div class="decision-actions"><button type="submit" name="action" value="send">Gửi đề nghị</button><a class="button secondary" href="{% url 'lichca:swap_create' own.public_code %}">Chọn ca khác</a></div></form>
 {% else %}
-    <h2>Ca đang sẵn sàng đổi tại {{ own.shift.branch }}</h2>
-    <div class="card-grid">
+    <h2 id="swap-selection" class="domain-heading">{% include "lichca/components/icon.html" with icon="schedule" %}Ca đang sẵn sàng đổi tại {{ own.shift.branch }}</h2>
+    <div class="card-grid swap-targets">
     {% for target in targets %}
-        <section class="panel"><strong>{{ target.employee.display_name }}</strong>
-            {% include 'lichca/swap_shift.html' with shift=target.shift %}
-            <form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ target.public_code }}">
-                <button name="action" value="review">Chọn ca này</button>
-            </form>
-        </section>
-    {% empty %}<p>Chưa có đồng nghiệp chia sẻ ca phù hợp. Đồng nghiệp có thể bật “Sẵn sàng đổi” trong lịch cá nhân.</p>{% endfor %}
+        <section class="panel swap-transfer-card"><p class="eyebrow">{{ target.employee.code }} · Đã chia sẻ ca</p><h3>{{ target.employee.display_name }}</h3>{% include 'lichca/swap_shift.html' with shift=target.shift %}<form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ target.public_code }}"><button type="submit" name="action" value="review" aria-label="Chọn ca {{ target.shift.code }} của {{ target.employee.code }}">Chọn ca này</button></form></section>
+    {% empty %}<div class="panel empty-state"><h3>Chưa có đồng nghiệp chia sẻ ca phù hợp.</h3><p>Đồng nghiệp có thể bật “Sẵn sàng đổi” trong lịch cá nhân.</p></div>{% endfor %}
     </div>
 {% endif %}
 {% endblock %}

@@ -1,0 +1,9 @@
+lichca
+ [X] 0001_initial
+ [X] 0002_schedule_gate
+ [X] 0003_ifsg_verification
+ [X] 0004_published_shift_adjustment
+ [X] 0005_multiple_breaks_and_swap_consent
+ [X] 0003_alter_assignment_public_code
+ [X] 0006_merge_assignment_codes
+ [X] 0007_employee_contact_email_employee_phone_and_more

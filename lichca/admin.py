@@ -4,11 +4,18 @@ from django.db.models import Count, Q
 from . import models
 
 
+admin.site.site_header = "DT05 · Quản trị hệ thống"
+admin.site.site_title = "Quản trị DT05"
+admin.site.index_title = "Quản trị hệ thống"
+
+
 class TechnicalReadOnlyAdmin(admin.ModelAdmin):
     """Inspect all demo branches using the local technical administrator."""
 
     actions = None
     list_select_related = True
+    change_list_template = "admin/dt05_change_list.html"
+    change_form_template = "admin/dt05_change_form.html"
 
     def has_view_permission(self, request, obj=None):
         user = request.user
@@ -80,6 +87,14 @@ class EvidenceAdmin(TechnicalReadOnlyAdmin):
     list_filter = ("evidence_type",)
 
 
+@admin.register(models.EvidenceSubmission)
+class EvidenceSubmissionAdmin(TechnicalReadOnlyAdmin):
+    list_display = ("employee", "evidence_type", "reference", "status", "submitted_at", "decided_by")
+    search_fields = ("employee__code", "reference")
+    list_filter = ("status", "evidence_type")
+    exclude = ("attachment",)  # FileField widgets must never attempt a public storage URL.
+
+
 @admin.register(models.SundayBaseline)
 class SundayBaselineAdmin(TechnicalReadOnlyAdmin):
     list_display = ("employee", "sunday_date", "worked_elsewhere")
@@ -89,7 +104,7 @@ class SundayBaselineAdmin(TechnicalReadOnlyAdmin):
 
 @admin.register(models.Shift)
 class ShiftAdmin(TechnicalReadOnlyAdmin):
-    list_display = ("code", "branch", "position", "start_at", "end_at", "staffing", "status")
+    list_display = ("code", "status", "staffing", "branch", "position", "start_at", "end_at")
     search_fields = ("code", "branch__code")
     list_filter = ("status", "branch")
 

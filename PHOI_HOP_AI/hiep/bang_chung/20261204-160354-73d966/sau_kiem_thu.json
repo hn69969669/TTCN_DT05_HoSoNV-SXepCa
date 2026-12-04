@@ -1,0 +1,15 @@
+{
+  "all_26_real_tables_unchanged": true,
+  "env_unchanged": true,
+  "app_same_pid": true,
+  "http_status": {
+    "/": 200,
+    "/login/": 200,
+    "/admin/login/": 200,
+    "/static/lichca/workflows.css": 200
+  },
+  "new_test_databases_removed": {
+    "test_DT05_AI_21a4335c03c3": true,
+    "test_DT05_SqlImport_6d792eaab7f4": true
+  }
+}

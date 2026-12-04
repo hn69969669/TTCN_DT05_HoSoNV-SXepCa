@@ -6,6 +6,8 @@
 
 Nguyễn Hữu Hiệp và Lê Thành Chung trình duyệt M2. Đã nhận phần trả lời pháp lý ngày 27/11; quy trình nội bộ và phạm vi tối thiểu vẫn chờ người hướng dẫn/doanh nghiệp xác nhận. Bản 0.5 cập nhật IfSG, LMHV, nghỉ nội ca và giới hạn giờ mô phỏng.
 
+**Bổ sung kỹ thuật ngày 03/12/2026 (ngoài phạm vi bản rút gọn):** YC12–YC13 và T16–T17 cho hồ sơ tự khai/xóa ca nháp nằm trong [yêu cầu chi tiết](02_YEU_CAU.md) và [nghiệm thu](04_NGHIEM_THU.md#kết-quả-bổ-sung-ngày-03122026). Bản Word/PDF 0.5 giữ nguyên làm bản lưu của đợt trình duyệt M2.
+
 ## 1 Mục tiêu và phạm vi
 
 Ứng dụng web hỗ trợ quản lý chi nhánh lưu hồ sơ nhân viên, xác định nhu cầu nhân sự và phân công ca có kiểm tra điều kiện. Nhân viên xem lịch cá nhân đã công bố, gửi đề nghị hoán đổi và theo dõi kết quả. Mục tiêu là ngăn phân công không hợp lệ, thể hiện rõ số người còn thiếu và giữ lịch nhất quán khi công bố hoặc đổi ca.

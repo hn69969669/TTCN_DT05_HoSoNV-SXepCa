@@ -1,0 +1,7 @@
+<dl class="submission-values">
+    <div><dt>Ngày cấp / hoàn thành hoặc hướng dẫn</dt><dd>{{ submission.issued_on|date:"d/m/Y" }}</dd></div>
+    <div><dt>Hiệu lực từ</dt><dd>{{ submission.valid_from|date:"d/m/Y" }}</dd></div>
+    <div><dt>Hết hạn</dt><dd>{{ submission.valid_until|date:"d/m/Y"|default:"Không yêu cầu hạn" }}</dd></div>
+    <div><dt>Đơn vị cấp / tổ chức</dt><dd>{{ submission.issuer_name }}</dd></div>
+    <div><dt>Tệp đối chiếu</dt><dd>{% if submission.attachment %}<a href="{% url 'lichca:evidence_attachment' submission.pk %}">Tải ảnh / PDF</a>{% else %}Không đính kèm · đối chiếu bản giấy tại chi nhánh{% endif %}</dd></div>
+</dl>

@@ -44,7 +44,7 @@ CREATE TABLE [auth_user_user_permissions] ([id] bigint NOT NULL PRIMARY KEY IDEN
 CREATE TABLE [django_content_type] ([id] int NOT NULL PRIMARY KEY IDENTITY (1, 1), [app_label] nvarchar(100) NOT NULL, [model] nvarchar(100) NOT NULL);
 CREATE TABLE [lichca_branch] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [code] nvarchar(20) NOT NULL UNIQUE, [name] nvarchar(150) NOT NULL);
 CREATE TABLE [lichca_position] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [code] nvarchar(20) NOT NULL UNIQUE, [name] nvarchar(150) NOT NULL);
-CREATE TABLE [lichca_employee] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [code] nvarchar(20) NOT NULL UNIQUE, [display_name] nvarchar(150) NOT NULL, [started_on] date NOT NULL, [active] bit NOT NULL, [home_branch_id] bigint NOT NULL, [user_id] int NULL, [first_food_activity_on] date NULL);
+CREATE TABLE [lichca_employee] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [code] nvarchar(20) NOT NULL UNIQUE, [display_name] nvarchar(150) NOT NULL, [started_on] date NOT NULL, [active] bit NOT NULL, [home_branch_id] bigint NOT NULL, [user_id] int NULL, [first_food_activity_on] date NULL, [contact_email] nvarchar(254) NOT NULL, [phone] nvarchar(30) NOT NULL);
 CREATE TABLE [lichca_employeebranch] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [branch_id] bigint NOT NULL, [employee_id] bigint NOT NULL, CONSTRAINT [uq_employee_branch] UNIQUE ([employee_id], [branch_id]));
 CREATE TABLE [lichca_evidencetype] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [code] nvarchar(30) NOT NULL UNIQUE, [name] nvarchar(150) NOT NULL, [category] nvarchar(10) NOT NULL, [expiry_required] bit NOT NULL, CONSTRAINT [ck_evidence_category] CHECK ([category] IN (''''DOCUMENT'''', ''''TRAINING'''')));
 CREATE TABLE [lichca_evidence] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [issued_on] date NOT NULL, [valid_from] date NOT NULL, [valid_until] date NULL, [reference] nvarchar(100) NOT NULL, [employee_id] bigint NOT NULL, [verified_by_id] int NOT NULL, [evidence_type_id] bigint NOT NULL, [issuer_kind] nvarchar(20) NOT NULL, [issuer_name] nvarchar(150) NOT NULL, [participation_documented] bit NOT NULL, CONSTRAINT [ck_evidence_dates] CHECK (([valid_until] IS NULL OR [valid_until] >= ([valid_from]))));
@@ -57,6 +57,7 @@ CREATE TABLE [lichca_sundaybaseline] ([id] bigint NOT NULL PRIMARY KEY IDENTITY 
 CREATE TABLE [lichca_swaprequest] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [created_at] datetimeoffset NOT NULL, [status] nvarchar(16) NOT NULL, [decided_at] datetimeoffset NULL, [reason] nvarchar(500) NOT NULL, [assignment_a_id] bigint NOT NULL, [assignment_b_id] bigint NOT NULL, [created_by_id] int NOT NULL, [decided_by_id] int NULL, [original_a_employee_id] bigint NOT NULL, [original_b_employee_id] bigint NOT NULL, [partner_responded_at] datetimeoffset NULL, [partner_responded_by_id] int NULL, CONSTRAINT [ck_swap_two_assignments] CHECK (NOT ([assignment_a_id] = ([assignment_b_id]))), CONSTRAINT [ck_swap_two_employees] CHECK (NOT ([original_a_employee_id] = ([original_b_employee_id]))), CONSTRAINT [ck_swap_rejection_reason] CHECK ((NOT ([status] = ''''REJECTED'''') OR NOT ([reason] = ''''''''))), CONSTRAINT [ck_swap_decision] CHECK ((([decided_at] IS NULL AND [decided_by_id] IS NULL AND [status] IN (''''WAITING_PARTNER'''', ''''PENDING'''', ''''DECLINED'''')) OR ([decided_at] IS NOT NULL AND [decided_by_id] IS NOT NULL AND [status] IN (''''APPROVED'''', ''''REJECTED'''')))), CONSTRAINT [ck_swap_partner_response] CHECK (((([partner_responded_at] IS NULL AND [partner_responded_by_id] IS NULL) OR ([partner_responded_at] IS NOT NULL AND [partner_responded_by_id] IS NOT NULL)) AND ([status] IN (''''WAITING_PARTNER'''', ''''APPROVED'''', ''''REJECTED'''') OR [partner_responded_at] IS NOT NULL))));
 CREATE TABLE [lichca_shiftevent] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [kind] nvarchar(12) NOT NULL, [occurred_at] datetimeoffset NOT NULL, [reason] nvarchar(500) NOT NULL, [previous_count] smallint NULL CONSTRAINT lichca_shiftevent_previous_count_f523acea_check CHECK ([previous_count] >= 0), [new_count] smallint NULL CONSTRAINT lichca_shiftevent_new_count_689f308c_check CHECK ([new_count] >= 0), [actor_id] int NULL, [assignment_id] bigint NULL, [shift_id] bigint NOT NULL);
 CREATE TABLE [lichca_shiftbreak] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [sequence] smallint NOT NULL CONSTRAINT lichca_shiftbreak_sequence_a40089f2_check CHECK ([sequence] >= 0), [start_at] datetimeoffset NOT NULL, [end_at] datetimeoffset NOT NULL, [shift_id] bigint NOT NULL, CONSTRAINT [uq_shift_break_sequence] UNIQUE ([shift_id], [sequence]), CONSTRAINT [ck_shift_break_time] CHECK ([end_at] > ([start_at])));
+CREATE TABLE [lichca_evidencesubmission] ([id] bigint NOT NULL PRIMARY KEY IDENTITY (1, 1), [issued_on] date NOT NULL, [valid_from] date NOT NULL, [valid_until] date NULL, [reference] nvarchar(100) NOT NULL, [issuer_name] nvarchar(150) NOT NULL, [attachment] nvarchar(200) NOT NULL, [submitted_at] datetimeoffset NOT NULL, [status] nvarchar(10) NOT NULL, [decided_at] datetimeoffset NULL, [reason] nvarchar(500) NOT NULL, [approved_evidence_id] bigint NULL, [decided_by_id] int NULL, [employee_id] bigint NOT NULL, [evidence_type_id] bigint NOT NULL, [previous_submission_id] bigint NULL, [renewal_of_id] bigint NULL, [submitted_by_id] int NOT NULL, CONSTRAINT [ck_submission_dates] CHECK (([valid_until] IS NULL OR [valid_until] >= ([valid_from]))), CONSTRAINT [ck_submission_decision] CHECK ((([approved_evidence_id] IS NULL AND [decided_at] IS NULL AND [decided_by_id] IS NULL AND [status] = ''''PENDING'''') OR ([approved_evidence_id] IS NOT NULL AND [decided_at] IS NOT NULL AND [decided_by_id] IS NOT NULL AND [status] = ''''APPROVED'''') OR ([approved_evidence_id] IS NULL AND [decided_at] IS NOT NULL AND [decided_by_id] IS NOT NULL AND [status] = ''''RETURNED'''' AND NOT ([reason] = '''''''')))));
 CREATE TABLE [django_session] ([session_key] nvarchar(40) NOT NULL PRIMARY KEY, [session_data] nvarchar(max) NOT NULL, [expire_date] datetimeoffset NOT NULL);
 ALTER TABLE [auth_group_permissions] ADD CONSTRAINT [auth_group_permissions_group_id_b120cbf9_fk_auth_group_id] FOREIGN KEY ([group_id]) REFERENCES [auth_group] ([id]);
 ALTER TABLE [auth_group_permissions] ADD CONSTRAINT [auth_group_permissions_permission_id_84c5c92e_fk_auth_permission_id] FOREIGN KEY ([permission_id]) REFERENCES [auth_permission] ([id]);
@@ -76,6 +77,13 @@ ALTER TABLE [lichca_employeebranch] ADD CONSTRAINT [lichca_employeebranch_employ
 ALTER TABLE [lichca_evidence] ADD CONSTRAINT [lichca_evidence_employee_id_83bd2cf4_fk_lichca_employee_id] FOREIGN KEY ([employee_id]) REFERENCES [lichca_employee] ([id]);
 ALTER TABLE [lichca_evidence] ADD CONSTRAINT [lichca_evidence_evidence_type_id_7e319415_fk_lichca_evidencetype_id] FOREIGN KEY ([evidence_type_id]) REFERENCES [lichca_evidencetype] ([id]);
 ALTER TABLE [lichca_evidence] ADD CONSTRAINT [lichca_evidence_verified_by_id_5b719b43_fk_auth_user_id] FOREIGN KEY ([verified_by_id]) REFERENCES [auth_user] ([id]);
+ALTER TABLE [lichca_evidencesubmission] ADD CONSTRAINT [lichca_evidencesubmission_approved_evidence_id_f371d1a8_fk_lichca_evidence_id] FOREIGN KEY ([approved_evidence_id]) REFERENCES [lichca_evidence] ([id]);
+ALTER TABLE [lichca_evidencesubmission] ADD CONSTRAINT [lichca_evidencesubmission_decided_by_id_15e8b022_fk_auth_user_id] FOREIGN KEY ([decided_by_id]) REFERENCES [auth_user] ([id]);
+ALTER TABLE [lichca_evidencesubmission] ADD CONSTRAINT [lichca_evidencesubmission_employee_id_22dc55a3_fk_lichca_employee_id] FOREIGN KEY ([employee_id]) REFERENCES [lichca_employee] ([id]);
+ALTER TABLE [lichca_evidencesubmission] ADD CONSTRAINT [lichca_evidencesubmission_evidence_type_id_3c205194_fk_lichca_evidencetype_id] FOREIGN KEY ([evidence_type_id]) REFERENCES [lichca_evidencetype] ([id]);
+ALTER TABLE [lichca_evidencesubmission] ADD CONSTRAINT [lichca_evidencesubmission_previous_submission_id_ccf91e6c_fk_lichca_evidencesubmission_id] FOREIGN KEY ([previous_submission_id]) REFERENCES [lichca_evidencesubmission] ([id]);
+ALTER TABLE [lichca_evidencesubmission] ADD CONSTRAINT [lichca_evidencesubmission_renewal_of_id_cbe2012f_fk_lichca_evidence_id] FOREIGN KEY ([renewal_of_id]) REFERENCES [lichca_evidence] ([id]);
+ALTER TABLE [lichca_evidencesubmission] ADD CONSTRAINT [lichca_evidencesubmission_submitted_by_id_96eb01cf_fk_auth_user_id] FOREIGN KEY ([submitted_by_id]) REFERENCES [auth_user] ([id]);
 ALTER TABLE [lichca_managerbranch] ADD CONSTRAINT [lichca_managerbranch_branch_id_ff4e505a_fk_lichca_branch_id] FOREIGN KEY ([branch_id]) REFERENCES [lichca_branch] ([id]);
 ALTER TABLE [lichca_managerbranch] ADD CONSTRAINT [lichca_managerbranch_user_id_ce540f44_fk_auth_user_id] FOREIGN KEY ([user_id]) REFERENCES [auth_user] ([id]);
 ALTER TABLE [lichca_positionrequirement] ADD CONSTRAINT [lichca_positionrequirement_evidence_type_id_fd3d326f_fk_lichca_evidencetype_id] FOREIGN KEY ([evidence_type_id]) REFERENCES [lichca_evidencetype] ([id]);
@@ -109,6 +117,7 @@ CREATE INDEX [ix_assignment_employee_shift] ON [lichca_assignment] ([employee_id
 CREATE INDEX [ix_evidence_employee_type] ON [lichca_evidence] ([employee_id], [evidence_type_id], [valid_from]);
 CREATE INDEX [ix_shift_branch_start] ON [lichca_shift] ([branch_id], [start_at]);
 CREATE INDEX [ix_shift_event_history] ON [lichca_shiftevent] ([shift_id], [id] DESC);
+CREATE INDEX [ix_submission_queue] ON [lichca_evidencesubmission] ([status], [employee_id]);
 CREATE INDEX [ix_swap_status_created] ON [lichca_swaprequest] ([status], [created_at]);
 CREATE INDEX [lichca_assignment_employee_id_5635b1cc] ON [lichca_assignment] ([employee_id]);
 CREATE INDEX [lichca_assignment_shift_id_bfa89df5] ON [lichca_assignment] ([shift_id]);
@@ -119,6 +128,11 @@ CREATE INDEX [lichca_employeebranch_employee_id_07859478] ON [lichca_employeebra
 CREATE INDEX [lichca_evidence_employee_id_83bd2cf4] ON [lichca_evidence] ([employee_id]);
 CREATE INDEX [lichca_evidence_evidence_type_id_7e319415] ON [lichca_evidence] ([evidence_type_id]);
 CREATE INDEX [lichca_evidence_verified_by_id_5b719b43] ON [lichca_evidence] ([verified_by_id]);
+CREATE INDEX [lichca_evidencesubmission_decided_by_id_15e8b022] ON [lichca_evidencesubmission] ([decided_by_id]);
+CREATE INDEX [lichca_evidencesubmission_employee_id_22dc55a3] ON [lichca_evidencesubmission] ([employee_id]);
+CREATE INDEX [lichca_evidencesubmission_evidence_type_id_3c205194] ON [lichca_evidencesubmission] ([evidence_type_id]);
+CREATE INDEX [lichca_evidencesubmission_renewal_of_id_cbe2012f] ON [lichca_evidencesubmission] ([renewal_of_id]);
+CREATE INDEX [lichca_evidencesubmission_submitted_by_id_96eb01cf] ON [lichca_evidencesubmission] ([submitted_by_id]);
 CREATE INDEX [lichca_managerbranch_branch_id_ff4e505a] ON [lichca_managerbranch] ([branch_id]);
 CREATE INDEX [lichca_managerbranch_user_id_ce540f44] ON [lichca_managerbranch] ([user_id]);
 CREATE INDEX [lichca_positionrequirement_evidence_type_id_fd3d326f] ON [lichca_positionrequirement] ([evidence_type_id]);
@@ -143,6 +157,8 @@ CREATE UNIQUE INDEX [auth_permission_content_type_id_codename_01ab375a_uniq] ON 
 CREATE UNIQUE INDEX [auth_user_groups_user_id_group_id_94350c0c_uniq] ON [auth_user_groups] ([user_id], [group_id]) WHERE [user_id] IS NOT NULL AND [group_id] IS NOT NULL;
 CREATE UNIQUE INDEX [auth_user_user_permissions_user_id_permission_id_14a6b632_uniq] ON [auth_user_user_permissions] ([user_id], [permission_id]) WHERE [user_id] IS NOT NULL AND [permission_id] IS NOT NULL;
 CREATE UNIQUE INDEX [django_content_type_app_label_model_76bd3d3b_uniq] ON [django_content_type] ([app_label], [model]) WHERE [app_label] IS NOT NULL AND [model] IS NOT NULL;
+CREATE UNIQUE INDEX [lichca_evidencesubmission_approved_evidence_id_f371d1a8_uniq] ON [lichca_evidencesubmission]([approved_evidence_id]) WHERE [approved_evidence_id] IS NOT NULL;
+CREATE UNIQUE INDEX [lichca_evidencesubmission_previous_submission_id_ccf91e6c_uniq] ON [lichca_evidencesubmission]([previous_submission_id]) WHERE [previous_submission_id] IS NOT NULL;
 CREATE UNIQUE INDEX [uq_employee_user_present] ON [lichca_employee] ([user_id]) WHERE [user_id] IS NOT NULL;
 CREATE UNIQUE INDEX [uq_shift_employee_current] ON [lichca_assignment] ([shift_id], [employee_id]) WHERE [removed_at] IS NULL;
 INSERT INTO [lichca_schedulegate] ([id]) VALUES (1);
@@ -170,6 +186,7 @@ INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''lichca''
 INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''lichca'''', N''''0005_multiple_breaks_and_swap_consent'''', SYSUTCDATETIME());
 INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''lichca'''', N''''0003_alter_assignment_public_code'''', SYSUTCDATETIME());
 INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''lichca'''', N''''0006_merge_assignment_codes'''', SYSUTCDATETIME());
+INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''lichca'''', N''''0007_employee_contact_email_employee_phone_and_more'''', SYSUTCDATETIME());
 INSERT INTO [django_migrations] ([app], [name], [applied]) VALUES (N''''sessions'''', N''''0001_initial'''', SYSUTCDATETIME());'';
     END;
     SET @stage=N''schema verification'';
@@ -221,9 +238,11 @@ IF NOT EXISTS (SELECT 1 FROM [django_migrations] WHERE [app]=N''''lichca'''' AND
     THROW 51000, ''''Schema version differs. Run the PowerShell importer to migrate first.'''', 1;
 IF NOT EXISTS (SELECT 1 FROM [django_migrations] WHERE [app]=N''''lichca'''' AND [name]=N''''0006_merge_assignment_codes'''')
     THROW 51000, ''''Schema version differs. Run the PowerShell importer to migrate first.'''', 1;
+IF NOT EXISTS (SELECT 1 FROM [django_migrations] WHERE [app]=N''''lichca'''' AND [name]=N''''0007_employee_contact_email_employee_phone_and_more'''')
+    THROW 51000, ''''Schema version differs. Run the PowerShell importer to migrate first.'''', 1;
 IF NOT EXISTS (SELECT 1 FROM [django_migrations] WHERE [app]=N''''sessions'''' AND [name]=N''''0001_initial'''')
     THROW 51000, ''''Schema version differs. Run the PowerShell importer to migrate first.'''', 1;
-IF EXISTS (SELECT 1 FROM [django_migrations] WHERE NOT (([app]=N''''contenttypes'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''auth'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''admin'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''admin'''' AND [name]=N''''0002_logentry_remove_auto_add'''') OR ([app]=N''''admin'''' AND [name]=N''''0003_logentry_add_action_flag_choices'''') OR ([app]=N''''contenttypes'''' AND [name]=N''''0002_remove_content_type_name'''') OR ([app]=N''''auth'''' AND [name]=N''''0002_alter_permission_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0003_alter_user_email_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0004_alter_user_username_opts'''') OR ([app]=N''''auth'''' AND [name]=N''''0005_alter_user_last_login_null'''') OR ([app]=N''''auth'''' AND [name]=N''''0006_require_contenttypes_0002'''') OR ([app]=N''''auth'''' AND [name]=N''''0007_alter_validators_add_error_messages'''') OR ([app]=N''''auth'''' AND [name]=N''''0008_alter_user_username_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0009_alter_user_last_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0010_alter_group_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0011_update_proxy_permissions'''') OR ([app]=N''''auth'''' AND [name]=N''''0012_alter_user_first_name_max_length'''') OR ([app]=N''''lichca'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''lichca'''' AND [name]=N''''0002_schedule_gate'''') OR ([app]=N''''lichca'''' AND [name]=N''''0003_ifsg_verification'''') OR ([app]=N''''lichca'''' AND [name]=N''''0004_published_shift_adjustment'''') OR ([app]=N''''lichca'''' AND [name]=N''''0005_multiple_breaks_and_swap_consent'''') OR ([app]=N''''lichca'''' AND [name]=N''''0003_alter_assignment_public_code'''') OR ([app]=N''''lichca'''' AND [name]=N''''0006_merge_assignment_codes'''') OR ([app]=N''''sessions'''' AND [name]=N''''0001_initial'''')))
+IF EXISTS (SELECT 1 FROM [django_migrations] WHERE NOT (([app]=N''''contenttypes'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''auth'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''admin'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''admin'''' AND [name]=N''''0002_logentry_remove_auto_add'''') OR ([app]=N''''admin'''' AND [name]=N''''0003_logentry_add_action_flag_choices'''') OR ([app]=N''''contenttypes'''' AND [name]=N''''0002_remove_content_type_name'''') OR ([app]=N''''auth'''' AND [name]=N''''0002_alter_permission_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0003_alter_user_email_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0004_alter_user_username_opts'''') OR ([app]=N''''auth'''' AND [name]=N''''0005_alter_user_last_login_null'''') OR ([app]=N''''auth'''' AND [name]=N''''0006_require_contenttypes_0002'''') OR ([app]=N''''auth'''' AND [name]=N''''0007_alter_validators_add_error_messages'''') OR ([app]=N''''auth'''' AND [name]=N''''0008_alter_user_username_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0009_alter_user_last_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0010_alter_group_name_max_length'''') OR ([app]=N''''auth'''' AND [name]=N''''0011_update_proxy_permissions'''') OR ([app]=N''''auth'''' AND [name]=N''''0012_alter_user_first_name_max_length'''') OR ([app]=N''''lichca'''' AND [name]=N''''0001_initial'''') OR ([app]=N''''lichca'''' AND [name]=N''''0002_schedule_gate'''') OR ([app]=N''''lichca'''' AND [name]=N''''0003_ifsg_verification'''') OR ([app]=N''''lichca'''' AND [name]=N''''0004_published_shift_adjustment'''') OR ([app]=N''''lichca'''' AND [name]=N''''0005_multiple_breaks_and_swap_consent'''') OR ([app]=N''''lichca'''' AND [name]=N''''0003_alter_assignment_public_code'''') OR ([app]=N''''lichca'''' AND [name]=N''''0006_merge_assignment_codes'''') OR ([app]=N''''lichca'''' AND [name]=N''''0007_employee_contact_email_employee_phone_and_more'''') OR ([app]=N''''sessions'''' AND [name]=N''''0001_initial'''')))
     THROW 51000, ''''Database has migrations outside this SQL snapshot. Regenerate the SQL file.'''', 1;
 IF COL_LENGTH(N''''django_admin_log'''', N''''id'''') IS NULL
     THROW 51000, N''''Missing schema column: django_admin_log.id'''', 1;
@@ -483,6 +502,14 @@ IF COL_LENGTH(N''''lichca_employee'''', N''''first_food_activity_on'''') IS NULL
     THROW 51000, N''''Missing schema column: lichca_employee.first_food_activity_on'''', 1;
 IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_employee'''') AND c.name=N''''first_food_activity_on'''' AND TYPE_NAME(c.system_type_id)=N''''date'''' AND c.is_nullable=1 AND c.is_identity=0)
     THROW 51000, N''''Column type/null/identity differs: lichca_employee.first_food_activity_on'''', 1;
+IF COL_LENGTH(N''''lichca_employee'''', N''''contact_email'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_employee.contact_email'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_employee'''') AND c.name=N''''contact_email'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=508 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_employee.contact_email'''', 1;
+IF COL_LENGTH(N''''lichca_employee'''', N''''phone'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_employee.phone'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_employee'''') AND c.name=N''''phone'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=60 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_employee.phone'''', 1;
 IF OBJECT_ID(N''''lichca_employee'''', ''''U'''') IS NULL OR NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id=OBJECT_ID(N''''lichca_employee'''') AND name=N''''uq_employee_user_present'''' UNION ALL SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N''''lichca_employee'''') AND name=N''''uq_employee_user_present'''')
     THROW 51000, N''''Missing schema constraint: uq_employee_user_present'''', 1;
 IF COL_LENGTH(N''''lichca_employeebranch'''', N''''id'''') IS NULL
@@ -929,6 +956,100 @@ IF OBJECT_ID(N''''lichca_shiftbreak'''', ''''U'''') IS NULL OR NOT EXISTS (SELEC
     THROW 51000, N''''Missing schema constraint: uq_shift_break_sequence'''', 1;
 IF OBJECT_ID(N''''lichca_shiftbreak'''', ''''U'''') IS NULL OR NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id=OBJECT_ID(N''''lichca_shiftbreak'''') AND name=N''''ck_shift_break_time'''' UNION ALL SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N''''lichca_shiftbreak'''') AND name=N''''ck_shift_break_time'''')
     THROW 51000, N''''Missing schema constraint: ck_shift_break_time'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''id'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''id'''' AND TYPE_NAME(c.system_type_id)=N''''bigint'''' AND c.is_nullable=0 AND c.is_identity=1)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes i JOIN sys.index_columns k ON k.object_id=i.object_id AND k.index_id=i.index_id JOIN sys.columns c ON c.object_id=k.object_id AND c.column_id=k.column_id WHERE i.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND i.is_primary_key=1 AND c.name=N''''id'''' AND (SELECT COUNT(*) FROM sys.index_columns k2 WHERE k2.object_id=i.object_id AND k2.index_id=i.index_id AND k2.key_ordinal>0)=1)
+    THROW 51000, N''''Missing unique/primary key: lichca_evidencesubmission.id'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''issued_on'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.issued_on'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''issued_on'''' AND TYPE_NAME(c.system_type_id)=N''''date'''' AND c.is_nullable=0 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.issued_on'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''valid_from'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.valid_from'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''valid_from'''' AND TYPE_NAME(c.system_type_id)=N''''date'''' AND c.is_nullable=0 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.valid_from'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''valid_until'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.valid_until'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''valid_until'''' AND TYPE_NAME(c.system_type_id)=N''''date'''' AND c.is_nullable=1 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.valid_until'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''reference'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.reference'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''reference'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=200 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.reference'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''issuer_name'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.issuer_name'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''issuer_name'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=300 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.issuer_name'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''attachment'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.attachment'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''attachment'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=400 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.attachment'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''submitted_at'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.submitted_at'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''submitted_at'''' AND TYPE_NAME(c.system_type_id)=N''''datetimeoffset'''' AND c.is_nullable=0 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.submitted_at'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''status'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.status'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''status'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=20 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.status'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''decided_at'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.decided_at'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''decided_at'''' AND TYPE_NAME(c.system_type_id)=N''''datetimeoffset'''' AND c.is_nullable=1 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.decided_at'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''reason'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.reason'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''reason'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=1000 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.reason'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''approved_evidence_id'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.approved_evidence_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''approved_evidence_id'''' AND TYPE_NAME(c.system_type_id)=N''''bigint'''' AND c.is_nullable=1 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.approved_evidence_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes i JOIN sys.index_columns k ON k.object_id=i.object_id AND k.index_id=i.index_id JOIN sys.columns c ON c.object_id=k.object_id AND c.column_id=k.column_id WHERE i.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND i.is_unique=1 AND c.name=N''''approved_evidence_id'''' AND (SELECT COUNT(*) FROM sys.index_columns k2 WHERE k2.object_id=i.object_id AND k2.index_id=i.index_id AND k2.key_ordinal>0)=1)
+    THROW 51000, N''''Missing unique/primary key: lichca_evidencesubmission.approved_evidence_id'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''decided_by_id'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.decided_by_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''decided_by_id'''' AND TYPE_NAME(c.system_type_id)=N''''int'''' AND c.is_nullable=1 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.decided_by_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_key_columns f JOIN sys.columns c ON c.object_id=f.parent_object_id AND c.column_id=f.parent_column_id JOIN sys.columns r ON r.object_id=f.referenced_object_id AND r.column_id=f.referenced_column_id WHERE f.parent_object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''decided_by_id'''' AND f.referenced_object_id=OBJECT_ID(N''''auth_user'''') AND r.name=N''''id'''')
+    THROW 51000, N''''Missing FK: lichca_evidencesubmission.decided_by_id'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''employee_id'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.employee_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''employee_id'''' AND TYPE_NAME(c.system_type_id)=N''''bigint'''' AND c.is_nullable=0 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.employee_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_key_columns f JOIN sys.columns c ON c.object_id=f.parent_object_id AND c.column_id=f.parent_column_id JOIN sys.columns r ON r.object_id=f.referenced_object_id AND r.column_id=f.referenced_column_id WHERE f.parent_object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''employee_id'''' AND f.referenced_object_id=OBJECT_ID(N''''lichca_employee'''') AND r.name=N''''id'''')
+    THROW 51000, N''''Missing FK: lichca_evidencesubmission.employee_id'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''evidence_type_id'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.evidence_type_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''evidence_type_id'''' AND TYPE_NAME(c.system_type_id)=N''''bigint'''' AND c.is_nullable=0 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.evidence_type_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_key_columns f JOIN sys.columns c ON c.object_id=f.parent_object_id AND c.column_id=f.parent_column_id JOIN sys.columns r ON r.object_id=f.referenced_object_id AND r.column_id=f.referenced_column_id WHERE f.parent_object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''evidence_type_id'''' AND f.referenced_object_id=OBJECT_ID(N''''lichca_evidencetype'''') AND r.name=N''''id'''')
+    THROW 51000, N''''Missing FK: lichca_evidencesubmission.evidence_type_id'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''previous_submission_id'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.previous_submission_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''previous_submission_id'''' AND TYPE_NAME(c.system_type_id)=N''''bigint'''' AND c.is_nullable=1 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.previous_submission_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes i JOIN sys.index_columns k ON k.object_id=i.object_id AND k.index_id=i.index_id JOIN sys.columns c ON c.object_id=k.object_id AND c.column_id=k.column_id WHERE i.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND i.is_unique=1 AND c.name=N''''previous_submission_id'''' AND (SELECT COUNT(*) FROM sys.index_columns k2 WHERE k2.object_id=i.object_id AND k2.index_id=i.index_id AND k2.key_ordinal>0)=1)
+    THROW 51000, N''''Missing unique/primary key: lichca_evidencesubmission.previous_submission_id'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''renewal_of_id'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.renewal_of_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''renewal_of_id'''' AND TYPE_NAME(c.system_type_id)=N''''bigint'''' AND c.is_nullable=1 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.renewal_of_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_key_columns f JOIN sys.columns c ON c.object_id=f.parent_object_id AND c.column_id=f.parent_column_id JOIN sys.columns r ON r.object_id=f.referenced_object_id AND r.column_id=f.referenced_column_id WHERE f.parent_object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''renewal_of_id'''' AND f.referenced_object_id=OBJECT_ID(N''''lichca_evidence'''') AND r.name=N''''id'''')
+    THROW 51000, N''''Missing FK: lichca_evidencesubmission.renewal_of_id'''', 1;
+IF COL_LENGTH(N''''lichca_evidencesubmission'''', N''''submitted_by_id'''') IS NULL
+    THROW 51000, N''''Missing schema column: lichca_evidencesubmission.submitted_by_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''submitted_by_id'''' AND TYPE_NAME(c.system_type_id)=N''''int'''' AND c.is_nullable=0 AND c.is_identity=0)
+    THROW 51000, N''''Column type/null/identity differs: lichca_evidencesubmission.submitted_by_id'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_key_columns f JOIN sys.columns c ON c.object_id=f.parent_object_id AND c.column_id=f.parent_column_id JOIN sys.columns r ON r.object_id=f.referenced_object_id AND r.column_id=f.referenced_column_id WHERE f.parent_object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND c.name=N''''submitted_by_id'''' AND f.referenced_object_id=OBJECT_ID(N''''auth_user'''') AND r.name=N''''id'''')
+    THROW 51000, N''''Missing FK: lichca_evidencesubmission.submitted_by_id'''', 1;
+IF OBJECT_ID(N''''lichca_evidencesubmission'''', ''''U'''') IS NULL OR NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND name=N''''ck_submission_dates'''' UNION ALL SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND name=N''''ck_submission_dates'''')
+    THROW 51000, N''''Missing schema constraint: ck_submission_dates'''', 1;
+IF OBJECT_ID(N''''lichca_evidencesubmission'''', ''''U'''') IS NULL OR NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND name=N''''ck_submission_decision'''' UNION ALL SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND name=N''''ck_submission_decision'''')
+    THROW 51000, N''''Missing schema constraint: ck_submission_decision'''', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N''''lichca_evidencesubmission'''') AND name=N''''ix_submission_queue'''' AND is_disabled=0)
+    THROW 51000, N''''Missing index: ix_submission_queue'''', 1;
 IF COL_LENGTH(N''''django_session'''', N''''session_key'''') IS NULL
     THROW 51000, N''''Missing schema column: django_session.session_key'''', 1;
 IF NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id=OBJECT_ID(N''''django_session'''') AND c.name=N''''session_key'''' AND TYPE_NAME(c.system_type_id)=N''''nvarchar'''' AND c.is_nullable=0 AND c.max_length=80 AND c.is_identity=0)
@@ -1688,7 +1809,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV01'''')>1
 SELECT @r39=[id] FROM [lichca_employee] WHERE [code]=N''''NV01'''';
 IF @r39 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV01'''', N''''Nhân viên mẫu 1'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r7);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV01'''', N''''Nhân viên mẫu 1'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r7, N'''''''', N'''''''');
     SET @r39=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -1741,7 +1862,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV02'''')>1
 SELECT @r42=[id] FROM [lichca_employee] WHERE [code]=N''''NV02'''';
 IF @r42 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV02'''', N''''Nhân viên mẫu 2'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r8);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV02'''', N''''Nhân viên mẫu 2'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r8, N'''''''', N'''''''');
     SET @r42=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -1779,7 +1900,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV03'''')>1
 SELECT @r44=[id] FROM [lichca_employee] WHERE [code]=N''''NV03'''';
 IF @r44 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV03'''', N''''Nhân viên mẫu 3'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r9);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV03'''', N''''Nhân viên mẫu 3'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r9, N'''''''', N'''''''');
     SET @r44=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -1817,7 +1938,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV04'''')>1
 SELECT @r46=[id] FROM [lichca_employee] WHERE [code]=N''''NV04'''';
 IF @r46 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV04'''', N''''Nhân viên mẫu 4'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r10);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV04'''', N''''Nhân viên mẫu 4'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r10, N'''''''', N'''''''');
     SET @r46=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -1855,7 +1976,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV05'''')>1
 SELECT @r48=[id] FROM [lichca_employee] WHERE [code]=N''''NV05'''';
 IF @r48 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV05'''', N''''Nhân viên mẫu 5'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r11);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV05'''', N''''Nhân viên mẫu 5'''', @r17, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r11, N'''''''', N'''''''');
     SET @r48=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -1893,7 +2014,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV06'''')>1
 SELECT @r50=[id] FROM [lichca_employee] WHERE [code]=N''''NV06'''';
 IF @r50 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV06'''', N''''Nhân viên mẫu 6'''', @r19, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r12);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV06'''', N''''Nhân viên mẫu 6'''', @r19, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r12, N'''''''', N'''''''');
     SET @r50=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -1946,7 +2067,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV07'''')>1
 SELECT @r53=[id] FROM [lichca_employee] WHERE [code]=N''''NV07'''';
 IF @r53 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV07'''', N''''Nhân viên mẫu 7'''', @r19, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r13);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV07'''', N''''Nhân viên mẫu 7'''', @r19, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r13, N'''''''', N'''''''');
     SET @r53=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -1999,7 +2120,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV08'''')>1
 SELECT @r56=[id] FROM [lichca_employee] WHERE [code]=N''''NV08'''';
 IF @r56 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV08'''', N''''Nhân viên mẫu 8'''', @r19, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r14);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV08'''', N''''Nhân viên mẫu 8'''', @r19, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r14, N'''''''', N'''''''');
     SET @r56=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -2052,7 +2173,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV09'''')>1
 SELECT @r59=[id] FROM [lichca_employee] WHERE [code]=N''''NV09'''';
 IF @r59 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV09'''', N''''Nhân viên mẫu 9'''', @r19, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r15);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV09'''', N''''Nhân viên mẫu 9'''', @r19, CONVERT(date, N''''2023-11-10'''', 23), 1, CONVERT(date, N''''2023-11-10'''', 23), @r15, N'''''''', N'''''''');
     SET @r59=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -2105,7 +2226,7 @@ IF (SELECT COUNT_BIG(*) FROM [lichca_employee] WHERE [code]=N''''NV10'''')>1
 SELECT @r62=[id] FROM [lichca_employee] WHERE [code]=N''''NV10'''';
 IF @r62 IS NULL
 BEGIN
-    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id]) VALUES (N''''NV10'''', N''''Nhân viên mẫu 10'''', @r21, CONVERT(date, N''''2023-11-10'''', 23), 0, CONVERT(date, N''''2023-11-10'''', 23), @r16);
+    INSERT INTO [lichca_employee] ([code], [display_name], [home_branch_id], [started_on], [active], [first_food_activity_on], [user_id], [phone], [contact_email]) VALUES (N''''NV10'''', N''''Nhân viên mẫu 10'''', @r21, CONVERT(date, N''''2023-11-10'''', 23), 0, CONVERT(date, N''''2023-11-10'''', 23), @r16, N'''''''', N'''''''');
     SET @r62=CONVERT(bigint, SCOPE_IDENTITY());
     SET @created+=1;
 END
@@ -13702,6 +13823,16 @@ IF NOT EXISTS (SELECT 1 FROM [auth_permission] WHERE [content_type_id]=(SELECT [
     INSERT INTO [auth_permission] ([name], [content_type_id], [codename]) VALUES (N''''Can delete evidence'''', (SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidence''''), N''''delete_evidence'''');
 IF NOT EXISTS (SELECT 1 FROM [auth_permission] WHERE [content_type_id]=(SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidence'''') AND [codename]=N''''view_evidence'''')
     INSERT INTO [auth_permission] ([name], [content_type_id], [codename]) VALUES (N''''Can view evidence'''', (SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidence''''), N''''view_evidence'''');
+IF NOT EXISTS (SELECT 1 FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidencesubmission'''')
+    INSERT INTO [django_content_type] ([app_label], [model]) VALUES (N''''lichca'''', N''''evidencesubmission'''');
+IF NOT EXISTS (SELECT 1 FROM [auth_permission] WHERE [content_type_id]=(SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidencesubmission'''') AND [codename]=N''''add_evidencesubmission'''')
+    INSERT INTO [auth_permission] ([name], [content_type_id], [codename]) VALUES (N''''Can add evidence submission'''', (SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidencesubmission''''), N''''add_evidencesubmission'''');
+IF NOT EXISTS (SELECT 1 FROM [auth_permission] WHERE [content_type_id]=(SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidencesubmission'''') AND [codename]=N''''change_evidencesubmission'''')
+    INSERT INTO [auth_permission] ([name], [content_type_id], [codename]) VALUES (N''''Can change evidence submission'''', (SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidencesubmission''''), N''''change_evidencesubmission'''');
+IF NOT EXISTS (SELECT 1 FROM [auth_permission] WHERE [content_type_id]=(SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidencesubmission'''') AND [codename]=N''''delete_evidencesubmission'''')
+    INSERT INTO [auth_permission] ([name], [content_type_id], [codename]) VALUES (N''''Can delete evidence submission'''', (SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidencesubmission''''), N''''delete_evidencesubmission'''');
+IF NOT EXISTS (SELECT 1 FROM [auth_permission] WHERE [content_type_id]=(SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidencesubmission'''') AND [codename]=N''''view_evidencesubmission'''')
+    INSERT INTO [auth_permission] ([name], [content_type_id], [codename]) VALUES (N''''Can view evidence submission'''', (SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''evidencesubmission''''), N''''view_evidencesubmission'''');
 IF NOT EXISTS (SELECT 1 FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''sundaybaseline'''')
     INSERT INTO [django_content_type] ([app_label], [model]) VALUES (N''''lichca'''', N''''sundaybaseline'''');
 IF NOT EXISTS (SELECT 1 FROM [auth_permission] WHERE [content_type_id]=(SELECT [id] FROM [django_content_type] WHERE [app_label]=N''''lichca'''' AND [model]=N''''sundaybaseline'''') AND [codename]=N''''add_sundaybaseline'''')

@@ -4,7 +4,7 @@ from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from .models import Employee, Evidence, ScheduleGate, Shift
@@ -28,6 +28,9 @@ class TechnicalAdminTests(TestCase):
                 listing = admin_url(model, "changelist")
                 response = self.client.get(listing)
                 self.assertEqual(response.status_code, 200)
+                if not response.context["cl"].result_list:
+                    self.assertEqual(self.client.post(admin_url(model, "add"), {}).status_code, 403)
+                    continue
                 obj = response.context["cl"].result_list[0]
                 detail = admin_url(model, "change", obj)
                 self.assertContains(response, detail)
@@ -86,3 +89,60 @@ class TechnicalAdminTests(TestCase):
         employee.user = staff
         employee.save(update_fields=["user"])
         self.assertEqual(self.client.get(shift_url).status_code, 403)
+
+    def test_dashboard_groups_only_the_tables_authorized_for_this_account(self):
+        staff = get_user_model().objects.create_user("admin_ui_reader", is_staff=True)
+        staff.user_permissions.add(Permission.objects.get(content_type__app_label="lichca", codename="view_shift"))
+        self.client.force_login(staff)
+        response = self.client.get(reverse("admin:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "admin/index.html")
+        self.assertContains(response, 'id="group-schedule"')
+        self.assertContains(response, admin_url(Shift, "changelist"), count=2)
+        self.assertNotContains(response, admin_url(Employee, "changelist"))
+        self.assertNotContains(response, reverse("admin:auth_user_changelist"))
+        self.assertNotContains(response, 'id="group-people"')
+        self.assertNotContains(response, 'id="group-auth"')
+
+        staff.user_permissions.clear()
+        empty = self.client.get(reverse("admin:index"))
+        self.assertContains(empty, "Chưa có bảng dữ liệu được cấp quyền")
+        self.assertNotContains(empty, admin_url(Shift, "changelist"))
+
+    def test_dashboard_keeps_all_registered_tables_and_account_forms(self):
+        self.client.force_login(self.technician)
+        response = self.client.get(reverse("admin:index"))
+        for model in apps.get_app_config("lichca").get_models():
+            self.assertContains(response, admin_url(model, "changelist"), count=2)
+            self.assertNotContains(response, admin_url(model, "add"))
+        self.assertContains(response, reverse("admin:auth_user_changelist"))
+        self.assertContains(response, reverse("admin:auth_group_changelist"))
+        for url in (reverse("admin:auth_user_add"), reverse("admin:auth_group_add"),
+                    reverse("admin:password_change"), reverse("admin:app_list", args=["lichca"])):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_custom_login_keeps_csrf_errors_and_safe_redirects(self):
+        self.technician.set_password("dt05-test-admin-password")
+        self.technician.save(update_fields=["password"])
+        client = Client(enforce_csrf_checks=True)
+        target = admin_url(Shift, "changelist")
+        response = client.get(reverse("admin:login"), {"next": target})
+        self.assertContains(response, "Đăng nhập quản trị")
+        self.assertContains(response, reverse("lichca:login"))
+        self.assertContains(response, f'name="next" value="{target}"')
+        payload = {"username": self.technician.username, "password": "wrong", "next": target}
+        self.assertEqual(client.post(reverse("admin:login"), payload).status_code, 403)
+        payload["csrfmiddlewaretoken"] = client.cookies["csrftoken"].value
+        failed = client.post(reverse("admin:login"), payload)
+        self.assertEqual(failed.status_code, 200)
+        self.assertTrue(failed.context["form"].non_field_errors())
+        self.assertContains(failed, "errornote")
+        payload.update(password="dt05-test-admin-password", next="https://example.invalid/admin/")
+        accepted = client.post(reverse("admin:login"), payload)
+        self.assertRedirects(accepted, reverse("lichca:home"))
+        logged_out = client.post(reverse("admin:logout"), {
+            "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
+        })
+        self.assertEqual(logged_out.status_code, 200)
+        self.assertFalse(client.session.get("_auth_user_id"))

@@ -1,0 +1,35 @@
+/* Category colors identify data domains; status colors identify actual record states. */
+:root {
+    --cat-people: #08756c;
+    --cat-schedule: #345dc0;
+    --cat-catalog: #956114;
+    --cat-auth: #7c4eb3;
+    --status-success: #237347;
+    --status-warning: #93600c;
+    --status-danger: #ad3d36;
+}
+html[data-theme="dark"] {
+    --cat-people: #71d4c5;
+    --cat-schedule: #9ab9ff;
+    --cat-catalog: #eac079;
+    --cat-auth: #ccadf0;
+    --status-success: #8bdaa7;
+    --status-warning: #f0ca7f;
+    --status-danger: #ffafa2;
+}
+@media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+        --cat-people: #71d4c5;
+        --cat-schedule: #9ab9ff;
+        --cat-catalog: #eac079;
+        --cat-auth: #ccadf0;
+        --status-success: #8bdaa7;
+        --status-warning: #f0ca7f;
+        --status-danger: #ffafa2;
+    }
+}
+[data-category] { --category: var(--dt05-link, var(--green, #235744)); --category-tint: color-mix(in srgb, var(--category) 8%, var(--dt05-surface, var(--white, #fff))); }
+[data-category="people"] { --category: var(--cat-people); }
+[data-category="schedule"] { --category: var(--cat-schedule); }
+[data-category="catalog"] { --category: var(--cat-catalog); }
+[data-category="auth"] { --category: var(--cat-auth); }

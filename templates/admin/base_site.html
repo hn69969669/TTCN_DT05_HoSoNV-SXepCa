@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} · {{ site_title }}{% endblock %}
+{% block branding %}
+<a class="dt05-brand" href="{% url 'admin:index' %}" aria-label="DT05 · Trang chủ quản trị">DT<span>05</span><span class="dt05-brand-caption">Nhân sự &amp; xếp ca<small>Quản trị hệ thống</small></span></a>
+{% endblock %}
+{% block welcome-msg %}<span class="dt05-account-name">{% firstof user.get_short_name user.get_username %}</span>{% endblock %}
+{% block userlinks %}
+{% if site_url %}<a href="{{ site_url }}">Không gian làm việc ↗</a>{% endif %}
+{% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Đổi mật khẩu</a>{% endif %}
+<form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Đăng xuất</button></form>
+{% include "admin/color_theme_toggle.html" %}
+{% endblock %}
+{% block nav-global %}{% if has_permission %}<button class="dt05-mobile-menu" type="button" aria-controls="nav-sidebar" aria-expanded="false" hidden>{% include "admin/dt05_icon.html" with icon="menu" %}<span>Danh mục</span></button>{% endif %}{% endblock %}
+{% block responsive %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'lichca/fonts/inter.css' %}">
+<link rel="stylesheet" href="{% static 'lichca/admin.css' %}">
+<link rel="stylesheet" href="{% static 'lichca/categories.css' %}">
+<link rel="stylesheet" href="{% static 'lichca/admin-workspace.css' %}">
+{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'lichca/admin.js' %}" defer></script>{% endblock %}
+{% block footer %}<span class="dt05-footer">DT05 · Hồ sơ nhân viên và xếp ca</span>{% endblock %}
+{% block extrabody %}{{ block.super }}{% include "admin/dt05_icons.html" %}{% endblock %}

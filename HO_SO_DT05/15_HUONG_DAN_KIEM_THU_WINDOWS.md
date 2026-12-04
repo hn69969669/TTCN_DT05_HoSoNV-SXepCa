@@ -2,7 +2,7 @@
 
 **Nhóm N01 · Nguyễn Hữu Hiệp và Lê Thành Chung**
 
-**Bản tích hợp 0006, đối chiếu ngày 03/12/2026.** Bộ hiện hành có **192 bài kiểm Django** và **7 bài kiểm import SQL**. Dùng `nhansu01` để ghi hồ sơ, minh chứng và lịch nền; `quanly01`/`dieuphoi01` tác nghiệp ca trong phạm vi được giao. Làm thêm [bài Q3/Q4](04_NGHIEM_THU.md#bài-bổ-sung-ngày-2711-cho-q3-và-q4) và luồng đổi ca có đối tác xác nhận ở mục 4.
+**Bản tích hợp 0007, đối chiếu ngày 03/12/2026.** Bộ hiện hành có **227 bài kiểm Django** (gồm 35 bài mới cho hồ sơ tự khai và xóa ca nháp) và **7 bài kiểm import SQL**. Dùng `nhansu01` để ghi hồ sơ, minh chứng và lịch nền; `quanly01`/`dieuphoi01` tác nghiệp ca trong phạm vi được giao. Làm thêm [bài Q3/Q4](04_NGHIEM_THU.md#bài-bổ-sung-ngày-2711-cho-q3-và-q4), luồng đổi ca có đối tác xác nhận ở mục 4 và T16/T17 ở mục 4.
 
 Hai thành viên dùng cùng một bản mã hoặc cùng manifest bàn giao, tự cài trên máy mình và ghi kết quả riêng. Mã nền tích hợp là `6999803`; hai test phụ thuộc tuần đã được sửa trong lượt 03/12, nên phải dùng đúng bản sửa hoặc manifest mới. Số 99/111/136 bài trong các báo cáo trước là lịch sử phiên bản. [Kết quả trên máy Hiệp và phần còn chờ Chung](19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026)
 
@@ -70,6 +70,8 @@ Chạy trước khi thay đổi dữ liệu trên web. Khối này dừng ở l�
 
 ```powershell
 $log = Join-Path $env:TEMP "$db-tests-$(Get-Date -Format 'yyyyMMdd-HHmmss').txt"
+$dt05PreviousTestDatabase = $env:DT05_TEST_DATABASE
+$env:DT05_TEST_DATABASE = 'test_DT05_KiemTra_' + [guid]::NewGuid().ToString('N').Substring(0,12)
 function Invoke-DT05Check {
     $ErrorActionPreference = 'Continue'
     & $py @args 2>&1 | ForEach-Object { [string]$_ } | Tee-Object -FilePath $log -Append
@@ -89,6 +91,7 @@ try {
     Invoke-DT05Check manage.py test lichca --noinput
     Invoke-DT05Check .\scripts\verify_sql_import.py
 } finally {
+    $env:DT05_TEST_DATABASE = $dt05PreviousTestDatabase
     "Nhat ky: $log"
 }
 ```
@@ -96,12 +99,12 @@ try {
 | Hạng mục | Kết quả mong đợi |
 |---|---|
 | Thư viện và cấu hình | `No broken requirements found` và `System check identified no issues`. |
-| Cấu trúc SQL | Cả 7 migration `lichca` đều `[X]`, gồm hai nhánh `0003_alter_assignment_public_code`/`0003_ifsg_verification` và điểm ghép `0006_merge_assignment_codes`; `No changes detected`, không cảnh báo mất kết nối. |
+| Cấu trúc SQL | Cả 8 migration `lichca` đều `[X]` đến `0007_employee_contact_email_employee_phone_and_more`, gồm hai nhánh `0003_alter_assignment_public_code`/`0003_ifsg_verification` và điểm ghép `0006_merge_assignment_codes`; `No changes detected`, không cảnh báo mất kết nối. |
 | Nạp lại dữ liệu | `Created 0 records`, sau đó `DATA READY`. |
-| Django trên SQL Server | `Ran 192 tests` và `OK`. Dòng `Web startup stopped` có thể xuất hiện trong bài mô phỏng lỗi khởi động; kết luận theo dòng tổng kết cuối. |
+| Django trên SQL Server | `Ran 227 tests` và `OK`. Dòng `Web startup stopped` có thể xuất hiện trong bài mô phỏng lỗi khởi động; kết luận theo dòng tổng kết cuối. |
 | Nhập SQL độc lập | **7 dòng `PASS`**, cuối lượt có `Removed disposable database`. |
 
-Django và bộ kiểm nhập SQL tự tạo và dọn database thử riêng. Chạy hai bộ lần lượt theo khối lệnh, đợi bộ Django kết thúc trước import. Nếu số bài khác 192, xác minh bản bàn giao và ghi đúng số thực chạy. Nếu có `FAILED`, `ERROR`, bài bị bỏ qua hoặc chạy 0 bài, lưu lỗi và xử lý trước khi đánh dấu đạt.
+Django và bộ kiểm nhập SQL tự tạo và dọn database thử riêng; khối lệnh đặt tên ngẫu nhiên để không dùng lại database thử của lượt khác. Chạy hai bộ lần lượt theo khối lệnh, đợi bộ Django kết thúc trước import. Nếu số bài khác 227, xác minh bản bàn giao và ghi đúng số thực chạy. Nếu có `FAILED`, `ERROR`, bài bị bỏ qua hoặc chạy 0 bài, lưu lỗi và xử lý trước khi đánh dấu đạt.
 
 ## 4. Kiểm từ trình duyệt
 
@@ -146,6 +149,13 @@ Khi cần minh chứng riêng theo từng mã, làm thêm T05–T07 cho giờ ng
 3. `demo_nv04` mở đúng tuần trong **Lịch của tôi**, bật **Sẵn sàng đổi** cho ca B. `demo_nv01` chọn **Đề nghị đổi** từ ca A, chọn B và gửi. Hai lịch vẫn giữ nguyên, đơn là **Chờ đối tác** (`WAITING_PARTNER`).
 4. Quản lý chưa được duyệt khi thiếu đồng ý. `demo_nv04` mở **Đơn đổi ca** và đồng ý; đơn chuyển **Chờ quản lý** (`PENDING`). `quanly01` duyệt, rồi tải lại đơn và hai lịch: NV01 nhận B, NV04 nhận A; mã phản ánh người mới, cả hai tắt chia sẻ. Bấm duyệt lại giữ kết quả.
 5. Ở lượt riêng, thử đối tác từ chối (`DECLINED`), quản lý từ chối có lý do (`REJECTED`), hoặc HR rút hạn giấy sau khi đối tác đồng ý rồi quản lý duyệt. Cả ba nhánh phải giữ hai chủ sở hữu hiện có; nhánh mất điều kiện giữ đơn chờ và giải thích phù hợp quyền. T14B/C về đồng thời và rollback chạy bằng bộ tự động trên database thử.
+
+### Hồ sơ tự khai và xóa ca nháp
+
+1. Đăng nhập `demo_nv02`, mở **Hồ sơ của tôi**, sửa số điện thoại và email liên hệ, bấm **Lưu thay đổi** rồi tải lại. Mở **Thêm giấy tờ**, nhập GIAY_BEP bằng bàn phím và để trống tệp; gửi và kiểm trạng thái **Chờ xác nhận**. Làm lại với IFSG_NHAC có PDF mẫu, rồi thử lỗi ngày để thấy dữ liệu đã gõ còn nguyên.
+2. `quanly01` hoặc `nhansu01` mở **Xác nhận hồ sơ**, đọc dữ liệu, mở tệp nếu có và duyệt một yêu cầu. Thử trả lại không lý do (bị chặn), trả lại có lý do rồi `demo_nv02` sửa và gửi lại. Kiểm giấy GIAY_BEP cũ đã hết hạn vẫn chặn xếp NV02 và yêu cầu cũ vẫn còn trong lịch sử.
+3. `quanly01` mở một ca nháp trống và một ca nháp hai người, bấm **Xóa ca nháp**, kiểm danh sách người bị gỡ rồi **Quay lại**; dữ liệu phải giữ nguyên. Mở lại và xác nhận xóa, sau đó kiểm ca và phân công đã biến mất. Thử ca đã công bố, ca có lịch sử đổi ca và tài khoản chi nhánh khác: phải bị chặn và giữ nguyên.
+4. Ảnh đối chiếu và log của lượt Hiệp ngày 03/12 ở [thư mục bằng chứng](../PHOI_HOP_AI/hiep/bang_chung/20261203-ho-so-ca-nhap-ui/). Số bài thực chạy và kết quả từng bước ghi vào [biên bản](MAU_BIEN_BAN_KIEM_THU_M3.md); không đánh dấu đạt UI chỉ từ log tự động.
 
 ## 5. Xử lý lỗi và ghi kết quả
 

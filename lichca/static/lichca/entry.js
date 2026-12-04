@@ -9,6 +9,8 @@
             const ifsg = ['IFSG_DAU', 'IFSG_NHAC'].includes(selected.code);
             for (const name of ['issuer_kind', 'issuer_name', 'participation_documented', 'valid_until']) {
                 const input = document.querySelector(`[name="${name}"]`);
+                if (!input) continue;
+                if (name === 'issuer_name' && !document.querySelector('[name="issuer_kind"]')) continue;
                 const show = name === 'participation_documented' ? selected.code === 'IFSG_NHAC' : name === 'valid_until' ? selected.expiry_required || Boolean(input.value) : ifsg;
                 input.closest('div').hidden = !show;
             }

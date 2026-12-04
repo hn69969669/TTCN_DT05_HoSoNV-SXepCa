@@ -23,6 +23,7 @@ from .models import (
 from .schedule_lock import lock_schedule
 from .state_tokens import (
     EMPLOYEE_STATE_SALT, EVIDENCE_STATE_SALT, SHIFT_ADJUSTMENT_SALT, SHIFT_CREATE_SALT, SHIFT_STATE_SALT, SUNDAY_STATE_SALT,
+    SHIFT_DELETE_SALT, shift_delete_state,
     employee_state, evidence_state, shift_adjustment_state, shift_state, sunday_state,
 )
 
@@ -417,6 +418,17 @@ def save_evidence(actor, employee_id, *, evidence_type, issued_on, valid_from, v
     """Record verified evidence or correct an existing record for the same employee."""
     lock_schedule()
     employee = _managed_employee_for_write(actor, employee_id)
+    return _save_verified_evidence(
+        actor, employee, evidence_type=evidence_type, issued_on=issued_on, valid_from=valid_from,
+        valid_until=valid_until, reference=reference, evidence_id=evidence_id, expected_state=expected_state,
+        issuer_kind=issuer_kind, issuer_name=issuer_name, participation_documented=participation_documented,
+    )
+
+
+def _save_verified_evidence(actor, employee, *, evidence_type, issued_on, valid_from, valid_until, reference,
+                            evidence_id=None, expected_state=None, issuer_kind=_UNSET, issuer_name=_UNSET,
+                            participation_documented=_UNSET):
+    """Internal writer. Caller must authorize the operation and hold ScheduleGate."""
     if evidence_id is None:
         evidence = Evidence(employee=employee, reference=reference)
         if Evidence.objects.filter(reference=reference).exists():
@@ -805,6 +817,31 @@ def remove_assignment(actor, shift_code, assignment_id):
         )) from None
     _refresh_published_assignments(employee_ids=[employee.pk], actor=actor)
     return assignment, assignments.count()
+
+
+@transaction.atomic
+def delete_draft_shift(actor, shift_code, *, expected_state):
+    """Remove the reviewed draft roster and pauses, or roll back the entire deletion."""
+    shift = _lock_managed_shift(actor, shift_code)
+    if shift.status != Shift.Status.DRAFT:
+        raise AssignmentRejected(AssignmentIssue("SHIFT_NOT_DRAFT", "Chỉ có thể xóa ca nháp. Ca đã công bố phải dùng luồng xử lý ca."))
+    state = shift_delete_state(shift)
+    state["roster"] = [list(row) for row in state["roster"]]
+    _check_profile_edit_state(
+        expected_state, state, salt=SHIFT_DELETE_SALT,
+        message="Ca hoặc danh sách nhân viên đã thay đổi. Hãy xem lại bản mới trước khi xóa.",
+        code="SHIFT_DELETE_CONFLICT",
+    )
+    for assignment_id in list(current_assignments(shift).order_by("pk").values_list("pk", flat=True)):
+        remove_assignment(actor, shift.code, assignment_id)
+    try:
+        # Historical/protected links must survive; PROTECT aborts the outer transaction.
+        shift.assignment_set.all().delete()
+        shift.delete()
+    except ProtectedError:
+        raise AssignmentRejected(AssignmentIssue(
+            "SHIFT_IN_USE", "Ca có lịch sử hoặc liên kết được bảo vệ. Không thể xóa ca này.",
+        )) from None
 
 
 @transaction.atomic

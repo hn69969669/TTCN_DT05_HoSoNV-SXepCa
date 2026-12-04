@@ -1,6 +1,6 @@
 # Dữ liệu giả lập và kịch bản nghiệm thu DT05
 
-**Đối chiếu bản tích hợp 0006 ngày 03/12/2026.** Bộ đầy đủ cài mới có 16 ca và 5 khoảng nghỉ. CA_MAU_NGHI làm 09:00–17:30 ngày 30/11, nghỉ hai lần 15 phút, làm thực 480 phút. Các T bên dưới dùng quyền HR/Quản lý/Điều phối hiện hành; T09/T10/T14B/C/T15 phải có đối tác xác nhận. Xem [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md) và [kết quả kiểm lại](19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026).
+**Đối chiếu bản tích hợp 0007 ngày 03/12/2026.** Bộ đầy đủ cài mới có 16 ca và 5 khoảng nghỉ. CA_MAU_NGHI làm 09:00–17:30 ngày 30/11, nghỉ hai lần 15 phút, làm thực 480 phút. Các T bên dưới dùng quyền HR/Quản lý/Điều phối hiện hành; T09/T10/T14B/C/T15 phải có đối tác xác nhận. T16–T17 là bổ sung ngày 03/12 cho hồ sơ tự khai và xóa ca nháp. Xem [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md), [kết quả kiểm lại](19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026) và [kết quả bổ sung](#kết-quả-bổ-sung-ngày-03122026).
 
 Toàn bộ hồ sơ và lịch dưới đây là dữ liệu hư cấu. [Bộ cơ bản](du_lieu_mau.json) có **2 chi nhánh, 1 vị trí, 5 nhân viên, 19 minh chứng, 52 hàng lịch nền Chủ nhật cho NV01, 4 ca và 1 phân công**. Khi nạp cùng [phần mở rộng](du_lieu_mau_mo_rong.json), bộ đầy đủ có **5 chi nhánh, 5 vị trí, 10 nhân viên, 49 minh chứng, 520 hàng lịch nền Chủ nhật, 16 ca, 5 khoảng nghỉ, 11 phân công và 5 đơn đổi ca**. Ba trạng thái đơn trong bộ đầy đủ là dữ liệu đã chuẩn bị để đối chiếu khi thử chức năng.
 
@@ -52,7 +52,7 @@ Các kết quả trên xác nhận khả năng khởi tạo và kiểm bộ mẫ
 
 ## Kịch bản và kết quả mong đợi
 
-Các dòng T01–T15 mô tả kết quả dự kiến của sản phẩm theo [phương án Q1–Q6 đang trình duyệt](05_XAC_NHAN_M2.md). Ghi kết quả chạy thực tế khi chức năng đã được triển khai.
+Các dòng T01–T15 mô tả kết quả dự kiến của sản phẩm theo [phương án Q1–Q6 đang trình duyệt](05_XAC_NHAN_M2.md); T16–T17 là bổ sung ngày 03/12 cho hồ sơ tự khai và xóa ca nháp. Ghi kết quả chạy thực tế khi chức năng đã được triển khai.
 
 | Mã | Chuẩn bị và thao tác | Kết quả mong đợi |
 |---|---|---|
@@ -71,6 +71,8 @@ Các dòng T01–T15 mô tả kết quả dự kiến của sản phẩm theo [p
 | T13 | Trên mẫu gốc, rút hạn minh chứng GIAY_BEP duy nhất của NV01 đến hết 23/11. Tạo ca BEP nháp ở CN01 từ 23/11 22:00 đến 24/11 06:00, nghỉ 23:45–00:15 và thử xếp NV01. Gia hạn đến hết 24/11 rồi thử lại. Ở lượt riêng từ mẫu gốc, rút hạn đến hết 23/11, tạo ca 23/11 22:00–24/11 00:00 và thử xếp NV01. | Ca qua đêm bị chặn khi giấy chỉ phủ 23/11 và lưu được sau khi gia hạn. Phút làm thực là 105 vào ngày 23 và 345 vào ngày 24. Ca kết thúc đúng 00:00 lưu được với giấy hết hạn 23/11 vì ngày cuối thực sự làm là 23. |
 | T14 | A. CA01 nháp có NV01, hai phiên cùng thêm NV04/NV05 vào chỗ cuối. B. Khôi phục mẫu, gửi và được đối tác xác nhận như T09 rồi hai phiên cùng duyệt. C. Mô phỏng lỗi giữa hai lần ghi phân công. | A. Đúng hai phân công sau commit, một thao tác bị chặn. B. Chỉ một lần đổi có hiệu lực. C. Cả hai chủ sở hữu, mã phân công, chia sẻ và trạng thái đơn quay về trước lỗi. |
 | T15 | **A.** Thử gửi sai chủ sở hữu, ca nháp, ca không được chia sẻ hoặc giả mạo người phản hồi. **B.** Sau T01, NV04 chia sẻ CA03; NV01 và NV05 gửi hai đơn khác cặp cùng nhắm ca đó, NV04 đồng ý cả hai. Quản lý duyệt đơn NV01 trước rồi thử đơn NV05. | **A.** Chặn đúng quyền/trạng thái và không ghi thay đổi ngoài quyền. **B.** Đơn thứ hai trả SWAP_STALE, giữ PENDING và giữ chủ sở hữu sau lần duyệt đầu. |
+| T16 | NV02 đăng nhập, mở **Hồ sơ của tôi**, sửa số điện thoại/email liên hệ rồi tải lại. Gửi gia hạn GIAY_BEP chỉ bằng bàn phím, không tệp; gửi IFSG_NHAC có và không có PDF. Quản lý CN01 và HR CN01 mỗi vai trò duyệt độc lập một yêu cầu; thử trả lại không lý do, trả lại có lý do rồi NV02 gửi lại; thử tải tệp bằng tài khoản chi nhánh khác. | Liên hệ mới giữ sau tải lại; dữ liệu tự nhập và trạng thái **Chờ xác nhận** hiển thị đúng, kể cả không tệp. Duyệt tạo `Evidence` mới và đánh giá lại ca đã công bố; trả lại bắt buộc lý do; gửi lại giữ yêu cầu cũ. Giấy GIAY_BEP cũ hết hạn vẫn chặn NV02. Tệp ngoài quyền trả 404, không lộ URL lưu trữ. |
+| T17 | Quản lý mở ca nháp trống và ca nháp có hai người, bấm **Xóa ca nháp**, kiểm xem trước rồi **Quay lại**. Mở lại và xác nhận xóa; sau đó thử ca đã công bố, ca có lịch sử đổi ca, chi nhánh khác và hai người cùng xóa. | Xem trước đúng mã ca, giờ, số người và danh sách bị gỡ; ca trống ghi **Chưa có nhân viên**. Quay lại không đổi dữ liệu. Xác nhận xóa ca, phân công nháp và khoảng nghỉ trong một giao dịch; ca đã công bố/có lịch sử bị giữ nguyên; người ngoài phạm vi bị chặn; hai người cùng xóa chỉ một lần thành công. |
 
 **Ghi nhận khi có sản phẩm.** Mỗi kết quả M5 gồm mã ca thử, Git commit, máy/phiên bản SQL Server, thời điểm thử, người chạy, kết quả thực tế, đạt/trượt và liên kết bằng chứng. Khi có lỗi, ghi bước tái hiện, người sửa, phiên bản sửa và kết quả chạy lại trên máy còn lại. Ưu tiên lỗi làm lộ hồ sơ, xếp người không đủ điều kiện, công bố sai hoặc chỉ đổi được một trong hai lịch.
 
@@ -99,3 +101,17 @@ Chạy `manage.py test lichca.test_profile_conflicts` trên SQL Server thử ri�
 | YC03–YC04, T02/T03 | Hai tài khoản HR có quyền mở cùng minh chứng. Tab A rút hạn giấy NV01 về 22/11; tab B sửa ngày cấp trên form cũ bị `EVIDENCE_EDIT_CONFLICT`. Hạn và người xác minh của phiên A giữ nguyên, NV01 vẫn bị `DOCUMENT_EXPIRED` khi vào CA01. Kiểm cả khi chỉ người xác minh thay đổi và minh chứng không yêu cầu ngày hết hạn. |
 | YC01–YC04, T11 | Thiếu, sửa chữ ký hoặc dùng trạng thái của hồ sơ/minh chứng khác đều không ghi được qua POST lẫn dịch vụ. Thiếu CSRF bị chặn. POST nhập sai rồi gửi lại vẫn dùng trạng thái ban đầu, không tự vượt qua cập nhật của phiên khác. |
 | CL02, T14A | Hai phiên SQL Server dùng cùng trạng thái để sửa hồ sơ; chỉ một lượt lưu, lượt kia bị xung đột và DB giữ đúng bản thắng. Thử độc lập tương tự cho minh chứng. |
+
+## Kết quả bổ sung ngày 03/12/2026
+
+Chạy trên máy `hiepnh` với SQL Server thử riêng, working tree trên HEAD `dcb5c1778b3a5d6c3200240f4108aa065dff4b71`, chưa commit/push bản sửa. Lượt chốt 20:04:02–20:10:50 ngày 03/12/2026 (UTC+07:00), mã chạy giữ nguyên trong lượt và đã đối chiếu bằng `--verify`:
+
+| Hạng mục | Kết quả thực tế |
+|---|---|
+| Django toàn bộ | **227/227 đạt**, 299,220 giây; không bài bỏ qua. Xem [log chốt](../PHOI_HOP_AI/hiep/bang_chung/20261203-200402-9edf7e/django_tests.txt). |
+| Tính năng mới | 35 bài trong `test_draft_delete`/`test_self_service`, cùng đạt trong bộ đầy đủ; gồm PDF, PNG và đào tạo không có hạn. Lượt 34 bài trước được giữ riêng trong thư mục ảnh/log cũ. |
+| Import SQL | **7/7 PASS**: cài mới, khớp migration, nạp lặp, bù mẫu thiếu, rollback xung đột, constraint bị vô hiệu và nâng bộ mẫu cơ bản. Nâng schema 0006→0007 được kiểm trong bộ Django, không tính thành bài import riêng. |
+| Cấu hình | `manage.py check` sạch; `makemigrations --check --dry-run` trả `No changes detected`; `showmigrations lichca` đủ 8 mục đến 0007; `pip check` sạch |
+| Giao diện | 18 ảnh tại [thư mục bằng chứng](../PHOI_HOP_AI/hiep/bang_chung/20261203-ho-so-ca-nhap-ui/), gồm ba vai trò, máy tính/điện thoại, màn 320 px, lỗi nhập, tệp PDF và xóa ca |
+
+T16/T17 đạt ở mức tự động và các thao tác trình duyệt đã nêu trên dữ liệu hư cấu. [Bằng chứng JSON chốt](../PHOI_HOP_AI/hiep/bang_chung/20261203-200402-9edf7e/ket_qua.json) ghi SHA, thay đổi local và dấu vân tay mã chạy. Chưa có kết quả độc lập từ Chung, chưa thử trên điện thoại vật lý hoặc xác minh zoom trình duyệt 200%. Một số ảnh dài từ trình duyệt tích hợp có bề rộng nhỏ hơn viewport chọn 16 px; không dùng chúng để kết luận toàn bộ trang không tràn ngang. Các quyết định một người duyệt/tệp tùy chọn đã được người dùng chốt trong kế hoạch; nghiệm thu với người hướng dẫn ghi riêng.

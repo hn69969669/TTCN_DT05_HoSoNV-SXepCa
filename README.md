@@ -6,9 +6,11 @@ Nhóm N01 — Nguyễn Hữu Hiệp và Lê Thành Chung.
 
 Dự án dùng Django 5.2, Python 3.13 và SQL Server qua mssql-django/pyodbc.
 
-**Kiểm lại phần Hiệp ngày 03/12/2026:** sửa hai test chọn tuần mẫu, đạt **192/192 kiểm thử SQL Server**, **2/2 kiểm ngày tương lai** và **7/7 kiểm import SQL**. Database `DT05_Demo` đã lên đủ migration 0006, giữ nguyên dữ liệu và mã phân công cũ. [Kết quả và phần Chung cần kiểm độc lập](HO_SO_DT05/19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026).
+**Cập nhật 04/12/2026:** đồng bộ giao diện Django Admin và ứng dụng, tổng quan theo vai trò, Sổ ca/Lịch tuần, phân công, đổi ca và xác nhận hồ sơ. Gồm hồ sơ tự khai và migration 0007 của bản bổ sung trước. [Thiết kế và kết quả UI](HO_SO_DT05/20_THIET_KE_LAI_GIAO_DIEN.md), [kiểm thử bản bàn giao](PHOI_HOP_AI/hiep/bang_chung/20261204-160354-73d966/KET_QUA.md).
 
-**Bản tích hợp ngày 28/11/2026** ghép giao diện tổng quan/cảnh báo và mã phân công dễ đọc với lập ca nhiều lần nghỉ, vai trò HR/Điều phối và đổi ca có đối tác xác nhận. Chạy `migrate` để nối cả hai lịch sử nâng cấp tại `0006_merge_assignment_codes`. [Thay đổi, cách nâng cấp và kiểm thử](HO_SO_DT05/19_TICH_HOP_MAIN.md).
+**Bổ sung và kiểm lại ngày 03/12/2026:** thêm hồ sơ tự khai của nhân viên, hàng chờ duyệt và xóa ca nháp có xem trước; đạt **227/227 kiểm thử SQL Server** (35 bài mới), **7/7 kiểm import SQL**. Database `DT05_Demo` đã lên đủ 8 mục migration đến `0007_employee_contact_email_employee_phone_and_more`. Mã đang ở working tree, chưa commit/push tại thời điểm ghi. [Kết quả, ảnh và phần Chung cần kiểm độc lập](HO_SO_DT05/19_TICH_HOP_MAIN.md#bổ-sung-hồ-sơ-tự-khai-và-xóa-ca-nháp-ngày-03122026). [Bằng chứng chốt có dấu vân tay mã và checksum log](PHOI_HOP_AI/hiep/bang_chung/20261203-200402-9edf7e/ket_qua.json).
+
+**Bản tích hợp ngày 28/11/2026** ghép giao diện tổng quan/cảnh báo và mã phân công dễ đọc với lập ca nhiều lần nghỉ, vai trò HR/Điều phối và đổi ca có đối tác xác nhận. Chạy `migrate` để nối cả hai lịch sử nâng cấp tại `0006_merge_assignment_codes` rồi áp dụng 0007. [Thay đổi, cách nâng cấp và kiểm thử](HO_SO_DT05/19_TICH_HOP_MAIN.md).
 
 **Bản kỹ thuật 0.7 ngày 27/11/2026** rút gọn ngày/giờ ca, hỗ trợ nhiều lần nghỉ, tạo ca tương tự, chọn ứng viên ngay trên chi tiết ca và hoàn thiện đổi ca có đối tác xác nhận trước khi quản lý duyệt. Bộ đầy đủ có 16 ca và 5 khoảng nghỉ. [Cách dùng và nâng cấp](HO_SO_DT05/18_TOI_UU_LAP_CA_VA_DOI_CA.md).
 
@@ -16,7 +18,7 @@ Dự án dùng Django 5.2, Python 3.13 và SQL Server qua mssql-django/pyodbc.
 
 **Bản kỹ thuật 0.5 ngày 27/11/2026:** tiếp nhận phần trả lời pháp lý, bổ sung kiểm chứng nhận IfSG và LMHV, nghỉ nội ca, tổng giờ trong cửa sổ 24 giờ và thông tin tối thiểu liên chi nhánh. Giữ giới hạn mô phỏng 8 giờ/11 giờ; các cơ chế bù và quyết định nội bộ còn mở. [Thay đổi, cách nâng cấp và kết quả kiểm](HO_SO_DT05/16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md).
 
-Khi nâng cấp dữ liệu đang dùng, chạy `manage.py migrate` và kiểm `showmigrations lichca` đủ 7 mục `[X]`, gồm cả hai nhánh 0003 và điểm ghép 0006. HR xác minh các trường hồ sơ IfSG qua **Nhân sự**; trường thiếu tiếp tục để chưa biết và chặn thao tác liên quan. Migration giữ dữ liệu hiện có, không tự ghi đè bằng mẫu. Khi cần bộ mẫu đầy đủ hiện hành, tạo database thử mới theo hướng dẫn Windows.
+Khi nâng cấp dữ liệu đang dùng, chạy `manage.py migrate` và kiểm `showmigrations lichca` đủ 8 mục `[X]` đến 0007, gồm cả hai nhánh 0003 và điểm ghép 0006. HR xác minh các trường hồ sơ IfSG qua **Nhân sự**; trường thiếu tiếp tục để chưa biết và chặn thao tác liên quan. Migration giữ dữ liệu hiện có, không tự ghi đè bằng mẫu. Khi cần bộ mẫu đầy đủ hiện hành, tạo database thử mới theo hướng dẫn Windows.
 Khung ban đầu có trang chủ, Django Admin và ứng dụng lichca để phát triển nghiệp vụ.
 
 ## Chạy trên máy Hiệp
@@ -65,7 +67,7 @@ Sau khi cài Python/SQL Server/ODBC, chạy tại thư mục dự án:
 powershell -ExecutionPolicy Bypass -File .\scripts\import_database.ps1 -Server '.\SQLEXPRESS'
 ```
 
-Thay tên server theo máy nhận. Script mặc định tạo database, migrate, nạp **bộ mẫu đầy đủ** rồi tự kiểm schema/dữ liệu: 5 chi nhánh, 5 vị trí, 10 nhân viên, 16 ca, 5 khoảng nghỉ, 11 phân công, 5 đơn đổi ca. Mỗi bảng nghiệp vụ có ít nhất 5 dòng; riêng ScheduleGate bắt buộc 1 dòng id=1. Tài khoản mẫu tự tạo không có mật khẩu đăng nhập; tự đặt mật khẩu local bằng `manage.py changepassword TEN_TAI_KHOAN`. Dùng `-SkipSeed` nếu chỉ tạo bảng, `-BasicDemo` nếu cần bộ nhỏ cũ. Chạy lại không tạo trùng; khác dữ liệu mẫu cùng khóa sẽ báo lỗi và rollback lần nạp. Các bước thủ công tương đương nằm bên dưới.
+Thay tên server theo máy nhận. Script mặc định tạo database, migrate, nạp **bộ mẫu đầy đủ** rồi tự kiểm schema/dữ liệu: 5 chi nhánh, 5 vị trí, 10 nhân viên, 16 ca, 5 khoảng nghỉ, 11 phân công, 5 đơn đổi ca. Các bảng trong bộ mẫu có ít nhất 5 dòng; riêng ScheduleGate bắt buộc 1 dòng id=1. Bảng `EvidenceSubmission` ban đầu rỗng, chỉ có dữ liệu khi nhân viên gửi yêu cầu. Tài khoản mẫu tự tạo không có mật khẩu đăng nhập; tự đặt mật khẩu local bằng `manage.py changepassword TEN_TAI_KHOAN`. Dùng `-SkipSeed` nếu chỉ tạo bảng, `-BasicDemo` nếu cần bộ nhỏ cũ. Chạy lại không tạo trùng; khác dữ liệu mẫu cùng khóa sẽ báo lỗi và rollback lần nạp. Liên hệ nhân viên tự nhập được giữ khi seed lặp. Các bước thủ công tương đương nằm bên dưới.
 
 Cũng có thể mở [auto_import.sql](scripts/auto_import.sql) trong SSMS, sửa biến `@Database` đầu file rồi F5 toàn bộ để tạo schema và mẫu mà không cần Python. Chi tiết số dòng, tài khoản, kiểm tra `DATA READY` và phạm vi YC/T nằm trong [hướng dẫn import](scripts/HUONG_DAN_IMPORT.md).
 

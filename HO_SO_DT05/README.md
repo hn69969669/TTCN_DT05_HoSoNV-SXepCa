@@ -1,6 +1,6 @@
 # Hồ sơ trình duyệt M2 DT05
 
-**Bản triển khai hiện hành, đối chiếu ngày 03/12/2026.** Dùng [yêu cầu chi tiết](02_YEU_CAU.md), [thiết kế](03_THIET_KE.md), [kịch bản nghiệm thu](04_NGHIEM_THU.md) và [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md) đã đồng bộ với bản tích hợp 0006. Phần Hiệp đạt **192/192 kiểm Django**, **2/2 kiểm hai test ở ngày tương lai** và **7/7 kiểm import**; [kết quả, nâng cấp database và việc còn chờ](19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026).
+**Bản triển khai hiện hành, đối chiếu ngày 03/12/2026.** Dùng [yêu cầu chi tiết](02_YEU_CAU.md), [thiết kế](03_THIET_KE.md), [kịch bản nghiệm thu](04_NGHIEM_THU.md) và [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md) đã đồng bộ với bản tích hợp 0007. Phần Hiệp đạt **227/227 kiểm Django**, gồm 35 bài mới cho hồ sơ tự khai/xóa ca nháp, và **7/7 kiểm import**; [kết quả, nâng cấp database và việc còn chờ](19_TICH_HOP_MAIN.md#bổ-sung-hồ-sơ-tự-khai-và-xóa-ca-nháp-ngày-03122026). Kế hoạch và quyết định triển khai ở [bản bàn giao](KE_HOACH_AI_CA_NHAP_HO_SO_GIAO_DIEN.md).
 
 Các mốc 0.3–0.7 dưới đây ghi lịch sử hồ sơ và phản hồi. Bản đặc tả rút gọn Word/PDF cùng bộ sơ đồ xuất trước đó là bản lưu của đợt soạn tương ứng; dùng các tài liệu hiện hành ở đoạn trên để kiểm bản tích hợp. Việc đã chuẩn bị hồ sơ không thay cho xác nhận M2 hay minh chứng máy Chung.
 
@@ -49,3 +49,4 @@ Nguyễn Hữu Hiệp và Lê Thành Chung đề nghị người hướng dẫn 
 - [Yêu cầu chi tiết](02_YEU_CAU.md) và [thiết kế hệ thống](03_THIET_KE.md).
 - [Kế hoạch nhóm](01_KE_HOACH.md), [bước tiếp theo](06_BUOC_TIEP_THEO.md) và [lộ trình](../LO_TRINH_DT05.md).
 - [Bộ sơ đồ báo cáo](diagram_bao_cao/README.md) và [hướng dẫn nạp mẫu SQL Server](../scripts/HUONG_DAN_IMPORT.md).
+- [Giao diện Sổ ca, Lịch tuần và cách kiểm chứng bản thiết kế mới](20_THIET_KE_LAI_GIAO_DIEN.md).

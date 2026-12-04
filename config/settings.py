@@ -63,7 +63,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -89,6 +89,7 @@ DATABASES = {
         'HOST': os.environ['DT05_SQL_HOST'],
         'USER': os.getenv('DT05_SQL_USER', ''),
         'PASSWORD': os.getenv('DT05_SQL_PASSWORD', ''),
+        'TEST': {'NAME': os.getenv('DT05_TEST_DATABASE') or None},
         'OPTIONS': {
             'python_driver': 'pyodbc',
             'driver': os.getenv('DT05_SQL_DRIVER', 'ODBC Driver 17 for SQL Server'),
@@ -105,7 +106,7 @@ DATABASES = {
 
 
 LOGIN_URL = 'lichca:login'
-LOGIN_REDIRECT_URL = 'lichca:shift_list'
+LOGIN_REDIRECT_URL = 'lichca:home'
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -142,6 +143,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Deliberately outside static/media serving. Every read requires the scoped view.
+PRIVATE_EVIDENCE_ROOT = Path(os.getenv('DT05_PRIVATE_EVIDENCE_ROOT') or BASE_DIR / '.local' / 'private-evidence')
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

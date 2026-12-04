@@ -2,16 +2,14 @@
 {% load lichca_time %}
 {% block title %}Đơn đổi ca{% endblock %}
 {% block content %}
-<h1>{% if manager %}Duyệt đổi ca{% else %}Đơn đổi ca của tôi{% endif %}</h1>
-<form class="entry-form panel" method="get"><label for="swap-status">Trạng thái</label>
-    <select name="status" id="swap-status"><option value="">Tất cả</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Lọc đơn</button>
-</form>
+<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="swap" %}{% if manager %}Điều phối nhân sự{% else %}Lịch cá nhân{% endif %}</p><h1>{% if manager %}Duyệt đổi ca{% else %}Đơn đổi ca của tôi{% endif %}</h1><p class="muted">Phân biệt đơn đang chờ đồng nghiệp và đơn đã chuyển tới quản lý.</p></div></div>
+<form class="entry-form panel filter-bar workflow-filter" method="get"><div><label for="swap-status">Trạng thái</label><select name="status" id="swap-status"><option value="">Tất cả</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><button type="submit" class="secondary">Lọc đơn</button>{% if selected_status %}<a href="{% if manager %}{% url 'lichca:swap_management' %}{% else %}{% url 'lichca:swap_list' %}{% endif %}">Bỏ lọc</a>{% endif %}</form>
 {% for swap in swaps %}
-<section class="panel">
-    <h2><a href="{% url 'lichca:swap_detail' swap.pk %}">Đề nghị #{{ swap.pk }} · {{ swap.get_status_display }}</a></h2>
-    <p>{{ swap.original_a_employee.display_name }} · {{ swap.assignment_a.shift.code }} ↔ {{ swap.original_b_employee.display_name }} · {{ swap.assignment_b.shift.code }}</p>
-    <p>{{ swap.created_at|branch_datetime }}</p>
-    {% if swap.reason %}<p>{{ swap.reason }}</p>{% endif %}
+<section class="swap-card workflow-swap-card" data-state="{{ swap.status }}">
+    <div class="swap-card-head"><h2><a href="{% url 'lichca:swap_detail' swap.pk %}">Đề nghị #{{ swap.pk }}</a></h2>{% include "lichca/components/swap_status.html" %}</div>
+    <div class="swap-pair"><div class="swap-side"><p class="eyebrow">Ca A · {{ swap.original_a_employee.code }}</p><strong>{{ swap.original_a_employee.display_name }}</strong>{% include "lichca/swap_shift.html" with shift=swap.assignment_a.shift %}<p class="swap-recipient">{% if swap.status == 'APPROVED' %}Đã giao cho{% else %}Dự kiến giao cho{% endif %} <strong>{{ swap.original_b_employee.display_name }}</strong></p></div><span class="swap-arrow" aria-label="Đổi hai ca">↔</span><div class="swap-side"><p class="eyebrow">Ca B · {{ swap.original_b_employee.code }}</p><strong>{{ swap.original_b_employee.display_name }}</strong>{% include "lichca/swap_shift.html" with shift=swap.assignment_b.shift %}<p class="swap-recipient">{% if swap.status == 'APPROVED' %}Đã giao cho{% else %}Dự kiến giao cho{% endif %} <strong>{{ swap.original_a_employee.display_name }}</strong></p></div></div>
+    <div class="swap-actions"><p class="muted">Gửi {{ swap.created_at|branch_datetime }}</p><a class="button secondary button-sm" href="{% url 'lichca:swap_detail' swap.pk %}">{% if manager and swap.status == 'PENDING' %}Đối chiếu và quyết định{% else %}Xem đề nghị{% endif %}<span class="sr-only"> #{{ swap.pk }}</span> →</a></div>
+    {% if swap.reason %}<p class="swap-reason"><strong>Lý do:</strong> {{ swap.reason }}</p>{% endif %}
 </section>
-{% empty %}<p>Chưa có đơn đổi ca trong phạm vi đang xem.</p>{% endfor %}
+{% empty %}<div class="panel empty-state"><h2>Chưa có đơn đổi ca trong phạm vi đang xem.</h2><p>{% if selected_status %}Thử bỏ lọc để xem các trạng thái khác.{% else %}Các đề nghị của bạn hoặc trong chi nhánh được giao sẽ xuất hiện ở đây.{% endif %}</p></div>{% endfor %}
 {% endblock %}

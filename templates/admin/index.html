@@ -1,0 +1,49 @@
+{% extends "admin/index.html" %}
+{% load dt05_admin log %}
+
+{% block coltype %}colM{% endblock %}
+{% block content_title %}{% endblock %}
+{% block sidebar %}{% endblock %}
+{% block nav-sidebar %}{% include "admin/nav_sidebar.html" %}{% endblock %}
+{% block content %}
+{% dt05_admin_groups app_list as groups %}
+<header class="dt05-dashboard-hero">
+    <div><p class="dt05-eyebrow">DT05 / Trung tâm quản trị</p><h1>Bảng điều khiển</h1><p>Dữ liệu rõ ràng.<br class="dt05-mobile-break"> Truy cập đúng việc bạn cần.</p><span class="dt05-hero-date">{% now "l, d/m/Y" %} · Giờ Berlin</span></div>
+    <div class="dt05-hero-action"><span class="dt05-hero-symbol" aria-hidden="true">{% include "admin/dt05_icon.html" with icon="grid" %}</span><a href="{% url 'lichca:home' %}">Mở không gian làm việc <span aria-hidden="true">↗</span></a><small>Phân ca · Đổi ca · Cập nhật hồ sơ</small></div>
+</header>
+<div id="content-main">
+    {% if groups %}
+    <div class="dt05-directory-heading"><div><p class="dt05-eyebrow">Truy cập dữ liệu</p><h2>Bạn cần làm việc với mục nào?</h2></div><span class="dt05-directory-count">{{ groups|length }} nhóm được cấp quyền</span></div>
+    <div class="dt05-directory-tools" hidden>
+        <div class="dt05-directory-search"><label class="visually-hidden" for="dt05-directory-search">Tìm mục quản trị</label>{% include "admin/dt05_icon.html" with icon="search" %}<input id="dt05-directory-search" type="search" placeholder="Tìm nhân viên, ca làm việc, tài khoản…" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
+        <div class="dt05-category-filters" role="group" aria-label="Lọc nhóm danh mục"><button type="button" data-category-filter="all" aria-pressed="true">Tất cả</button>{% for group in groups %}<button type="button" data-category-filter="{{ group.key }}" data-category="{{ group.key }}" aria-pressed="false"><span class="dt05-category-dot" aria-hidden="true"></span>{{ group.title }}</button>{% endfor %}</div>
+        <p class="dt05-directory-results" role="status" aria-live="polite"></p>
+    </div>
+    <div class="dt05-model-groups">
+    {% for group in groups %}
+        <section class="dt05-model-group" data-directory-group="{{ group.key }}" data-category="{{ group.key }}" aria-labelledby="group-{{ group.key }}">
+            <div class="dt05-group-heading"><span class="dt05-group-mark" aria-hidden="true">{% include "admin/dt05_icon.html" with icon=group.key %}</span><div><h2 id="group-{{ group.key }}">{{ group.title }}</h2><p>{{ group.description }}</p></div><span class="dt05-group-count">{{ group.models|length }} mục</span></div>
+            <ul class="dt05-model-list">
+            {% for model in group.models %}
+                <li data-directory-item data-search-value="{{ model|dt05_model_label }} {{ model|dt05_model_description }}"{% if forloop.first %} class="dt05-featured-model"{% endif %}>
+                    {% if model.admin_url %}<a href="{{ model.admin_url }}"><span class="dt05-model-copy"><strong>{{ model|dt05_model_label|capfirst }}</strong><small>{{ model|dt05_model_description }}</small></span><span class="dt05-model-action">{% if model.view_only %}Tra cứu{% else %}Quản lý{% endif %}{% include "admin/dt05_icon.html" with icon="arrow" %}</span></a>{% else %}<span class="dt05-model-name">{{ model|dt05_model_label|capfirst }}</span>{% endif %}
+                    {% if model.add_url %}<a class="dt05-add-link" href="{{ model.add_url }}" aria-label="Thêm {{ model|dt05_model_label }}">+ Thêm</a>{% endif %}
+                </li>
+            {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+    </div>
+    <div class="dt05-directory-empty" hidden><span class="dt05-empty-icon">{% include "admin/dt05_icon.html" with icon="search" %}</span><h3>Chưa tìm thấy mục phù hợp</h3><p>Thử tên khác hoặc xem lại tất cả các nhóm.</p><button type="button" class="dt05-clear-search">Xóa tìm kiếm và bộ lọc</button></div>
+    {% else %}
+    <div class="dt05-model-group dt05-empty"><h2>Chưa có bảng dữ liệu được cấp quyền</h2><p>Liên hệ người quản trị để được cấp quyền phù hợp với công việc.</p><a href="{% url 'lichca:home' %}">Về không gian làm việc →</a></div>
+    {% endif %}
+    <div class="dt05-dashboard-bottom">
+        <section class="dt05-admin-note"><span class="dt05-note-symbol">{% include "admin/dt05_icon.html" with icon="auth" %}</span><div><strong>Tra cứu ở đây, xử lý công việc trong ứng dụng.</strong><p>Các bảng nghiệp vụ ở chế độ chỉ đọc. Phân ca, đổi ca và cập nhật hồ sơ được thực hiện trong không gian làm việc.</p></div></section>
+        <aside class="dt05-recent" aria-labelledby="recent-actions-title"><div class="dt05-recent-title">{% include "admin/dt05_icon.html" with icon="activity" %}<h2 id="recent-actions-title">Thao tác gần đây</h2><span>Của bạn</span></div>
+            {% get_admin_log 4 as admin_log for_user user %}
+            <ul class="dt05-action-list">{% for entry in admin_log %}<li><span class="dt05-action-kind" data-action="{% if entry.is_addition %}add{% elif entry.is_change %}change{% else %}delete{% endif %}">{% if entry.is_addition %}Đã thêm{% elif entry.is_change %}Đã sửa{% else %}Đã xóa{% endif %}</span><span>{% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %}</span><time datetime="{{ entry.action_time|date:'c' }}">{{ entry.action_time|date:"d/m H:i" }}</time></li>{% empty %}<li class="dt05-empty-log">Chưa có thay đổi nào được ghi nhận.<span>Các thao tác quản trị tài khoản và quyền sẽ xuất hiện tại đây.</span></li>{% endfor %}</ul>
+        </aside>
+    </div>
+</div>
+{% endblock %}

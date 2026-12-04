@@ -1,0 +1,38 @@
+{% extends "lichca/base.html" %}{% load lichca_time %}
+{% block title %}Xác nhận hồ sơ {{ submission.reference }}{% endblock %}
+{% block content %}
+<a href="{% url 'lichca:evidence_queue' %}">Về hàng chờ</a>
+<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="document" %}Đối chiếu hồ sơ · {{ submission.reference }}</p><h1>Xác nhận hồ sơ</h1><p class="muted">{{ submission.employee }} · {{ submission.employee.home_branch }}</p></div><a class="button secondary" href="#decision-title">{% if can_decide %}Đến phần quyết định{% else %}Xem kết quả{% endif %} ↓</a></div>
+{% if form.errors %}<div class="workflow-error-summary" role="alert" data-error-summary tabindex="-1"><strong>Chưa thể ghi nhận kết quả đối chiếu.</strong><p>Thông tin đã nhập được giữ lại. Xem lỗi và kiểm tra dữ liệu trước khi gửi.</p><a href="#decision-title">Đến phần cần sửa →</a></div>{% endif %}
+<nav class="workflow-jumps" aria-label="Các phần đối chiếu hồ sơ"><a href="#declared-title">1 · Thông tin đã khai</a><a href="#existing-title">2 · Hồ sơ đang có</a><a href="#decision-title">3 · Kết quả đối chiếu</a></nav>
+<div class="profile-columns review-comparison">
+<section class="panel review-declared" aria-labelledby="declared-title">
+    <div class="review-section-heading"><span class="workflow-section-number" aria-hidden="true">01</span><h2 id="declared-title">Thông tin nhân viên đã nhập</h2></div>
+    <span class="badge {% if submission.status == 'APPROVED' %}badge-success{% elif submission.status == 'RETURNED' %}badge-danger{% else %}badge-warning{% endif %}">{{ submission.get_status_display }}</span>
+    <h3>{{ submission.evidence_type.name }}</h3><p>Mã tham chiếu: <strong>{{ submission.reference }}</strong></p>
+    {% include "lichca/submission_values.html" %}
+    {% if submission.renewal_of %}<p class="workflow-context">Bản gia hạn của {{ submission.renewal_of.reference }}</p>{% endif %}
+    <p class="muted review-submitted-by">Gửi bởi {{ submission.submitted_by.get_username }} · {{ submission.submitted_at|branch_datetime }}</p>
+</section>
+<section class="panel review-existing" aria-labelledby="existing-title">
+    <div class="review-section-heading"><span class="workflow-section-number" aria-hidden="true">02</span><h2 id="existing-title">Hồ sơ đang có để đối chiếu</h2></div>
+    <p class="workflow-context">Ngày làm thực phẩm lần đầu: <strong>{{ submission.employee.first_food_activity_on|date:"d/m/Y"|default:"Chưa xác minh" }}</strong></p>
+    <ul class="staff-list evidence-comparison-list">{% for record in current_evidence %}<li><strong>{{ record.evidence_type.name }}</strong><span class="muted">{{ record.reference }}</span><p>{{ record.valid_from|date:"d/m/Y" }} – {{ record.valid_until|date:"d/m/Y"|default:"Không yêu cầu hạn" }}</p><p>{{ record.issuer_name|default:"Chưa ghi nhận đơn vị" }}</p></li>{% empty %}<li>Chưa có hồ sơ đã xác nhận.</li>{% endfor %}</ul>
+</section>
+</div>
+{% if can_decide %}
+<form class="panel entry-form decision-panel" method="post">
+    <div class="review-section-heading"><span class="workflow-section-number" aria-hidden="true">03</span><h2 id="decision-title">Kết quả đối chiếu</h2></div><p class="muted">Đọc dữ liệu và tệp nếu có, hoặc đối chiếu bản giấy tại chi nhánh trước khi xác nhận.</p>
+    {% csrf_token %}{{ form.expected_state }}{{ form.non_field_errors }}{{ form.action.errors }}
+    <div class="decision-fields">
+    {% if submission.evidence_type.code == "IFSG_DAU" or submission.evidence_type.code == "IFSG_NHAC" %}{{ form.issuer_kind.as_field_group }}{% endif %}
+    {% if submission.evidence_type.code == "IFSG_NHAC" %}<div class="review-check-field">{{ form.participation_documented.errors }}<label for="{{ form.participation_documented.id_for_label }}">{{ form.participation_documented }}<span>{{ form.participation_documented.label }}</span></label></div>{% endif %}
+    {{ form.reason.as_field_group }}
+    </div>
+    <div class="decision-actions"><button type="submit" name="action" value="approve">Xác nhận hồ sơ</button><button type="submit" name="action" value="return" class="secondary decision-return">Trả lại để sửa</button></div>
+    {% if form.errors %}<p class="decision-reload"><a href="{% url 'lichca:evidence_review' submission.pk %}">Tải lại dữ liệu mới nhất</a></p>{% endif %}
+</form>
+{% else %}
+<section class="panel decision-panel workflow-result {% if submission.status == 'APPROVED' %}result-success{% else %}result-warning{% endif %}" aria-labelledby="decision-title"><h2 id="decision-title">Kết quả đối chiếu</h2><p>{{ submission.get_status_display }} bởi {{ submission.decided_by.get_username }} · {{ submission.decided_at|branch_datetime }}</p>{% if submission.reason %}<p><strong>Lý do:</strong> {{ submission.reason }}</p>{% endif %}{{ form.non_field_errors }}</section>
+{% endif %}
+{% endblock %}

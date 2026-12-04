@@ -1,0 +1,19 @@
+{% load dt05_admin %}
+<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="Đóng hoặc mở thanh danh mục"></button>
+<nav class="sticky dt05-sidebar" id="nav-sidebar" aria-label="Danh mục quản trị">
+    <div class="dt05-sidebar-top"><p class="dt05-eyebrow">Điều hướng</p><a class="dt05-nav-home{% if request.path == '/admin/' %} is-current{% endif %}" href="{% url 'admin:index' %}"{% if request.path == '/admin/' %} aria-current="page"{% endif %}>{% include "admin/dt05_icon.html" with icon="grid" %}<span>Bảng điều khiển</span></a></div>
+    <div class="dt05-nav-search"><label class="visually-hidden" for="nav-filter">Tìm trong danh mục</label>{% include "admin/dt05_icon.html" with icon="search" %}<input type="search" id="nav-filter" placeholder="Tìm danh mục…" autocomplete="off"></div>
+    {% dt05_admin_groups available_apps as nav_groups %}
+    {% for group in nav_groups %}
+    <section class="dt05-nav-group" data-category="{{ group.key }}" aria-labelledby="nav-group-{{ group.key }}">
+        <h2 id="nav-group-{{ group.key }}"><button type="button" data-nav-group-toggle aria-expanded="true" aria-controls="nav-models-{{ group.key }}">{% include "admin/dt05_icon.html" with icon=group.key %}<span>{{ group.title }}</span><small>{{ group.models|length }}</small><span class="dt05-nav-chevron" aria-hidden="true">⌄</span></button></h2>
+        <table id="nav-models-{{ group.key }}"><tbody>
+        {% for model in group.models %}
+        <tr class="model-{{ model.object_name|lower }}{% if model.admin_url and model.admin_url in request.path %} current-model{% endif %}"><th scope="row">{% if model.admin_url %}<a href="{{ model.admin_url }}"{% if model.admin_url in request.path %} aria-current="page"{% endif %}>{{ model|dt05_model_label|capfirst }}</a>{% elif model.add_url %}<a href="{{ model.add_url }}">Thêm {{ model|dt05_model_label|lower }}</a>{% else %}{{ model|dt05_model_label|capfirst }}{% endif %}</th></tr>
+        {% endfor %}
+        </tbody></table>
+    </section>
+    {% endfor %}
+    <p class="dt05-nav-no-results" hidden>Không tìm thấy danh mục phù hợp.</p>
+    <div class="dt05-sidebar-foot"><span class="dt05-access-dot" aria-hidden="true"></span>Hiển thị theo quyền của bạn</div>
+</nav>

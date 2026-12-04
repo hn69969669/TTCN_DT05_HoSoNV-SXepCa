@@ -103,3 +103,39 @@ Nhật ký cục bộ trên máy Hiệp: `.local/hiep-check-20261203/migrations.
 Mã sửa và kênh phối hợp được commit tại `22c7cb1b9769e0b5f2aff2fcd714dc2b5e6e71e4`. Công cụ mới chạy đầy đủ trên chính commit đó, không có thay đổi mã local: **192/192 Django đạt trong 228,949 giây**, **7/7 import SQL đạt**, 5 kiểm môi trường đạt. Lượt chạy trên `hiepnh` từ 15:17:07 đến 15:22:11 ngày 03/12/2026 UTC+07:00.
 
 [Bằng chứng JSON và log từng lệnh](../PHOI_HOP_AI/hiep/bang_chung/20261203-151706-ed5a1d/ket_qua.json) đã được đối chiếu log SHA-256 và dấu vân tay mã chạy. [Trạng thái Hiệp](../PHOI_HOP_AI/hiep/TRANG_THAI.md) ghi bản cần nhận; [thư HIEP-002](../PHOI_HOP_AI/trao_doi/20261203-HIEP-002.md) hướng dẫn Chung phản hồi. Các commit bổ sung báo cáo không thay mã ứng dụng đã kiểm. Công cụ phối hợp có bộ kiểm riêng **7/7 đạt**, không tính cộng vào 192 test ứng dụng.
+
+## Bổ sung hồ sơ tự khai và xóa ca nháp ngày 03/12/2026
+
+Lượt này triển khai ba thay đổi đã duyệt trong [kế hoạch bàn giao](KE_HOACH_AI_CA_NHAP_HO_SO_GIAO_DIEN.md): nhân viên tự cập nhật liên hệ và gửi yêu cầu giấy tờ/đào tạo; quản lý hoặc HR chi nhánh gốc duyệt một lần; xóa ca nháp có xem trước và một giao dịch. Giao diện theo vai trò được bổ sung trên trang chủ, hồ sơ, hàng chờ và chi tiết ca. Mã đang ở working tree trên HEAD `dcb5c1778b3a5d6c3200240f4108aa065dff4b71`, **chưa commit/push** bản sửa. Commit `22c7cb1` là nền mã ứng dụng trước đó; `dcb5c17` bổ sung bằng chứng cho nền đó.
+
+**Thay đổi kỹ thuật chính.**
+
+- Migration `0007_employee_contact_email_employee_phone_and_more` thêm `Employee.phone`, `Employee.contact_email` và bảng `EvidenceSubmission` với trạng thái `PENDING`/`APPROVED`/`RETURNED`, token quyết định và CHECK ngày/trạng thái.
+- `PrivateEvidenceStorage` lưu tệp ngoài vùng public; giới hạn 5 MB, kiểm đuôi/chữ ký PDF/PNG/JPEG; mọi lần tải qua view kiểm quyền. Admin nghiệp vụ ẩn cột tệp.
+- `delete_draft_shift` khóa `ScheduleGate`, kiểm token trạng thái ca/danh sách phân công/sự kiện, gỡ phân công nháp và xóa ca + khoảng nghỉ trong một giao dịch. Ca đã công bố hoặc có lịch sử được bảo vệ không bị xóa.
+- Duyệt yêu cầu tạo `Evidence` và đánh giá lại ca đã công bố trong cùng giao dịch; từ chối/trả lại bắt buộc lý do; gửi lại giữ yêu cầu cũ. Một người duyệt là đủ, nhưng hai người duyệt đồng thời chỉ tạo một `Evidence`.
+- Token liên hệ và quyết định chặn ghi đè khi hồ sơ đối chiếu đã đổi. Token gửi tự khai gắn với chủ hồ sơ và giấy/yêu cầu cần gia hạn hoặc gửi lại; yêu cầu đã được quyết định không thể duyệt lần hai.
+
+**Kết quả thực tế.**
+
+| Hạng mục | Kết quả |
+|---|---|
+| Django toàn bộ | **227/227 đạt**, 299,220 giây; 0 bài bỏ qua; gồm 35 bài mới |
+| `test_draft_delete` + `test_self_service` | 35 bài cùng đạt trong bộ đầy đủ, gồm ảnh PNG và đào tạo không có hạn; log lượt 34 bài trước giữ riêng |
+| Import SQL độc lập | **7/7 PASS**, gồm cài mới, khớp migration, chạy lặp và nâng bộ mẫu cơ bản. Nâng schema 0006→0007 được kiểm trong bộ Django. |
+| Cấu hình | `check` sạch; `makemigrations --check` không đổi; `showmigrations` đủ 8 mục đến 0007; `pip check` sạch |
+| Giao diện | 18 ảnh ba vai trò, desktop/mobile, màn 320 px, lỗi nhập, PDF và xóa ca |
+
+Lượt chốt trên `hiepnh` từ **20:04:02 đến 20:10:50 ngày 03/12/2026 (UTC+07:00)**. [Bằng chứng JSON và log chốt](../PHOI_HOP_AI/hiep/bang_chung/20261203-200402-9edf7e/ket_qua.json) đã qua `--verify`: log khớp checksum, dấu vân tay mã chạy khớp hiện tại, mã giữ nguyên trong lượt. Dấu vân tay là `aa072c4ceb1557529c8de78945c9d394ca441ef76bc2eaf6d8e56a0c2d0f4cf9`; manifest ghi rõ toàn bộ thay đổi runtime chưa commit. Ảnh và các log 226/34 bài trước nằm trong [thư mục UI](../PHOI_HOP_AI/hiep/bang_chung/20261203-ho-so-ca-nhap-ui/); không ghi đè log cũ thành kết quả 227 bài.
+
+**Nâng database đang dùng.** Đã chạy migration 0007 trên `DT05_Demo`; đối chiếu trước/sau giữ toàn bộ trường cũ và hàng dữ liệu của 15 bảng hiện có, gồm 10 nhân viên, 49 minh chứng, 16 ca, 11 phân công và 5 đơn đổi. Hai cột liên hệ mới rỗng, bảng yêu cầu mới rỗng; không tự tạo yêu cầu hay xác nhận thay nhân viên. Import SQL và seed tạo liên hệ rỗng khi thêm nhân viên mới, giữ liên hệ đã tự sửa khi chạy lặp.
+
+**Phạm vi UI đã quan sát.** Nhân viên lưu liên hệ rồi tải lại; nhập sai ngày thấy lỗi cạnh trường và giữ dữ liệu; gửi giấy không tệp, đào tạo có PDF, sửa rồi gửi lại sau khi HR trả có lý do. Quản lý và HR xác nhận độc lập; HR tải được PDF. Tài khoản chi nhánh khác mở trực tiếp yêu cầu/tệp nhận 404. Trang đầu ba vai trò đã chụp ở desktop/mobile, lịch chuyển thành thẻ trên màn hẹp; màn xác nhận xóa hiện đúng hai người và Quay lại giữ 2/2. Xóa thành công, rollback, tranh chấp xóa/công bố và duyệt đồng thời được chứng minh bằng test SQL.
+
+**Giới hạn còn lại.** Chưa có kiểm độc lập máy Chung, chưa thử trên điện thoại vật lý, trình đọc màn hình hoặc xác minh zoom 200%. Một số ảnh dài có bề rộng hụt 16 px so với viewport đã chọn; xem kích thước thật trong [manifest ảnh](../PHOI_HOP_AI/hiep/bang_chung/20261203-ho-so-ca-nhap-ui/anh_sha256.json). Việc chụp lại bị chặn vì kết nối trình duyệt tích hợp không khả dụng và tự động kiểm duyệt từ chối quan sát cửa sổ Edge đang chứa nội dung cá nhân ngoài DT05. Ảnh trang đầu ba vai trò và ảnh xóa ca mobile vẫn có sẵn để đối chiếu. Quyết định một người duyệt và tệp tùy chọn đã được người dùng duyệt ngày 03/12; kết quả kỹ thuật không thay nghiệm thu chính thức với người hướng dẫn.
+
+**Bàn giao.** [Thư HIEP-003](../PHOI_HOP_AI/trao_doi/20261203-HIEP-003.md) chuẩn bị trong repo, chưa gửi/push. Người dùng tự commit/push; sau đó Chung pull, migrate 0007 bằng cấu hình riêng và kiểm theo T16/T17. Giữ `.env`, `.local/private-evidence`, database và tệp đính kèm thực ngoài Git. Không sửa trạng thái hay bằng chứng của Chung trong lượt này.
+
+## Giao diện Sổ ca và Lịch tuần, chốt kiểm chứng 04/12/2026
+
+Đã triển khai khung làm việc theo vai trò, Sổ ca mặc định và ghi nhớ chế độ xem trong phiên, Lịch tuần với bộ chọn ngày trên điện thoại, cùng phần phân công ưu tiên người đủ điều kiện. Đủ 232 ID kiểm thử SQL có kết quả đạt qua lượt ghi nhận 215 bài và lượt chạy tiếp 17 bài. Bốn lượt chụp Sổ ca/Lịch tuần mới đã qua kiểm tra sau khi khôi phục cách ghi khoảng ngày và số người thiếu. Chi tiết nguồn, điều kiện kết nối SQL và giới hạn kiểm chứng ở [báo cáo giao diện](20_THIET_KE_LAI_GIAO_DIEN.md).

@@ -55,7 +55,7 @@ class CA01CommitTests(TransactionTestCase):
             "username": manager.username,
             "password": password,
             "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
-        }), shifts)
+        }), reverse("lichca:home"))
         demo_week = f"{shifts}?tuan=2026-11-23"
         return_query = urlencode({"next": demo_week})
         self.assertContains(client.get(demo_week), f'href="{detail}?{return_query}">CA01</a>')

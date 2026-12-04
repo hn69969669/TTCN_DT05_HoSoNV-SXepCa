@@ -14,6 +14,7 @@ SHIFT_ADJUSTMENT_SALT = "lichca.shift-adjustment"
 SUNDAY_STATE_SALT = "lichca.sunday-baseline"
 EMPLOYEE_STATE_SALT = "lichca.employee-edit"
 EVIDENCE_STATE_SALT = "lichca.evidence-edit"
+SHIFT_DELETE_SALT = "lichca.shift-delete"
 
 
 def shift_create_token(actor):
@@ -32,6 +33,24 @@ def shift_state(shift):
 
 def shift_edit_token(shift):
     return signing.dumps(shift_state(shift), salt=SHIFT_STATE_SALT, compress=True)
+
+
+def shift_delete_state(shift):
+    return shift_state(shift) | {
+        "code": shift.code, "branch": shift.branch_id, "position": shift.position_id,
+        "published_at": str(shift.published_at), "published_by": shift.published_by_id,
+        "roster": list(shift.assignment_set.order_by("pk").values_list(
+            "pk", "employee_id", "state", "public_code", "swap_available",
+        )),
+        "events": list(shift.events.order_by("pk").values_list("pk", flat=True)),
+    }
+
+
+def shift_delete_token(shift):
+    # JSON turns tuples into lists, so keep the state canonical on both sides.
+    state = shift_delete_state(shift)
+    state["roster"] = [list(row) for row in state["roster"]]
+    return signing.dumps(state, salt=SHIFT_DELETE_SALT, compress=True)
 
 
 def shift_adjustment_state(shift, assignments, revision):

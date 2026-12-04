@@ -452,4 +452,5 @@ class ScheduleUpgradeTests(TransactionTestCase):
             self.assertEqual(historical.decided_at, NOW)
             self.assertIsNone(historical.partner_responded_at)
         finally:
-            MigrationExecutor(connection).migrate(target)
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes())

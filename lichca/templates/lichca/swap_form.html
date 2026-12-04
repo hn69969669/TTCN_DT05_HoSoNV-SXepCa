@@ -3,12 +3,12 @@
 {% block title %}Đề nghị đổi ca{% endblock %}
 
 {% block content %}
-    <h1>Đề nghị đổi ca</h1>
+    <div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="swap" %}Lịch cá nhân</p><h1>Đề nghị đổi ca</h1></div></div>
 
     <form class="panel entry-form" method="post" action="{% url 'lichca:swap_create' %}">
         {% csrf_token %}
         {% if form.non_field_errors %}
-            <ul class="errorlist" role="alert">
+            <ul class="errorlist" role="alert" data-error-summary tabindex="-1">
                 {% for error in form.non_field_errors %}
                     <li>{{ error }}</li>
                 {% endfor %}

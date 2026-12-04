@@ -3,21 +3,18 @@
 | Mục | Thông tin đã ghi nhận |
 |---|---|
 | Người phụ trách | Nguyễn Hữu Hiệp; AI thao tác trên máy `hiepnh` |
-| Lượt kiểm chốt | 2026-12-03T15:17:07+07:00 → 2026-12-03T15:22:11+07:00 |
-| Trạng thái | Sẵn sàng Chung kiểm độc lập; đã có bằng chứng tự động chia sẻ theo commit |
-| Bản mã ứng dụng đã kiểm | `22c7cb1b9769e0b5f2aff2fcd714dc2b5e6e71e4`; mã chạy không có thay đổi local và giữ nguyên trong lượt |
-| Bản cần pull | `main` mới nhất có commit trên cùng các cập nhật bằng chứng/trạng thái; các commit chỉ bổ sung bằng chứng không thay mã ứng dụng |
-| Kết quả ứng dụng mới nhất | **192/192 Django**, 228,949 giây; **7/7 import SQL**; 5 kiểm môi trường đều đạt |
-| Kiểm ngày tương lai trước khi xuất bản | 2/2 test đã sửa đạt khi mô phỏng ngày hiện tại 12/04/2027; xem báo cáo hoàn thiện phần Hiệp |
-| Database local | DT05_Demo đủ migration đến 0006; giữ số bản ghi và mã phân công cũ |
-| Môi trường | Python 3.13.5, Django 5.2.19, ODBC 17, SQL Server 16.0.1000.6 Developer; chi tiết trong log `python.txt` |
-| Công cụ phối hợp | 7/7 kiểm thử công cụ đạt; log và mã chạy của lượt đầy đủ đã được đối chiếu bằng `--verify` |
-| Bằng chứng chia sẻ | [ket_qua.json](bang_chung/20261203-151706-ed5a1d/ket_qua.json) và [bản tóm tắt](bang_chung/20261203-151706-ed5a1d/KET_QUA.md) |
-| Dấu vân tay mã chạy | `2883e8f86e35bc68e687a963ca58439e22611947678d658b3642d877d4516081` |
-| Phạm vi lượt mới | Kiểm tự động; UI và biên bản nghiệm thu được ghi riêng, chưa có kết quả mới từ Chung |
-| Thư mới nhất gửi Chung | [20261203-HIEP-002](../trao_doi/20261203-HIEP-002.md), bổ sung bằng chứng cho thư 001 |
-| Phản hồi mới nhất của Chung | Chưa nhận |
+| Lượt kiểm chốt | 2026-12-04T16:03:54+07:00 → 2026-12-04T16:10:11+07:00 |
+| Trạng thái | Giao diện Admin/ứng dụng và hồ sơ tự khai đã kiểm đầy đủ; bản bàn giao nằm trong commit chứa thư 20261204-HIEP-001 |
+| Mã nguồn đã kiểm | HEAD nền `dcb5c1778b3a5d6c3200240f4108aa065dff4b71` cộng các thay đổi runtime trong manifest; HEAD nền riêng chưa chứa bản bổ sung |
+| Dấu vân tay mã chạy | `f52aa3f903cf39e5a3ad40bbc750dc946353cd70e977c51294bdd7f7d3f13a05`; gồm cả templates Admin ở gốc repo; mã giữ nguyên trong lượt |
+| Kết quả | **235/235 Django**, 222,001 giây, không bài bỏ qua; **7/7 import SQL**; check/model/migration/pip đều đạt |
+| Đối chiếu bằng chứng | VERIFIED logs and runtime source; RESULT: DAT. Công cụ phối hợp: 7/7 bài đạt |
+| Bằng chứng mới nhất | [ket_qua.json](bang_chung/20261204-160354-73d966/ket_qua.json), [tóm tắt](bang_chung/20261204-160354-73d966/KET_QUA.md) |
+| Dữ liệu và ứng dụng | Database thử cũ đã dọn sau restart SQL được người dùng cho phép; 26 bảng dữ liệu thật giữ nguyên, 683 bản ghi nghiệp vụ không đổi; ứng dụng vẫn chạy. [Đối chiếu](bang_chung/20261204-160354-73d966/don_database_thu.json) |
+| Bàn giao giao diện | [Thiết kế/kết quả UI](../../HO_SO_DT05/20_THIET_KE_LAI_GIAO_DIEN.md); 44 bố cục và các tương tác của ba luồng kiểm trên database thử; ảnh/log bổ sung ở .local của máy Hiệp |
+| Bằng chứng bản trước | [227 bài ngày 03/12](bang_chung/20261203-200402-9edf7e/ket_qua.json), [ảnh hồ sơ và ca nháp](bang_chung/20261203-ho-so-ca-nhap-ui/KET_QUA.md) là lịch sử, không thay lượt mới |
+| Thư mới nhất | [20261204-HIEP-001](../trao_doi/20261204-HIEP-001.md), tiếp nối HIEP-003 ngày 03/12 |
+| Việc tiếp theo | Chung pull main, ghi SHA thực nhận, migrate đến 0007, verify bằng chứng và kiểm độc lập trên SQL Server của mình |
+| Giới hạn | Chưa có kết quả máy Chung; chưa kiểm điện thoại vật lý, trình đọc màn hình hoặc zoom 200% |
 
-Phần đã làm và kết quả trước khi xuất bản được ghi trong [báo cáo Hiệp](../../HO_SO_DT05/19_TICH_HOP_MAIN.md#kiểm-lại-phần-hiệp-ngày-03122026). Chưa ghi thay kết quả máy Chung hoặc xác nhận mốc của người hướng dẫn.
-
-Việc đang chờ: Chung pull bản đã push, tự cài/kiểm theo [hướng dẫn Windows](../../HO_SO_DT05/15_HUONG_DAN_KIEM_THU_WINDOWS.md), gửi bằng chứng và nêu lỗi cụ thể trong thư phản hồi.
+Tài khoản, mật khẩu, .env, database và tệp hồ sơ private không đi cùng bản Git. Không ghi thay kết quả máy Chung. Khi pull, dùng SHA commit thực nhận và dấu vân tay mã chạy để đối chiếu; số test và kết quả cũ là bằng chứng theo từng thời điểm.
