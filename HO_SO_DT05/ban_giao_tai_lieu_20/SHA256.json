@@ -1,0 +1,12 @@
+{
+  "algorithm": "SHA-256; UTF-8 text CRLF normalized to LF; binary files unchanged",
+  "files": {
+    "README.md": "62be0323fda2268b16c8bdd5d3dde564a8ca1889c8442837290754029bafc65f",
+    "DT05_Demo_15_phut.pptx": "5009b30e49ab0e2d24521f8dd6fdf2f0266bb40a3e74c0f35f8aec38ba2806d3",
+    "KIEM_TRA_SLIDE.json": "b8ef1a8e16a0bf0692b851aaf26a9e379466b27b7ccbb5cd6dfc34320f4b0848",
+    "../22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md": "80f09b396fc461c04af9720f76081b2c35f4201b4e24e2137f08f0a8443185c4",
+    "../23_HUONG_DAN_SU_DUNG.md": "4ec67487164360c9f7e4a696218a537634ad3ab85fbfe671af9dfac958bef65c",
+    "../24_BAO_CAO_KIEM_THU_M5.md": "a0abf6ffd7b56755a4b693f1a5f3d02506ca7cc7c332904952669096fda1d2ed",
+    "../25_BAO_CAO_M6_VA_DEMO_15_PHUT.md": "64c91bfe48dcf56b6c7735b831442b49a47f4da7aab8a4d5c75f73c298e8f713"
+  }
+}

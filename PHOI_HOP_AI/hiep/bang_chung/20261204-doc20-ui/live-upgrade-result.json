@@ -1,0 +1,141 @@
+{
+  "database": "DT05_Demo",
+  "old_columns_preserved_except_retired_default_requirements": true,
+  "tables": [
+    {
+      "table": "lichca_assignment",
+      "before": 11,
+      "after": 11,
+      "expected_sha256": "d312210bdc90bc7b3b1452c0b20610f39d393b7063ca48c2f9405fbeee47a613",
+      "actual_sha256": "d312210bdc90bc7b3b1452c0b20610f39d393b7063ca48c2f9405fbeee47a613",
+      "matched": true
+    },
+    {
+      "table": "lichca_branch",
+      "before": 5,
+      "after": 5,
+      "expected_sha256": "97d6a67fb5712770cae275e25c54d0db9c361a174a8253a8cd03c06d0605cc18",
+      "actual_sha256": "97d6a67fb5712770cae275e25c54d0db9c361a174a8253a8cd03c06d0605cc18",
+      "matched": true
+    },
+    {
+      "table": "lichca_employee",
+      "before": 10,
+      "after": 10,
+      "expected_sha256": "79f5cb90cf0a70a784d5effc9b11b7da7e2cf5fbb52cf2503ba574f84b283d04",
+      "actual_sha256": "79f5cb90cf0a70a784d5effc9b11b7da7e2cf5fbb52cf2503ba574f84b283d04",
+      "matched": true
+    },
+    {
+      "table": "lichca_employeebranch",
+      "before": 15,
+      "after": 15,
+      "expected_sha256": "810ae44af9e6902a0008e72a3d9e286ac5ec0f2e17077d4ca7a2568d7f9930ea",
+      "actual_sha256": "810ae44af9e6902a0008e72a3d9e286ac5ec0f2e17077d4ca7a2568d7f9930ea",
+      "matched": true
+    },
+    {
+      "table": "lichca_evidence",
+      "before": 49,
+      "after": 49,
+      "expected_sha256": "e20aa68a719a67c82709136a69d22e1396f82fa41230578867f8e7e247ee4953",
+      "actual_sha256": "e20aa68a719a67c82709136a69d22e1396f82fa41230578867f8e7e247ee4953",
+      "matched": true
+    },
+    {
+      "table": "lichca_evidencesubmission",
+      "before": 0,
+      "after": 0,
+      "expected_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "actual_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "matched": true
+    },
+    {
+      "table": "lichca_evidencetype",
+      "before": 6,
+      "after": 6,
+      "expected_sha256": "f724c4300b505aa576da57182de39ed031da4c7a8f4af7785acfd933062f785a",
+      "actual_sha256": "f724c4300b505aa576da57182de39ed031da4c7a8f4af7785acfd933062f785a",
+      "matched": true
+    },
+    {
+      "table": "lichca_managerbranch",
+      "before": 12,
+      "after": 12,
+      "expected_sha256": "1a9cada32a67a74657ad800aa3208e85f3ccadfca8778b19463bd82e9cdfc5b9",
+      "actual_sha256": "1a9cada32a67a74657ad800aa3208e85f3ccadfca8778b19463bd82e9cdfc5b9",
+      "matched": true
+    },
+    {
+      "table": "lichca_position",
+      "before": 5,
+      "after": 5,
+      "expected_sha256": "03fda256abb8f24f003bb3cac72ad54da4b862f1a28a30c9f7949fcd239cb283",
+      "actual_sha256": "03fda256abb8f24f003bb3cac72ad54da4b862f1a28a30c9f7949fcd239cb283",
+      "matched": true
+    },
+    {
+      "table": "lichca_positionrequirement",
+      "before": 12,
+      "after": 7,
+      "expected_sha256": "cfcf20d9d6d233d35ee8a22f1608807defd12f2d88278180da80f5fb3c815ccd",
+      "actual_sha256": "cfcf20d9d6d233d35ee8a22f1608807defd12f2d88278180da80f5fb3c815ccd",
+      "matched": true
+    },
+    {
+      "table": "lichca_schedulegate",
+      "before": 1,
+      "after": 1,
+      "expected_sha256": "043f347c2cdc0d8ce70c38775d24e556c0290acf6d0c87a3a52aa85471cb8d02",
+      "actual_sha256": "043f347c2cdc0d8ce70c38775d24e556c0290acf6d0c87a3a52aa85471cb8d02",
+      "matched": true
+    },
+    {
+      "table": "lichca_shift",
+      "before": 16,
+      "after": 16,
+      "expected_sha256": "9851d2331aa189910ceb871290b1c184f29d8940b5a3cf8b89000803e6ef84ed",
+      "actual_sha256": "9851d2331aa189910ceb871290b1c184f29d8940b5a3cf8b89000803e6ef84ed",
+      "matched": true
+    },
+    {
+      "table": "lichca_shiftbreak",
+      "before": 5,
+      "after": 5,
+      "expected_sha256": "ec06049cff6aa37737c83847ac81bf6626bf7666e8130ab141d53d3d4de0290c",
+      "actual_sha256": "ec06049cff6aa37737c83847ac81bf6626bf7666e8130ab141d53d3d4de0290c",
+      "matched": true
+    },
+    {
+      "table": "lichca_shiftevent",
+      "before": 11,
+      "after": 11,
+      "expected_sha256": "9814d98626aa28f2b5d7f081952b0389a72a67842e0f15b396c661d0a08ed1f6",
+      "actual_sha256": "9814d98626aa28f2b5d7f081952b0389a72a67842e0f15b396c661d0a08ed1f6",
+      "matched": true
+    },
+    {
+      "table": "lichca_sundaybaseline",
+      "before": 520,
+      "after": 520,
+      "expected_sha256": "1bc67e062c39d60faf704b0c75f479cbca81ffaeea3a2a797469b7bc6bb28c06",
+      "actual_sha256": "1bc67e062c39d60faf704b0c75f479cbca81ffaeea3a2a797469b7bc6bb28c06",
+      "matched": true
+    },
+    {
+      "table": "lichca_swaprequest",
+      "before": 5,
+      "after": 5,
+      "expected_sha256": "2ef0b560bdcf18f5f75d2ec5f93a7f6e82f243984ec3af22f6a62f1b12f560ee",
+      "actual_sha256": "2ef0b560bdcf18f5f75d2ec5f93a7f6e82f243984ec3af22f6a62f1b12f560ee",
+      "matched": true
+    }
+  ],
+  "new_tables": [
+    "lichca_averagingperiod",
+    "lichca_compensationdebt",
+    "lichca_externalwork",
+    "lichca_openshiftclaim",
+    "lichca_protectedrest"
+  ]
+}

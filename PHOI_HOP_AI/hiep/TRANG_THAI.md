@@ -1,5 +1,39 @@
 # Trạng thái máy Hiệp
 
+## Hiện hành · tài liệu 20 ngày 04/12/2026
+
+| Mục | Kết quả máy Hiệp |
+|---|---|
+| Nguồn | Nền `ef086bd09e622d6f8fa90bb2451d3d9a105a15c9` + thay đổi được ghi trong manifest; commit chứa thư HIEP-003 là bản bàn giao |
+| Kiểm chốt | 19:13:49–19:20:10 UTC+07:00, máy hiepnh |
+| Kết quả | **296/296 Django**, 293,400 giây, 0 bỏ qua; **7/7 import SQL**; check/migration/model/pip đạt |
+| Runtime | `1458c9abbe7119abc626c900db3ea2672ef3f0162437b9b5043a9ed502d8a4da`, mã giữ nguyên; VERIFIED/DAT |
+| Bằng chứng | [Manifest](bang_chung/20261204-191349-7b39ef/ket_qua.json), [tóm tắt](bang_chung/20261204-191349-7b39ef/KET_QUA.md), [UI/nângDB](bang_chung/20261204-doc20-ui/) |
+| Thực hiện | Gói 1–4 theo tài liệu 20, schema 0011; HR/Operations đúng quyền; ca mở, bình quân/nghỉ bù/tuổi/giờ ngoài |
+| DB đang dùng | DT05_Demo đã nâng 0011; đối chiếu dữ liệu cũ khớp, chỉ gỡ yêu cầu GIAY_BEP/PCCC. Không seed lại; HR cần xác minh ngày sinh/bang mới |
+| Bàn giao | [Báo cáo 22](../../HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md), [bộM5/M6/slide](../../HO_SO_DT05/ban_giao_tai_lieu_20/README.md), [thư HIEP-003](../trao_doi/20261204-HIEP-003.md) |
+| Git | Người dùng yêu cầu commit/push main; đối chiếu commit chứa thư vàSHA remote thực nhận |
+| Còn cần thực tế | Chung kiểm độc lập, UAT/người hướng dẫn, nhật ký cá nhân. Chưa thử điện thoại vật lý/screenreader/zoom 200% |
+
+
+## Lượt rà soát trước mở rộng · giữ làm lịch sử
+
+| Mục | Kết quả trên máy Hiệp |
+|---|---|
+| Máy / thời gian kiểm chốt | `hiepnh`, 2026-12-04T18:06:18+07:00 → 18:10:21+07:00 |
+| Nguồn | HEAD nền `ef086bd09e622d6f8fa90bb2451d3d9a105a15c9` cộng sửa đổi runtime chưa commit ghi trong manifest |
+| Dấu vân tay mã chạy | `3c2df314f0bdd3ab43d1412c1c9ffa071ae2be942fb6d7b9fef74c7d5a51eacf`; giữ nguyên trong lượt |
+| Thay đổi | Cảnh báo hồ sơ theo hiệu lực/căn cứ IfSG; quyền đọc đơn cá nhân khi có thêm vai trò chi nhánh; thêm 13 bài hồi quy và cập nhật tài liệu M1–M4 |
+| Kết quả | **248/248 Django**, 172,709 giây, 0 bỏ qua; **7/7 import SQL**; 5 kiểm môi trường/model/migration/pip đạt; công cụ phối hợp riêng **7/7** |
+| Bằng chứng hiện hành | [ket_qua.json](bang_chung/20261204-180618-a55eef/ket_qua.json), [tóm tắt](bang_chung/20261204-180618-a55eef/KET_QUA.md); `VERIFIED logs and runtime source / RESULT: DAT` |
+| Phạm vi/chênh lệch | [Báo cáo 21](../../HO_SO_DT05/21_RA_SOAT_VA_HOAN_THIEN_M1_M4.md): triển khai theo 02/03 và AGENTS.md hiện hành; hai tệp yêu cầu mới chưa được theo dõi có phạm vi khác, đang cần thống nhất nguồn chuẩn |
+| Dữ liệu | Không đổi model/migration, không seed lại DB ứng dụng; các bộ test tự tạo/dọn DB thử riêng |
+| Thư hiện hành | [20261204-HIEP-002](../trao_doi/20261204-HIEP-002.md), chuẩn bị tại repo, chưa commit/push/gửi bên ngoài |
+| Chờ Chung | Nhận cùng bản/manifest, tự chạy SQL và thử T18/T19 cùng luồng đổi ca ba vai trò, gửi bằng chứng của chính máy Chung |
+| Giới hạn kiểm | Chưa có kết quả mới từ máy Chung hoặc nghiệm thu chính thức; không thử lại điện thoại vật lý/screen reader/zoom 200% trong lượt này |
+
+## Lượt giao diện trước đó · giữ làm lịch sử
+
 | Mục | Thông tin đã ghi nhận |
 |---|---|
 | Người phụ trách | Nguyễn Hữu Hiệp; AI thao tác trên máy `hiepnh` |

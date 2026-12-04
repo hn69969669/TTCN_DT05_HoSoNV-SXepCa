@@ -1,94 +1,63 @@
-# Đặc tả yêu cầu DT05 · phiên bản xin duyệt
+# Đặc tả yêu cầu DT05 · chuẩn tài liệu 20
 
-**Đối chiếu mã nguồn ngày 03/12/2026, bản tích hợp đến migration `0007_employee_contact_email_employee_phone_and_more`.** Các bảng và quy trình bên dưới mô tả hành vi hiện hành về quyền HR/Điều phối, nhiều lần nghỉ, quỹ Chủ nhật năm vào làm, xử lý sau công bố và xác nhận đối tác. Các lựa chọn kỹ thuật đã được người dùng chốt; xác nhận chính thức của nghiệp vụ và người hướng dẫn tiếp tục ghi tại [phiếu M2](05_XAC_NHAN_M2.md). Ngoài phạm vi M2 gốc, bản 03/12 bổ sung luồng nhân viên tự khai hồ sơ và xóa ca nháp tại YC12–YC13; hai luồng này chưa thay đổi phạm vi đã trình duyệt.
+Ngày 04/12/2026, chủ dự án yêu cầu lấy [tài liệu 20](20_TRI_THUC_XAC_THUC_VA_CA_HOI_CON_MO.md) làm chuẩn mới và triển khai đầy đủ. Các quyết định Q1–Q6 dưới đây đã chốt về phạm vi; không hỏi lại phạm vi 8 h/11 h hoặc giấy bếp nội bộ của bản cũ. Đánh giá học phần, chữ ký người hướng dẫn và kiểm thử độc lập trên máy Chung vẫn ghi theo minh chứng thực tế tại [phiếu 05](05_XAC_NHAN_M2.md). [Bản triển khai](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Hướng dẫn sử dụng](23_HUONG_DAN_SU_DUNG.md).
 
-**Mục tiêu M2 gốc.** Đề nghị duyệt một ứng dụng web với Nhân sự (HR), Quản lý chi nhánh, Điều phối vận hành và Nhân viên. HR xác minh hồ sơ; quản lý và điều phối chuẩn bị nhu cầu, chọn người trong phạm vi được giao; hệ thống kiểm tra trước khi lưu hoặc công bố. Nhân viên xem lịch cá nhân và đề nghị hoán đổi hai ca. M3 trình diễn đến bước xem lịch. M4 bổ sung duyệt đổi và hoàn thiện các trường hợp đặc biệt. Xếp ca tối ưu tự động, chấm công, tính lương, ứng dụng di động riêng và triển khai Internet tiếp tục ngoài phạm vi. Kế hoạch được người dùng duyệt ngày 03/12 mở thêm tệp ảnh/PDF tùy chọn cho yêu cầu tự khai tại YC12. [Đề bài DT05](https://docs.google.com/spreadsheets/d/1NY6msgE6lJuXRuEuBP4bVPVmSU7FKnFBtdhE9q2dKEU/edit?gid=97601406#gid=97601406&range=A9:H9)
+## Quy trình và quyền
 
-### Quy trình đề xuất để nghiệp vụ đối chiếu
+HR xác minh hồ sơ, ngày sinh, lịch nền, giờ làm nơi khác và điều kiện bù. Quản lý lập ca, liên hệ người phù hợp, phân công và công bố. Nhân viên xem lịch đã công bố, chia sẻ/đổi ca hoặc đăng ký ca mở. Điều phối được giao quyết định giảm định biên/hủy ca đã công bố với lý do vận hành.
 
-```mermaid
-flowchart TD
-  subgraph HR["Nhân sự"]
-    A["Nhập và xác minh hồ sơ theo phạm vi"]
-  end
-  A --> B
-  subgraph QL["Quản lý chi nhánh hoặc Điều phối được giao"]
-    B["Tạo ca, vị trí và số người cần"]
-    B --> C["Chọn nhân viên"]
-    D["Đọc lý do, nhờ HR bổ sung hoặc chọn lại"] --> C
-    E["Xem số chỗ còn thiếu"] -->|Còn thiếu| C
-    E -->|Đủ số người| F["Yêu cầu công bố"]
-    X["Sửa dữ liệu hoặc bỏ phân công lỗi"] --> E
-    J["Mở đề nghị và quyết định"] -->|Duyệt| K["Kiểm tra lịch dự kiến của hai người"]
-    J -->|Từ chối| N["Ghi lý do và giữ lịch"]
-  end
-  subgraph HT["Ứng dụng"]
-    C --> G{"Đủ điều kiện?"}
-    G -->|Vi phạm hoặc thiếu căn cứ| D
-    G -->|Có| E
-    F --> H{"Kiểm tra lại cả ca"}
-    H -->|Chưa đạt và giữ ca nháp| X
-    K --> L{"Cả hai đủ điều kiện?"}
-    L -->|Có| M["Đổi hai phân công cùng lúc"]
-    L -->|Chưa đạt| P["Giữ đơn chờ, trả lý do cho quản lý"]
-    M -->|Lỗi ghi và hoàn tác| P
-  end
-  subgraph NV["Nhân viên"]
-    H -->|Đạt| I["Xem lịch đã công bố"]
-    I --> R["Chia sẻ ca và gửi đề nghị đổi hai ca"] --> V{"Đối tác đồng ý?"}
-    V -->|Có| J
-    V -->|Không| W["Ghi đối tác từ chối, giữ lịch"] --> S
-    N --> S["Xem trạng thái và lịch cá nhân"]
-    M -->|Ghi thành công| S
-  end
-```
+| Vai trò | Được thực hiện trong phạm vi được giao |
+|---|---|
+| HR | Tạo/sửa hồ sơ chi nhánh gốc, xác minh IfSG/LMHV và duyệt yêu cầu tự khai; nhập Chủ nhật, kỳ bình quân, giờ ngoài, nghỉ bù; cấu hình bang/ngoại lệ/chứng từ tùy chọn. |
+| MANAGER | Đọc hồ sơ trong phạm vi; lập/sửa/xóa ca nháp, phân công, công bố, gỡ người mất điều kiện, thay người, duyệt đổi và đăng ký ca mở. Không xác minh hồ sơ tự khai hoặc đọc tệp riêng của yêu cầu. |
+| OPERATIONS | Lập/phân công/công bố/đổi ca trong các chi nhánh được giao; được giảm định biên hoặc hủy ca đã công bố, có lý do. Chỉ thấy dữ kiện hồ sơ tối thiểu để xếp ca. |
+| Nhân viên | Sửa liên hệ của mình; tự khai hồ sơ kèm tệp tùy chọn; xem lịch/nghỉ bù, chia sẻ, gửi/phản hồi đơn của mình và đăng ký ca mở. |
+| Quản trị kỹ thuật | Cấp tài khoản/phạm vi bằng `configure_account`, migration và tra cứu Admin chỉ đọc. Dùng tài khoản riêng, không dùng superuser để kết luận kiểm quyền. |
 
-**Đối tượng và quyền.** HR tạo/sửa hồ sơ, minh chứng và lịch nền Chủ nhật trong chi nhánh chủ quản được giao. Quản lý đọc hồ sơ thuộc phạm vi nhưng không sửa; quản lý và điều phối lập ca, phân công, công bố, xử lý ca và duyệt đổi trong chi nhánh được giao. Điều phối và quản lý nơi nhận nhân viên liên chi nhánh chỉ nhận thông tin đủ để xử lý lịch, không đọc minh chứng ngoài quyền. Hệ thống xét xung đột trên toàn bộ lịch của người đó. Nhân viên chỉ xem lịch của mình, chia sẻ ca của mình, gửi đề nghị và phản hồi với tư cách đối tác đúng chủ sở hữu. Quản trị kỹ thuật tạo tài khoản, phân vai bằng lệnh cài đặt và tra cứu các bảng nghiệp vụ ở chế độ đọc trong Django Admin.
+Mọi GET/POST và dịch vụ ghi kiểm quyền phía máy chủ. Xung đột tính trên mọi chi nhánh và giờ làm bên ngoài, thông tin trả về theo quyền xem. Tệp hồ sơ riêng chỉ chủ hồ sơ hoặc HR đúng phạm vi tải được.
 
-### Yêu cầu chức năng và tiêu chí chấp nhận
+## Yêu cầu chức năng và tiêu chí chấp nhận
 
-| Mã | Thao tác và kết quả phải quan sát được | Mốc | Kiểm thử |
-|---|---|---|---|
-| YC01 | Đăng nhập nhận đúng vai trò HR, Quản lý, Điều phối hoặc Nhân viên. Kiểm tra quyền trên máy chủ cho cả đọc và ghi; từ chối thao tác ngoài chi nhánh và vai trò được giao. | M3 | T08, T11 |
-| YC02 | HR tạo/sửa hồ sơ có mã duy nhất, tên hiển thị, trạng thái làm việc, ngày bắt đầu, chi nhánh chính và nơi được phép nhận ca. Quản lý chỉ đọc hồ sơ trong phạm vi. Nhân viên ngừng hoạt động bị chặn khi phân mới. | M3 | T11 |
-| YC03 | HR xác minh loại giấy, nguồn, ngày cấp, hiệu lực và ngày hết hạn theo loại. Với công việc bếp, hệ thống tìm hồ sơ đúng loại, còn hiệu lực suốt ca. Phản hồi cho người phân ca theo quyền xem hồ sơ. | M3 | T02, T13 |
-| YC04 | HR lưu căn cứ hướng dẫn ban đầu và lần hướng dẫn lại theo loại riêng, kèm ngày thực hiện và hồ sơ tham gia. Người phân ca thấy lý do thiếu điều kiện theo phạm vi được xem. | M3 | T03 |
-| YC05 | Quản lý hoặc Điều phối nhập chi nhánh, vị trí, ngày/giờ, nhiều lần nghỉ và số người cần; có thể tạo ca tương tự. Một ca đại diện cho một vị trí. Danh sách tuần hiển thị đã xếp/cần. | M3 | T01, T12 |
-| YC06 | Hiển thị điều kiện ứng viên trước khi thêm hoặc bỏ người ở ca nháp. Ca mở lại nhận người thay ở trạng thái chờ công bố cập nhật. Ngăn trùng người, trùng giờ, vượt số chỗ hoặc sai chi nhánh; tải lại vẫn thấy đúng dữ liệu. | M3 | T01, T04, T14 |
-| YC07 | Khi xếp ca, kiểm tổng giờ và khoảng nghỉ với ca ở cả hai phía, dùng mọi chi nhánh. Nêu số thực tế và ngưỡng khi bị chặn. | M3 | T05, T06, T13 |
-| YC08 | Với thay đổi ảnh hưởng Chủ nhật, kiểm quỹ ngày nghỉ trong năm từ dữ liệu giả lập đủ kỳ. Phân biệt số ngày dưới ngưỡng và kỳ chưa đủ dữ liệu. | M3 | T07 |
-| YC09 | Công bố khi đủ người và mọi phân công đạt quy tắc lúc kiểm lại. Ca tương lai có người mất điều kiện được đánh dấu; HR khôi phục điều kiện hoặc quản lý/điều phối gỡ, thay người, giảm định biên, hủy theo Q4. Lịch cá nhân phân biệt lịch đã xác nhận và thông báo cần xử lý. | M3 | T01, T08, T12 |
-| YC10 | Nhân viên chia sẻ ca tương lai của mình đã công bố, chọn ca được đối tác chủ động chia sẻ trong cùng chi nhánh và gửi đề nghị. Đối tác đồng ý mới chuyển từ WAITING_PARTNER sang PENDING; từ chối chuyển DECLINED và giữ lịch. | M4 | T09, T15 |
-| YC11 | Quản lý hoặc Điều phối được giao kiểm lại hai chủ sở hữu, xác nhận đối tác và lịch mới nhất. Nếu đạt, đổi cả hai lịch trong một giao dịch; duyệt lặp không đổi lần hai. Từ chối lưu lý do và người quyết định. Hai bên thấy kết quả. | M4 | T09, T10, T14, T15 |
-| YC12 | Nhân viên đăng nhập sửa số điện thoại/email liên hệ; gửi yêu cầu giấy tờ hoặc đào tạo bằng dữ liệu tự nhập, tệp tùy chọn và theo dõi trạng thái Chờ xác nhận/Đã xác nhận/Đã trả lại. Quản lý chi nhánh gốc hoặc HR đúng phạm vi duyệt một lần; trả lại phải có lý do. Chỉ dữ liệu đã duyệt mới tạo `Evidence` và ảnh hưởng xếp ca; tệp riêng không có URL công khai. | Bổ sung sau M4 | T16 |
-| YC13 | Từ chi tiết ca nháp, người quản lý ca xem trước mã ca, chi nhánh, giờ, số người và danh sách bị gỡ; quay lại giữ nguyên. Xác nhận xóa ca, phân công nháp và khoảng nghỉ trong một giao dịch; token chặn dữ liệu cũ. Ca đã công bố hoặc có lịch sử được bảo vệ thì giữ nguyên toàn bộ. | Bổ sung sau M4 | T17 |
-
-**Bổ sung ngày 03/12/2026.** YC12–YC13 là phạm vi triển khai kỹ thuật ngoài M2 gốc, đã có trong bản chạy ngày 03/12. YC12 không thay quyền HR sửa `Evidence` hiện hành và không tự xác nhận dữ liệu nhân viên khai; YC13 không mở đường xóa ca đã công bố. Kết quả thực tế ở [nghiệm thu](04_NGHIEM_THU.md#kết-quả-bổ-sung-ngày-03122026) và [báo cáo tích hợp](19_TICH_HOP_MAIN.md#bổ-sung-hồ-sơ-tự-khai-và-xóa-ca-nháp-ngày-03122026).
-
-Quyền bổ sung: nhân viên chỉ sửa liên hệ và tự khai cho hồ sơ gắn với tài khoản của mình. Quản lý hoặc HR thuộc chi nhánh gốc được xác nhận một yêu cầu; không cần hai người cùng duyệt. Quyền duyệt này tách khỏi quyền HR sửa trực tiếp hồ sơ, lịch nền và minh chứng đang có. Đây là quyết định đã được người dùng duyệt trong [kế hoạch 03/12](KE_HOACH_AI_CA_NHAP_HO_SO_GIAO_DIEN.md); xác nhận mốc chính thức với người hướng dẫn vẫn ghi riêng tại phiếu M2.
-
-### Quy tắc dùng cho bản mô phỏng
-
-Ngày 27/11 đã nhận phần trả lời pháp lý, đối chiếu và cập nhật kỹ thuật theo [bản 0.5](16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md). Phạm vi, quy trình nội bộ và các ngoại lệ còn chờ xác nhận trong [biên bản M2](05_XAC_NHAN_M2.md). Các ví dụ dùng hồ sơ hư cấu; trạng thái đạt của M3 chỉ áp dụng cho quy tắc mô phỏng đã nêu.
-
-| Quyết định | Phương án nhóm dùng để ước tính | Ví dụ hoặc ranh giới |
+| Mã | Kết quả phải quan sát được | Ca kiểm |
 |---|---|---|
-| Q1 · Điều kiện hồ sơ | Nhân viên hoạt động, đúng chi nhánh, đủ minh chứng đến hết ngày làm thực cuối. IfSG kiểm nguồn cấp, ngày cấp không hồi tố; ban đầu đối chiếu 3 tháng lịch với `first_food_activity_on`; hướng dẫn lại có hồ sơ tham gia và tối đa 24 tháng. | Ngày làm thực phẩm lần đầu có thể ở doanh nghiệp trước; thiếu thì trả `NEED_DATA`. BEP mẫu bổ sung `LMHV_SCHULUNG` không có hạn cố định. `GIAY_BEP` là giấy nội bộ hư cấu. |
-| Q2 · Ngày làm và nghỉ | Tối đa 480 phút làm thực/ca và trong các cửa sổ 24 giờ từ đầu ca liên quan ở mọi chi nhánh; nghỉ giữa hai ca ít nhất 660 phút. Cộng toàn bộ các khoảng nghỉ; kiểm tối thiểu 30 phút khi làm trên 6 giờ, 45 phút khi trên 9 giờ, mỗi đoạn ít nhất 15 phút và không làm liên tục quá 6 giờ. | Giới hạn 24 giờ là quy tắc mô phỏng. Chưa mở 10 giờ, bình quân, ca gãy hoặc nghỉ 10 giờ có bù. `ShiftBreak` lưu nhiều lần nghỉ, hai trường nghỉ cũ giữ để tương thích. |
-| Q3 · Chủ nhật | Quy tắc DT05 lấy `ceil(15 × S_kỳ / S_năm)`, trong đó S_kỳ là số Chủ nhật từ ngày vào làm đến hết năm và S_năm là số Chủ nhật cả năm. Chỉ yêu cầu lịch nền trong kỳ; thiếu hàng trả `NEED_DATA` với mã `SUNDAY_DATA_MISSING`. | Vào làm 01/06/2026 có 30/52 Chủ nhật, cần ít nhất 9 ngày nghỉ; đủ năm cần 15. Không tự tính ngày trước khi vào làm là nghỉ. Nghỉ bù, ngày lễ và ngoại lệ còn ngoài phạm vi tự kiểm; công thức mô phỏng cần được đơn vị xác nhận. |
-| Q4 · Công bố | Công bố khi đủ người và điều kiện. Với ca tương lai đã công bố, người mất điều kiện chuyển `ACTION_REQUIRED`; HR có thể khôi phục trước khi bị gỡ. Quản lý/Điều phối được giao gỡ người, thêm người thay, giảm định biên hoặc hủy có lý do; thay người chỉ xác nhận sau công bố cập nhật. | Giữ lịch sử bằng `ShiftEvent`, token chặn biểu mẫu cũ. Giờ, vị trí của ca đã công bố không sửa bằng form ca nháp. Người có ca bị khóa/gỡ/hủy thấy thông báo trong lịch cá nhân. |
-| Q5 · Hoán đổi | Chủ ca bật Sẵn sàng đổi; một người gửi, đối tác xác nhận rồi quản lý/Điều phối duyệt. Hai ca khác nhau, cùng chi nhánh, còn tương lai và đã công bố. Các URL cũ gọi cùng dịch vụ, không bỏ qua bước xác nhận. | `WAITING_PARTNER` chưa đổi lịch; đồng ý sang `PENDING`, đối tác từ chối sang `DECLINED`. Khi duyệt kiểm lại chủ sở hữu và điều kiện cả hai; lỗi giữ lịch và đơn chờ, duyệt lặp giữ quyết định đã ghi. |
-| Q6 · Phạm vi quản lý | HR ghi hồ sơ/minh chứng/lịch nền; quản lý đọc hồ sơ trong phạm vi; quản lý và Điều phối được giao ghi lịch và quyết định đổi. Nhân viên chỉ thao tác ca của mình và đơn có liên quan. | Nhân viên có thể nhận ca nhiều chi nhánh. Điều phối và quản lý ngoài chi nhánh chủ quản nhận lý do tối thiểu, không nhận chi tiết minh chứng. Superuser cài đặt tách khỏi tài khoản kiểm thử nghiệp vụ. |
+| YC01 | Đăng nhập đúng vai trò/phạm vi; người ngoài bị chặn đọc lẫn ghi; tài khoản nhiều vai trò vẫn mở được đơn cá nhân liên quan. | T08, T11, T19, T20 |
+| YC02 | HR lưu hồ sơ với mã, tên, chi nhánh chính/nơi được nhận ca, ngày vào làm, ngày sinh, trạng thái, mốc làm thực phẩm lần đầu và căn cứ đặc thù. Form cũ không ghi đè bản mới. | T11, T20, T26 |
+| YC03 | Chứng từ đúng loại, hiệu lực suốt ca; IfSG ban đầu đúng nguồn, không hồi tố và trong 3 tháng lịch trước lần đầu làm thực phẩm. Cảnh báo cùng căn cứ với phân ca. | T02, T13, T18 |
+| YC04 | IfSG nhắc lại có hồ sơ tham gia, trần 24 tháng; LMHV không áp hạn luật cố định, có thể miễn bằng căn cứ bằng nghề tương đương. Mặc định chỉ 3 loại, mục riêng theo chi nhánh/vị trí. | T03, T18, T20 |
+| YC05 | Quản lý/Điều phối tạo ca một vị trí, số người, giờ Berlin, nhiều lần nghỉ; tạo ca tương tự, xem Sổ ca/Lịch tuần. | T01, T12 |
+| YC06 | Đánh giá trước khi thêm/gỡ người, không vượt sức chứa/trùng người/sai nơi nhận ca; người thay trên ca mở chờ công bố cập nhật. | T01, T04, T14, T27 |
+| YC07 | Người lớn tối đa 10 h/24 h; >8 h chỉ khi có kỳ bình quân đầy đủ đạt 8 h/ngày làm việc. Nghỉ nội ca/giữa ca, lao động đêm và giờ nơi khác cùng tham gia kiểm. | T05, T06, T13, T21, T22, T26 |
+| YC08 | Quỹ Chủ nhật 15 ngày/năm theo tỷ lệ kỳ làm việc; 10 ngày chỉ có căn cứ thỏa ước tại chi nhánh và nhân viên. Thiếu lịch nền trả NEED_DATA. Theo dõi nghỉ bù Chủ nhật/lễ và lịch lễ 16 bang. | T07, T23, T24 |
+| YC09 | Kiểm lại toàn ca khi công bố. Người mất điều kiện được đánh dấu; HR khôi phục hoặc quản lý thay người. Chỉ OPERATIONS giảm định biên/hủy ca đã công bố. Lưu lịch sử và thông báo lịch cá nhân. | T01, T08, T12, T20 |
+| YC10 | Chủ động chia sẻ ca tương lai đã công bố; gửi đề nghị cùng chi nhánh → WAITING_PARTNER; đúng đối tác đồng ý → PENDING, từ chối → DECLINED. | T09, T15, T19 |
+| YC11 | Duyệt kiểm hai lịch dự kiến và chủ sở hữu mới nhất; đổi cả hai phân công cùng quyết định trong một giao dịch. Lặp, lỗi giữa hai lần ghi hoặc đơn cũ không đổi lịch sai. | T09, T10, T14, T15 |
+| YC12 | Nhân viên sửa liên hệ/tự khai, tệp JPG/PNG/PDF ≤5 MB tùy chọn. HR chi nhánh gốc duyệt đúng một lần tạo Evidence; trả lại có lý do. Manager không duyệt theo chuẩn mới. | T16, T20 |
+| YC13 | Xóa ca nháp có xem trước người bị ảnh hưởng và một xác nhận; token/giao dịch bảo vệ ca có thay đổi hoặc lịch sử. | T17 |
+| YC14 | HR quản lý kỳ bình quân 24 tuần/6 tháng hoặc 4 tuần/1 tháng, khai báo giờ nơi khác và khoảng nghỉ bù; mỗi lưu kiểm lại ca đã công bố. | T21–T26, T28 |
+| YC15 | Nhân viên đăng ký ca đã công bố mở lại còn chỗ; quản lý chọn hoặc từ chối có lý do, kiểm lại điều kiện/sức chứa; chọn xong cần công bố cập nhật. | T27, T28 |
 
-**Căn cứ để người phụ trách đối chiếu.** ArbZG §§3–5 có điều kiện về thời lượng, nghỉ giữa giờ và nghỉ sau ngày làm việc. §§10–12 đề cập làm Chủ nhật, nghỉ bù và ngoại lệ. IfSG §43 phân biệt chứng nhận ban đầu và hướng dẫn định kỳ của người sử dụng lao động. Đề xuất ở Q1–Q3 giản lược các nội dung này cho bài thực tập. Trong cuộc họp, ghi rõ phạm vi nào được chấp nhận và ai xác minh ngày hiệu lực hồ sơ. [ArbZG](https://www.gesetze-im-internet.de/arbzg/ArbZG.pdf) · [IfSG §43](https://www.gesetze-im-internet.de/ifsg/__43.html)
+## Quy tắc Q1–Q6 hiện hành
 
-### Yêu cầu chất lượng
+| Mục | Quyết định áp dụng |
+|---|---|
+| Q1 · Hồ sơ | `IFSG_DAU`, `IFSG_NHAC`, `LMHV_SCHULUNG`; không còn GIAY_BEP/PCCC bắt buộc mặc định. HR xác minh; thiếu ngày sinh/mốc/bang không tự suy đoán. Giấy tương lai không che cảnh báo hiện tại. |
+| Q2 · Giờ và nghỉ | Khoảng [bắt đầu, kết thúc), trừ các đoạn nghỉ ≥15 phút; tính phút thực UTC. Người lớn ≤10 h/24 h; >8 h cần kỳ bình quân xác nhận đủ dữ liệu. Nghỉ 30 phút khi >6–9 h, 45 phút khi >9 h; không quá 6 h liên tục. Giữa ca 11 h, ngoại lệ nhà hàng ≥10 h với khoản bù ≥12 h trong 4 tuần. |
+| Q3 · Chủ nhật/lễ | `ceil(quỹ × số Chủ nhật trong kỳ làm việc / số Chủ nhật năm)`; mặc định quỹ 15. Làm Chủ nhật sinh khoản nghỉ bù 2 tuần; lễ ngày thường 8 tuần. Khoảng 35 h chứa trọn ngày nghỉ Berlin, không giao giờ làm. Quỹ 10 cần căn cứ thỏa ước cả chi nhánh/hồ sơ. |
+| Q4 · Công bố | Nháp → công bố khi đủ người và hợp lệ. Ca tương lai mất điều kiện đánh dấu ACTION_REQUIRED; gỡ mở lại OPEN, người thay PENDING tới công bố cập nhật. Manager thay người; chỉ Operations giảm/hủy. |
+| Q5 · Đổi ca | Hai ca khác nhau, cùng chi nhánh, tương lai, đã công bố; đối tác đồng ý trước quản lý; kiểm và ghi cả hai người nguyên tử dưới ScheduleGate. |
+| Q6 · Quyền | HR xác minh hồ sơ/tệp và dữ liệu bù; Manager/Operations ghi lịch theo phạm vi; nhân viên tự thao tác phần mình. Chi nhánh nhận người chỉ thấy điều kiện tối thiểu. |
 
-| Mã | Điều cần bảo đảm | Cách nghiệm thu đề xuất |
-|---|---|---|
-| CL01 | Tài khoản nhân viên chỉ đọc được lịch phù hợp. Thông báo lỗi liên chi nhánh chỉ tiết lộ thông tin cần thiết. | Chạy T08, T11 với hai tài khoản và hai chi nhánh. |
-| CL02 | Một thao tác duyệt có hiệu lực tối đa một lần. Hai yêu cầu đến đồng thời vẫn giữ đúng sức chứa và người nhận ca. | Chạy T14 trên hai phiên SQL Server độc lập và xem lại dữ liệu sau giao dịch. |
-| CL03 | Lưu được ai công bố, ai duyệt/từ chối, lúc nào và phân công nào đã đổi. | Theo một đơn từ trước khi gửi đến sau khi xử lý ở T09/T10. |
-| CL04 | Cài đặt lặp lại được từ repo, migration và dữ liệu giả lập trên hai máy. | M5 đối chiếu số nhân viên, số chi nhánh và kết quả T01/T02 trên cả hai máy. |
-| CL05 | Người dùng biết vì sao bị chặn và bước tiếp theo. Lịch hiển thị giờ Đức, ngày qua đêm và số chỗ còn thiếu bằng chữ/số. | Chung đưa T02, T07, T13 cho người thử. Họ chỉ ra được trường nào cần sửa và ca nào chưa công bố. |
-| CL06 | Tệp minh chứng nằm ngoài vùng public; mỗi lần tải kiểm người sở hữu hoặc phạm vi duyệt. Chỉ nhận JPG, PNG, PDF tối đa 5 MB và kiểm chữ ký tệp phía máy chủ. | Kiểm T16 và `test_self_service`; thử tải tệp bằng tài khoản ngoài chi nhánh. |
+Lao động đêm dùng khung 23–06 (bánh mì 22–05), >2 h/đêm; cờ HR hoặc ≥48 đêm/năm dùng kỳ ngắn khi >8 h. Dưới 18: 8 h/ngày, 40 h/tuần, 5 ngày/tuần, nghỉ giữa ca 12 h; nghỉ 30 phút khi >4,5 h và 60 phút khi >6 h, không quá 4,5 h liên tục. Dưới 15 chặn luồng lao động thường. Mặc định 06–20; từ 16 tuổi đến 22 trong nhà hàng chỉ trong khoảng HR xác nhận không bị hạn chế buổi học; các ngày lễ cấm và ít nhất 2 Chủ nhật nghỉ/tháng được kiểm.
+
+## Chất lượng và ranh giới
+
+| Mã | Tiêu chí |
+|---|---|
+| CL01 | Quyền GET/POST/dịch vụ nhất quán; không lộ lịch/giấy tờ ngoài quyền. |
+| CL02 | Atomic + ScheduleGate(id=1); sức chứa, chống duyệt lặp và xung đột hai phiên SQL. |
+| CL03 | Giữ lịch sử quyết định, nguồn nghỉ bù, chủ sở hữu gốc, người/thời điểm xác minh. |
+| CL04 | Migration 0011, seed lặp/rollback và import SQL cài mới/kiểm cấu trúc; .env riêng, không ghi đè dữ liệu đang dùng. |
+| CL05 | Lỗi có mã/lý do/hướng xử lý, giờ Berlin/DST rõ; kiểm dữ liệu thực sau tải lại. |
+| CL06 | Tệp private kiểm chữ ký/5MB và quyền mỗi lần tải; no-store/nosniff. |
+
+Lịch lễ hỗ trợ 2020–2099; các ngày lễ địa phương cần HR chọn đúng cờ. Kỳ bình quân chỉ mở khi HR xác nhận đủ khai báo toàn kỳ, hệ thống tính lịch hiện có và chặn khi tổng vượt hạn. Các thỏa ước đặc biệt khác, điều động khẩn cấp, chấm công, tính lương và tối ưu tự động chưa thuộc đặc tả này. [Lựa chọn kỹ thuật và nguồn chính thức](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md#lựa-chọn-kỹ-thuật-và-ranh-giới).

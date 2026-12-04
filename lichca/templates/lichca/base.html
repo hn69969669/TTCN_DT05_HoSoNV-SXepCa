@@ -25,6 +25,7 @@
                 <span class="nav-label">{% include "lichca/components/icon.html" with icon="schedule" %}Lịch &amp; điều phối</span>
                 <a href="{% url 'lichca:shift_list' %}" data-shift-navigation>{% include "lichca/components/icon.html" with icon="schedule" %}<span>Ca làm việc</span></a>
                 <a href="{% url 'lichca:swap_management' %}">{% include "lichca/components/icon.html" with icon="swap" %}<span>Duyệt đổi ca</span></a>
+                <a href="{% url 'lichca:open_claims' %}">Đăng ký ca mở</a>
             </div>
             {% endif %}
             {% if can_manage_hr or can_manage_shifts or can_review_evidence %}
@@ -32,6 +33,7 @@
                 <span class="nav-label">{% include "lichca/components/icon.html" with icon="people" %}Nhân sự &amp; hồ sơ</span>
                 {% if can_manage_hr or can_manage_shifts %}<a href="{% url 'lichca:employee_list' %}">{% include "lichca/components/icon.html" with icon="people" %}<span>Nhân sự</span></a>{% endif %}
                 {% if can_review_evidence %}<a href="{% url 'lichca:evidence_queue' %}" data-evidence-navigation>{% include "lichca/components/icon.html" with icon="document" %}<span>Xác nhận hồ sơ</span></a>{% endif %}
+                {% if can_manage_hr %}<a href="{% url 'lichca:custom_types' %}">Chứng từ &amp; chính sách</a>{% endif %}
             </div>
             {% endif %}
             {% if user.employee_profiles.exists %}
@@ -39,6 +41,7 @@
                 <span class="nav-label">{% include "lichca/components/icon.html" with icon="user" %}Không gian của tôi</span>
                 <a href="{% url 'lichca:personal_schedule' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="schedule" %}<span>Lịch của tôi</span></a>
                 <a href="{% url 'lichca:swap_list' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="swap" %}<span>Đơn đổi ca</span></a>
+                <a href="{% url 'lichca:open_shifts' %}" data-category="schedule">Ca mở &amp; nghỉ bù</a>
                 <a href="{% url 'lichca:my_profile' %}" data-category="people">{% include "lichca/components/icon.html" with icon="user" %}<span>Hồ sơ của tôi</span></a>
             </div>
             {% endif %}

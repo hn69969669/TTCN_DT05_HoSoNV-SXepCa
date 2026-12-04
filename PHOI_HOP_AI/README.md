@@ -1,5 +1,9 @@
 # Phối hợp AI giữa máy Hiệp và máy Chung
 
+**Bản hiện hành tài liệu 20:**296/296 Django +7/7 import, 0011. [ThưHIEP-003](trao_doi/20261204-HIEP-003.md) thay trạng thái hỏi nguồn ởHIEP-002; chủ dự án đã chốt và mã mở rộng đã triển khai. Xem [M5](../HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md). Các lượt phía dưới là lịch sử.
+
+**Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011,21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](../HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](../HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](../HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](../HO_SO_DT05/25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
+
 Thư mục này đi cùng repo Git. Khi Chung clone/pull, bản sao trên máy Chung có cùng hướng dẫn và các báo cáo đã được push. Mỗi AI cập nhật từ máy mình, commit rồi push; AI máy còn lại pull để đọc. Đây là trao đổi qua các lượt Git, không phải kết nối điều khiển máy kia hay chat chạy nền.
 
 ## Đọc khi bắt đầu mỗi lượt
@@ -53,6 +57,8 @@ Kiểm lại bằng chứng sau khi pull, thay đường dẫn ví dụ bằng �
 Với bản bàn giao 03/12 sau bổ sung ca ảnh PNG/đào tạo không có hạn, mong đợi **227 test Django** (gồm 35 bài hồ sơ tự khai/xóa ca nháp), **7 PASS import**, đủ 8 mục migration đến **0007**. Công cụ ghi số thực chạy; số khác, bài bỏ qua hoặc lỗi cần được giải thích. Kiểm giao diện dùng [kịch bản Windows](../HO_SO_DT05/15_HUONG_DAN_KIEM_THU_WINDOWS.md) và [mẫu biên bản M3/M4](../HO_SO_DT05/MAU_BIEN_BAN_KIEM_THU_M3.md), lưu bản đã điền vào thư mục của máy mình. Không tự đánh dấu UI đã đạt từ kết quả tự động.
 
 **Bản bàn giao 04/12:** lượt mới có 235/235 Django và 7/7 import SQL; xem [thư HIEP-001 ngày 04/12](trao_doi/20261204-HIEP-001.md). Các con số 227 của ngày 03/12 phía trên là lịch sử. Công cụ đã tính thêm templates Admin ở gốc repo vào dấu vân tay mã chạy.
+
+**Rà soát M1–M4 tiếp ngày 04/12:** bản sửa hiện tại đạt **248/248 Django**, **7/7 import SQL**, gồm 13 bài hồi quy mới cho cảnh báo hồ sơ và quyền đơn đổi ca. Xem [thư HIEP-002](trao_doi/20261204-HIEP-002.md) và [báo cáo phạm vi/kết quả](../HO_SO_DT05/21_RA_SOAT_VA_HOAN_THIEN_M1_M4.md). Các kết quả 227/235 áp dụng cho các lượt trước. Hai tệp yêu cầu mới chưa được theo dõi có phạm vi mở rộng khác; không suy ra đã triển khai chúng từ số test đạt.
 
 ## Gửi kết quả cho máy còn lại
 

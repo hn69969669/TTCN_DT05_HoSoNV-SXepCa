@@ -1,0 +1,4 @@
+{% extends "lichca/base.html" %}{% block title %}Duyệt đăng ký ca mở{% endblock %}
+{% block content %}<h1>Duyệt đăng ký ca mở</h1>
+{% for claim in claims %}<section class="panel"><h2><a href="{% url 'lichca:shift_detail' claim.shift.pk %}">{{ claim.shift.code }}</a> · {{ claim.employee.code }}</h2><p>{{ claim.get_status_display }} {{ claim.reason }}</p>
+{% if claim.status == 'PENDING' %}<form method="post" class="entry-form">{% csrf_token %}<input type="hidden" name="claim" value="{{ claim.pk }}"><label for="reason-{{ claim.pk }}">Lý do khi từ chối</label><input id="reason-{{ claim.pk }}" name="reason" maxlength="500"><button name="action" value="approve">Chọn người này</button><button name="action" value="reject">Từ chối</button></form>{% endif %}</section>{% empty %}<p>Chưa có đăng ký trong phạm vi quản lý.</p>{% endfor %}{% endblock %}

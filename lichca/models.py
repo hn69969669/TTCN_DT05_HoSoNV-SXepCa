@@ -16,6 +16,8 @@ from .private_files import PrivateEvidenceStorage, attachment_path, validate_att
 SHIFT_TIME_FIELDS = ("start_at", "end_at", "break_start", "break_end")
 DRAFT_SCHEDULE_FIELDS = (*SHIFT_TIME_FIELDS, "required_count")
 EMPLOYEE_PROFILE_FIELDS = ("display_name", "home_branch", "started_on", "first_food_activity_on", "active")
+EMPLOYEE_PROFILE_FIELDS += ("date_of_birth", "night_worker", "food_qualification_reference", "tariff_reference")
+EMPLOYEE_PROFILE_FIELDS += ("minor_evening_from", "minor_evening_until", "minor_evening_reference")
 EVIDENCE_DETAILS_FIELDS = (
     "evidence_type", "issued_on", "valid_from", "valid_until",
     "issuer_kind", "issuer_name", "participation_documented",
@@ -27,8 +29,39 @@ def assignment_code():
 
 
 class Branch(models.Model):
+    FEDERAL_STATES = [(code, name) for code, name in (
+        ("BW", "Baden-Württemberg"), ("BY", "Bayern"), ("BE", "Berlin"), ("BB", "Brandenburg"),
+        ("HB", "Bremen"), ("HH", "Hamburg"), ("HE", "Hessen"), ("MV", "Mecklenburg-Vorpommern"),
+        ("NI", "Niedersachsen"), ("NW", "Nordrhein-Westfalen"), ("RP", "Rheinland-Pfalz"),
+        ("SL", "Saarland"), ("SN", "Sachsen"), ("ST", "Sachsen-Anhalt"), ("SH", "Schleswig-Holstein"), ("TH", "Thüringen"),
+    )]
     code = models.CharField(max_length=20, unique=True)
     name = models.CharField(max_length=150)
+    federal_state = models.CharField(max_length=2, choices=FEDERAL_STATES, blank=True, default="")
+    restaurant_rest_exception = models.BooleanField(default=False)
+    bakery = models.BooleanField(default=False)
+    local_corpus_christi = models.BooleanField(default=False)
+    local_assumption = models.BooleanField(default=False)
+    augsburg_peace = models.BooleanField(default=False)
+    sunday_minimum = models.PositiveSmallIntegerField(default=15)
+    tariff_reference = models.CharField(max_length=150, blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(sunday_minimum__in=[10, 15]), name="ck_branch_sunday_minimum"),
+            models.CheckConstraint(condition=Q(sunday_minimum=15) | ~Q(tariff_reference=""), name="ck_branch_tariff_reference"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.sunday_minimum not in (10, 15):
+            raise ValidationError({"sunday_minimum": "Chỉ nhận quỹ chuẩn 15 hoặc quỹ có thỏa ước 10 Chủ nhật."})
+        if self.sunday_minimum == 10 and not self.tariff_reference.strip():
+            raise ValidationError({"tariff_reference": "Cần căn cứ thỏa ước tập thể cho quỹ 10 Chủ nhật."})
+        if self.local_assumption and self.federal_state != "BY" or self.augsburg_peace and self.federal_state != "BY":
+            raise ValidationError("Ngoại lệ Mariä Himmelfahrt/Augsburg chỉ áp dụng tại Bayern.")
+        if self.local_corpus_christi and self.federal_state not in {"SN", "TH"}:
+            raise ValidationError("Cờ Fronleichnam địa phương chỉ dùng cho Sachsen/Thüringen; các bang áp dụng toàn bang được tính tự động.")
 
     def __str__(self):
         return f"{self.code} · {self.name}"
@@ -75,6 +108,13 @@ class Employee(models.Model):
     active = models.BooleanField(default=True)
     phone = models.CharField(max_length=30, blank=True, default="")
     contact_email = models.EmailField(blank=True, default="")
+    date_of_birth = models.DateField(null=True, blank=True)
+    night_worker = models.BooleanField(default=False)
+    food_qualification_reference = models.CharField(max_length=150, blank=True, default="")
+    tariff_reference = models.CharField(max_length=150, blank=True, default="")
+    minor_evening_from = models.DateField(null=True, blank=True)
+    minor_evening_until = models.DateField(null=True, blank=True)
+    minor_evening_reference = models.CharField(max_length=150, blank=True, default="")
 
     class Meta:
         constraints = [
@@ -87,6 +127,16 @@ class Employee(models.Model):
 
     def __str__(self):
         return f"{self.code} · {self.display_name}"
+
+    def clean(self):
+        super().clean()
+        if isinstance(self.date_of_birth, date) and isinstance(self.started_on, date) and self.date_of_birth >= self.started_on:
+            raise ValidationError({"date_of_birth": "Ngày sinh phải trước ngày bắt đầu làm việc."})
+        if any((self.minor_evening_from, self.minor_evening_until, self.minor_evening_reference)):
+            if not isinstance(self.minor_evening_from, date) or not isinstance(self.minor_evening_until, date) or not self.minor_evening_reference.strip():
+                raise ValidationError("Cần đủ kỳ và căn cứ lịch học để cho người 16–17 tuổi làm nhà hàng tới 22 giờ.")
+            if self.minor_evening_from > self.minor_evening_until:
+                raise ValidationError({"minor_evening_until": "Kết thúc kỳ xác minh phải từ ngày bắt đầu trở đi."})
 
 
 class EmployeeBranch(models.Model):
@@ -108,6 +158,9 @@ class EvidenceType(models.Model):
     name = models.CharField(max_length=150)
     category = models.CharField(max_length=10, choices=Category.choices)
     expiry_required = models.BooleanField(default=True)
+    is_custom = models.BooleanField(default=False)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.PROTECT)
+    active = models.BooleanField(default=True)
 
     class Meta:
         constraints = [
@@ -551,6 +604,155 @@ class SwapRequest(models.Model):
         ]
         indexes = [
             models.Index(fields=["status", "created_at"], name="ix_swap_status_created"),
+        ]
+
+
+class AveragingPeriod(models.Model):
+    class Kind(models.TextChoices):
+        NORMAL_24W = "NORMAL_24W", "24 tuần"
+        NORMAL_6M = "NORMAL_6M", "6 tháng lịch"
+        NIGHT_4W = "NIGHT_4W", "4 tuần cho lao động đêm"
+        NIGHT_1M = "NIGHT_1M", "1 tháng lịch cho lao động đêm"
+
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    start_on = models.DateField()
+    end_on = models.DateField()
+    external_data_complete = models.BooleanField(default=False)
+    reference = models.CharField(max_length=150)
+    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(end_on__gte=F("start_on")), name="ck_average_dates"),
+            models.UniqueConstraint(fields=["employee", "kind", "start_on"], name="uq_average_period"),
+        ]
+
+    def clean(self):
+        from datetime import timedelta
+        from .legal_rules import calendar_months_after
+        super().clean()
+        if isinstance(self.start_on, date) and isinstance(self.end_on, date):
+            if not 1900 <= self.start_on.year <= 9998:
+                raise ValidationError({"start_on": "Ngày bắt đầu nằm ngoài phạm vi tính kỳ bình quân."})
+            months = {self.Kind.NORMAL_6M: 6, self.Kind.NIGHT_1M: 1}
+            if self.kind in months and self.start_on.day != 1:
+                raise ValidationError({"start_on": "Kỳ theo tháng lịch phải bắt đầu ngày 1; dùng kỳ theo tuần nếu cần mốc khác."})
+            expected = (calendar_months_after(self.start_on, months[self.kind]) - timedelta(days=1)
+                        if self.kind in months else self.start_on + timedelta(days=167 if self.kind == self.Kind.NORMAL_24W else 27))
+            if self.end_on != expected:
+                raise ValidationError({"end_on": "Ngày kết thúc phải khớp đúng độ dài kỳ đã chọn, tính cả ngày đầu."})
+
+
+class ExternalWork(models.Model):
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
+    start_at = models.DateTimeField()
+    end_at = models.DateTimeField()
+    break_start = models.DateTimeField(null=True, blank=True)
+    break_end = models.DateTimeField(null=True, blank=True)
+    federal_state = models.CharField(max_length=2, choices=Branch.FEDERAL_STATES)
+    restaurant_rest_exception = models.BooleanField(default=False)
+    reference = models.CharField(max_length=150)
+    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(end_at__gt=F("start_at")), name="ck_external_time"),
+            models.CheckConstraint(condition=Q(break_start__isnull=True, break_end__isnull=True)
+                | Q(break_start__isnull=False, break_end__isnull=False, break_start__gt=F("start_at"), break_end__lt=F("end_at"), break_end__gt=F("break_start")), name="ck_external_break"),
+        ]
+        indexes = [models.Index(fields=["employee", "start_at"], name="ix_external_employee_start")]
+
+    @property
+    def break_intervals(self):
+        return [(self.break_start, self.break_end)] if self.break_start and self.break_end else []
+
+    def clean(self):
+        super().clean()
+        Shift(start_at=self.start_at, end_at=self.end_at, break_start=self.break_start, break_end=self.break_end).clean()
+
+
+class ProtectedRest(models.Model):
+    class Kind(models.TextChoices):
+        SUNDAY = "SUNDAY", "Nghỉ bù Chủ nhật"
+        HOLIDAY = "HOLIDAY", "Nghỉ bù ngày lễ"
+        REST12 = "REST12", "Bù nghỉ ít nhất 12 giờ"
+
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    source_day = models.DateField()
+    rest_on = models.DateField()
+    start_at = models.DateTimeField()
+    end_at = models.DateTimeField()
+    reference = models.CharField(max_length=150)
+    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(end_at__gt=F("start_at")), name="ck_protected_rest_time"),
+            models.UniqueConstraint(fields=["employee", "kind", "source_day"], name="uq_protected_rest_source"),
+        ]
+
+    def clean(self):
+        from datetime import timedelta
+        from .services import local_midnight_utc
+        super().clean()
+        if (self.kind not in self.Kind.values or not isinstance(self.start_at, datetime)
+                or not isinstance(self.end_at, datetime) or not isinstance(self.source_day, date)
+                or not isinstance(self.rest_on, date)):
+            return
+        if any(not 1900 <= value.year <= 9998 for value in (self.start_at, self.end_at, self.source_day, self.rest_on)):
+            raise ValidationError("Mốc nghỉ bù nằm ngoài phạm vi tính lịch.")
+        if timezone.is_naive(self.start_at) or timezone.is_naive(self.end_at):
+            raise ValidationError("Khoảng nghỉ cần có múi giờ.")
+        duration = self.end_at.astimezone(UTC) - self.start_at.astimezone(UTC)
+        minimum = 12 if self.kind == self.Kind.REST12 else 35
+        if duration < timedelta(hours=minimum):
+            raise ValidationError({"end_at": f"Khoảng nghỉ cần ít nhất {minimum} giờ thực tế liên tục."})
+        if self.kind != self.Kind.REST12:
+            zone = timezone.get_default_timezone()
+            if not (self.start_at.astimezone(UTC) <= local_midnight_utc(self.rest_on, zone)
+                    and self.end_at.astimezone(UTC) >= local_midnight_utc(self.rest_on + timedelta(days=1), zone)):
+                raise ValidationError("Nghỉ bù phải chứa trọn ngày lịch đã chọn và nối liền nghỉ giữa ca.")
+        deadline = self.source_day + timedelta(days={self.Kind.SUNDAY: 14, self.Kind.HOLIDAY: 56, self.Kind.REST12: 28}[self.kind])
+        if not self.source_day < self.rest_on < deadline:
+            raise ValidationError({"rest_on": "Ngày bù phải sau ngày nguồn và nằm trong hạn bù (kể cả ngày nguồn)."})
+        if self.kind == self.Kind.SUNDAY and self.source_day.weekday() != 6:
+            raise ValidationError({"source_day": "Nguồn nghỉ bù Chủ nhật phải là Chủ nhật."})
+
+
+class CompensationDebt(models.Model):
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=10, choices=ProtectedRest.Kind.choices)
+    source_key = models.CharField(max_length=100)
+    source_day = models.DateField()
+    due_at = models.DateTimeField()
+    rest = models.ForeignKey(ProtectedRest, null=True, blank=True, on_delete=models.PROTECT)
+    status = models.CharField(max_length=10, choices=[("OPEN", "Chờ bù"), ("FULFILLED", "Đã bố trí bù"), ("OVERDUE", "Quá hạn"), ("VOID", "Nguồn làm đã bỏ")])
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["employee", "kind", "source_key"], name="uq_compensation_source")]
+
+    def get_status_display(self):
+        status = "OVERDUE" if self.status == "OPEN" and self.due_at <= timezone.now() else self.status
+        return {"OPEN": "Chờ bù", "FULFILLED": "Đã bố trí bù", "OVERDUE": "Quá hạn", "VOID": "Nguồn làm đã bỏ"}[status]
+
+
+class OpenShiftClaim(models.Model):
+    shift = models.ForeignKey(Shift, on_delete=models.PROTECT)
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=10, default="PENDING", choices=[("PENDING", "Chờ quản lý"), ("APPROVED", "Đã nhận"), ("REJECTED", "Đã từ chối")])
+    reason = models.CharField(max_length=500, blank=True, default="")
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["shift", "employee"], condition=Q(status="PENDING"), name="uq_open_claim_pending"),
+            models.CheckConstraint(condition=Q(status="PENDING", decided_at__isnull=True, decided_by__isnull=True)
+                                   | Q(status__in=["APPROVED", "REJECTED"], decided_at__isnull=False, decided_by__isnull=False), name="ck_open_claim_decision"),
+            models.CheckConstraint(condition=~Q(status="REJECTED") | ~Q(reason=""), name="ck_open_claim_reason"),
         ]
 
 

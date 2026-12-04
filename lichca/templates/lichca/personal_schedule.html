@@ -75,4 +75,6 @@
     {% else %}
         {% if notices %}<p>Tuần này chưa có ca được xác nhận làm.</p>{% else %}<p>Tuần này chưa có ca đã công bố.</p>{% endif %}
     {% endif %}
+<section class="panel"><h2>Nghỉ bù trong tuần</h2><ul>{% for rest in protected_rests %}<li>{{ rest.get_kind_display }} · {{ rest.start_at|branch_datetime }} – {{ rest.end_at|branch_datetime }}</li>{% empty %}<li>Chưa có ngày bù được bố trí trong tuần.</li>{% endfor %}</ul></section>
+<section class="panel"><h2>Nghỉ cần bù</h2><ul>{% for debt in compensation_debts %}<li>{{ debt.get_kind_display }} · nguồn {{ debt.source_day|date:"d/m/Y" }} · hạn {{ debt.due_at|branch_datetime }} · {{ debt.get_status_display }}</li>{% empty %}<li>Không có khoản đang chờ bù.</li>{% endfor %}</ul></section>
 {% endblock %}

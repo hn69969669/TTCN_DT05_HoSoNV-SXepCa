@@ -9,7 +9,8 @@ from unittest.mock import patch
 from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command, CommandError
+from django.core.management import CommandError
+from .test_support import call_command
 from django.test import SimpleTestCase, TestCase
 from dotenv import dotenv_values
 

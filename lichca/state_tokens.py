@@ -75,6 +75,13 @@ def employee_state(employee, workplace_ids=None):
         "started_on": employee.started_on.isoformat(),
         "first_food_activity_on": employee.first_food_activity_on.isoformat() if employee.first_food_activity_on else None,
         "active": employee.active,
+        "date_of_birth": str(employee.date_of_birth) if employee.date_of_birth else None,
+        "night_worker": employee.night_worker,
+        "food_qualification_reference": employee.food_qualification_reference,
+        "tariff_reference": employee.tariff_reference,
+        "minor_evening_from": str(employee.minor_evening_from) if employee.minor_evening_from else None,
+        "minor_evening_until": str(employee.minor_evening_until) if employee.minor_evening_until else None,
+        "minor_evening_reference": employee.minor_evening_reference,
         "workplaces": sorted(workplace_ids),
     }
 

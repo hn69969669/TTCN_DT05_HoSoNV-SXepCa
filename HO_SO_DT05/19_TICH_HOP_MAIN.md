@@ -1,5 +1,7 @@
 # Tích hợp lập ca và đổi ca vào main
 
+**Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011,21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
+
 Ngày 28/11/2026 · Nhóm N01.
 
 ## Hai đầu nhánh được ghép
@@ -139,3 +141,7 @@ Lượt chốt trên `hiepnh` từ **20:04:02 đến 20:10:50 ngày 03/12/2026 (
 ## Giao diện Sổ ca và Lịch tuần, chốt kiểm chứng 04/12/2026
 
 Đã triển khai khung làm việc theo vai trò, Sổ ca mặc định và ghi nhớ chế độ xem trong phiên, Lịch tuần với bộ chọn ngày trên điện thoại, cùng phần phân công ưu tiên người đủ điều kiện. Đủ 232 ID kiểm thử SQL có kết quả đạt qua lượt ghi nhận 215 bài và lượt chạy tiếp 17 bài. Bốn lượt chụp Sổ ca/Lịch tuần mới đã qua kiểm tra sau khi khôi phục cách ghi khoảng ngày và số người thiếu. Chi tiết nguồn, điều kiện kết nối SQL và giới hạn kiểm chứng ở [báo cáo giao diện](20_THIET_KE_LAI_GIAO_DIEN.md).
+
+## Rà soát toàn bộ M1–M4 ngày 04/12/2026
+
+[Báo cáo rà soát 21](21_RA_SOAT_VA_HOAN_THIEN_M1_M4.md) đối chiếu từng mốc, YC01–YC11 và CL01–CL05; sửa cảnh báo hồ sơ chưa hiệu lực/căn cứ IfSG và quyền đơn đổi ca cá nhân khi có thêm vai trò chi nhánh. Báo cáo ghi kết quả kiểm mới, manifest mã chạy và phần còn chờ xác nhận M1/M2/kiểm độc lập máy Chung. Các số liệu ở những mục trên giữ làm lịch sử của đúng lượt tương ứng.

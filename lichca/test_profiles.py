@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
-from django.core.management import call_command
+from .test_support import call_command
 from django.db import IntegrityError, connection
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
@@ -24,6 +24,10 @@ def profile_data(employee=None, **changes):
         "started_on": employee.started_on.isoformat() if employee else "2026-11-20",
         "first_food_activity_on": employee.first_food_activity_on.isoformat() if employee and employee.first_food_activity_on else "",
         "active": "on",
+        "date_of_birth": employee.date_of_birth.isoformat() if employee and employee.date_of_birth else "1990-01-01",
+        "night_worker": "on" if employee and employee.night_worker else "",
+        "food_qualification_reference": employee.food_qualification_reference if employee else "",
+        "tariff_reference": employee.tariff_reference if employee else "",
         **({"expected_state": employee_edit_token(employee)} if employee is not None else {}),
         **changes,
     }

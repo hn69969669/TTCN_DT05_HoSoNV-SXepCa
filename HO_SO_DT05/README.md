@@ -1,5 +1,9 @@
 # Hồ sơ trình duyệt M2 DT05
 
+**Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011, 21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
+
+**Điểm đọc hiện hành ngày 04/12/2026:** [rà soát và hoàn thiện M1–M4](21_RA_SOAT_VA_HOAN_THIEN_M1_M4.md), [yêu cầu](02_YEU_CAU.md), [thiết kế](03_THIET_KE.md), [nghiệm thu](04_NGHIEM_THU.md) và [bước tiếp theo](06_BUOC_TIEP_THEO.md). Báo cáo 21 ghi các lỗi đã sửa, kiểm thử chốt và điều kiện thực tế còn thiếu để đóng từng mốc. Số 227/235 và trạng thái working tree trong các đoạn ngày trước bên dưới chỉ áp dụng cho đúng lượt lịch sử được dẫn.
+
 **Bản triển khai hiện hành, đối chiếu ngày 03/12/2026.** Dùng [yêu cầu chi tiết](02_YEU_CAU.md), [thiết kế](03_THIET_KE.md), [kịch bản nghiệm thu](04_NGHIEM_THU.md) và [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md) đã đồng bộ với bản tích hợp 0007. Phần Hiệp đạt **227/227 kiểm Django**, gồm 35 bài mới cho hồ sơ tự khai/xóa ca nháp, và **7/7 kiểm import**; [kết quả, nâng cấp database và việc còn chờ](19_TICH_HOP_MAIN.md#bổ-sung-hồ-sơ-tự-khai-và-xóa-ca-nháp-ngày-03122026). Kế hoạch và quyết định triển khai ở [bản bàn giao](KE_HOACH_AI_CA_NHAP_HO_SO_GIAO_DIEN.md).
 
 Các mốc 0.3–0.7 dưới đây ghi lịch sử hồ sơ và phản hồi. Bản đặc tả rút gọn Word/PDF cùng bộ sơ đồ xuất trước đó là bản lưu của đợt soạn tương ứng; dùng các tài liệu hiện hành ở đoạn trên để kiểm bản tích hợp. Việc đã chuẩn bị hồ sơ không thay cho xác nhận M2 hay minh chứng máy Chung.

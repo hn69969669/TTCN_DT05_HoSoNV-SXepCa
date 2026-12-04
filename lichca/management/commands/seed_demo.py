@@ -9,6 +9,7 @@ class Command(BaseCommand):
     help = "Import fictional DT05 data atomically; --full supplies 5+ rows per business table."
 
     def add_arguments(self, parser):
+        parser.add_argument("--include-custom-demo", action="store_true", help="Explicit historical custom-certificate fixture for regression comparisons; not the standard dataset.")
         parser.add_argument("--manager", help="Existing local username; full demo defaults to quanly01.")
         parser.add_argument("--full", action="store_true", help="Include accounts, additional branches and swap history.")
         parser.add_argument("--allow-published-drafts", action="store_true", help="Preserve demo drafts published in the app.")
@@ -22,7 +23,7 @@ class Command(BaseCommand):
         manager = options["manager"] or (default_manager() if full else None)
         if not manager:
             raise CommandError("Basic seed requires --manager with an existing local username.")
-        rows = build_dataset(full=full, manager=manager)
+        rows = build_dataset(full=full, manager=manager, include_custom_demo=options["include_custom_demo"])
         created, attached = sync_dataset(
             rows, manager=manager, write=True, attach_users=full,
             allow_published_drafts=options["allow_published_drafts"],

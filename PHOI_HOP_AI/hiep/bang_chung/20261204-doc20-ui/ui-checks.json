@@ -1,0 +1,34 @@
+{
+  "checks": [
+    {
+      "overflow": false,
+      "rest": true,
+      "scrollWidth": 1012,
+      "shift": true,
+      "url": "http://127.0.0.1:8036/lich-cua-toi/?tuan=2026-12-07",
+      "width": 1024
+    },
+    {
+      "overflow": false,
+      "rest": true,
+      "scrollWidth": 372,
+      "shift": true,
+      "url": "http://127.0.0.1:8036/lich-cua-toi/?tuan=2026-12-07",
+      "width": 384
+    },
+    {
+      "overflow": false,
+      "rest": true,
+      "scrollWidth": 308,
+      "shift": true,
+      "url": "http://127.0.0.1:8036/lich-cua-toi/?tuan=2026-12-07",
+      "width": 320
+    }
+  ],
+  "hr": {
+    "overflow": false,
+    "text": true,
+    "url": "http://127.0.0.1:8036/nhan-su/1/quy-tac/?kind=rest",
+    "width": 312
+  }
+}

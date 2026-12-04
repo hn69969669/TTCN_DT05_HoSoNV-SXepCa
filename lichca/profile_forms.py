@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from .models import Employee, Evidence, EvidenceSubmission, EvidenceType
 from .profile_services import contact_token, review_token, submission_token
@@ -39,7 +40,9 @@ class EvidenceSubmissionForm(forms.ModelForm):
     def __init__(self, *args, employee, renewal=None, previous=None, category=None, **kwargs):
         kwargs["instance"] = EvidenceSubmission(employee=employee, renewal_of=renewal)
         super().__init__(*args, **kwargs)
-        queryset = EvidenceType.objects.order_by("category", "code")
+        queryset = EvidenceType.objects.filter(active=True).filter(
+            Q(branch__isnull=True) | Q(branch__in=employee.employeebranch_set.values("branch_id"))
+        ).order_by("category", "code")
         if category in EvidenceType.Category.values:
             queryset = queryset.filter(category=category)
         self.fields["evidence_type"].queryset = queryset

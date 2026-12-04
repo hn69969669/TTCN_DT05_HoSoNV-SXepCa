@@ -19,6 +19,10 @@ def hr_branches(user):
     return _branches_for(user, (ManagerBranch.Role.HR,))
 
 
+def operations_branches(user):
+    return _branches_for(user, (ManagerBranch.Role.OPERATIONS,))
+
+
 def managed_shifts(user):
     return Shift.objects.filter(branch__in=managed_branches(user))
 
@@ -36,13 +40,12 @@ def hr_profiles(user):
 
 
 def reviewable_submissions(user):
-    # Approval is a separate capability; a manager still cannot edit HR fields.
-    return EvidenceSubmission.objects.filter(employee__in=managed_profiles(user))
+    return EvidenceSubmission.objects.filter(employee__in=hr_profiles(user))
 
 
 def visible_submissions(user):
     return EvidenceSubmission.objects.filter(
-        Q(employee__user_id=user.pk) | Q(employee__in=managed_profiles(user)),
+        Q(employee__user_id=user.pk) | Q(employee__in=hr_profiles(user)),
     ) if user.is_active else EvidenceSubmission.objects.none()
 
 

@@ -31,10 +31,13 @@ class SeedRow:
     create_only: dict = field(default_factory=dict)
 
 
-def build_dataset(*, full=False, manager="quanly01"):
+def build_dataset(*, full=False, manager="quanly01", include_custom_demo=False):
     root = Path(settings.BASE_DIR) / "HO_SO_DT05"
-    data = json.loads((root / "du_lieu_mau.json").read_text(encoding="utf-8"))
-    extra = json.loads((root / "du_lieu_mau_mo_rong.json").read_text(encoding="utf-8")) if full else {}
+    if include_custom_demo:
+        root = Path(settings.BASE_DIR) / "lichca" / "fixtures"
+    prefix = "legacy_" if include_custom_demo else ""
+    data = json.loads((root / (prefix + "du_lieu_mau.json")).read_text(encoding="utf-8"))
+    extra = json.loads((root / (prefix + "du_lieu_mau_mo_rong.json")).read_text(encoding="utf-8")) if full else {}
     rows = []
     user_model = get_user_model()
 
@@ -66,9 +69,9 @@ def build_dataset(*, full=False, manager="quanly01"):
             })
 
     for i, code in enumerate(data["branches"], 1):
-        add(Branch, f"Branch:{code}", {"code": code}, {"name": f"Chi nhánh mẫu {i}"})
+        add(Branch, f"Branch:{code}", {"code": code}, {"name": f"Chi nhánh mẫu {i}", **data.get("branch_policies", {}).get(code, {})})
     for row in extra.get("branches", []):
-        add(Branch, f"Branch:{row['code']}", {"code": row["code"]}, {"name": row["name"]})
+        add(Branch, f"Branch:{row['code']}", {"code": row["code"]}, {"name": row["name"], **extra.get("branch_policies", {}).get(row["code"], {})})
     for code in data["positions"]:
         add(Position, f"Position:{code}", {"code": code}, {"name": "Bếp"})
     for row in extra.get("positions", []):
@@ -87,6 +90,7 @@ def build_dataset(*, full=False, manager="quanly01"):
             "display_name": row["display_name"], "home_branch": Ref(f"Branch:{row['home_branch']}"),
             "started_on": date.fromisoformat(row["started_on"]), "active": row["active"],
             "first_food_activity_on": date.fromisoformat(row["first_food_activity_on"]) if row.get("first_food_activity_on") else None,
+            "date_of_birth": date.fromisoformat(row["date_of_birth"]) if row.get("date_of_birth") else None,
         }
         if full:
             values["user"] = user(row["user"])
@@ -99,7 +103,7 @@ def build_dataset(*, full=False, manager="quanly01"):
     for row in data["evidence_types"] + extra.get("evidence_types", []):
         add(EvidenceType, f"EvidenceType:{row['code']}", {"code": row["code"]}, {
             "name": row.get("name", row["code"]), "category": row["category"],
-            "expiry_required": row["expiry_required"],
+            "expiry_required": row["expiry_required"], "is_custom": row["code"] not in {"IFSG_DAU", "IFSG_NHAC", "LMHV_SCHULUNG"},
         })
     for code, requirements in (data["position_requirements"] | extra.get("position_requirements", {})).items():
         for evidence in requirements:
@@ -187,9 +191,9 @@ def default_manager():
     published_sample = Shift.objects.filter(code="CA03", status=Shift.Status.PUBLISHED).select_related("published_by").first()
     if published_sample is not None:
         return published_sample.published_by.username
-    owners = list(Evidence.objects.filter(reference="NV01-GIAY_BEP").select_related("verified_by")[:2])
+    owners = list(Evidence.objects.filter(reference="NV01-IFSG_DAU").select_related("verified_by")[:2])
     if len(owners) > 1:
-        raise CommandError("Evidence:NV01-GIAY_BEP: duplicate import key.")
+        raise CommandError("Evidence:NV01-IFSG_DAU: duplicate import key.")
     return owners[0].verified_by.username if owners else "quanly01"
 
 
@@ -314,7 +318,7 @@ def table_counts(*, full=False):
     counts = []
     for model in models:
         count = model.objects.count()
-        minimum = 1 if model == ScheduleGate else (5 if full else 0)
+        minimum = 1 if model == ScheduleGate else (3 if model == EvidenceType and full else (5 if full else 0))
         if count < minimum or (model == ScheduleGate and count != 1):
             raise CommandError(f"{model._meta.db_table}: {count} records; requires {minimum}.")
         counts.append((model._meta.db_table, count, minimum))

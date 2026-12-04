@@ -1,5 +1,21 @@
 # Việc tiếp theo của Hiệp và Chung
 
+## Điểm tiếp tục sau triển khai tài liệu 20 · 04/12/2026
+
+Các gói 1–4 đã có mã/migration/UI và kiểm trên máy Hiệp; [báo cáo 22](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) ghi kết quả hiện hành. Gói 5 có tài liệu người dùng/M5/M6 và slide; kết quả máy Chung/nghiệm thu thực tế chỉ đóng khi có bằng chứng riêng.
+
+| Thứ tự | Người và điều kiện đầu vào | Thao tác cuối buổi phải chạy được |
+|---|---|---|
+| 1 | **HR trên máy Hiệp**, dùngDBđã nâng 0011, hồ sơ đang dùng. | Xác minh ngày sinh/bang và dữ liệu cần bù; không giả lập tuổi/bang trên dữ liệu đang dùng để vượtNEED_DATA. Tạo ca tương lai, xếp và công bố hợp lệ. |
+| 2 | **Chung**, nhận đầy đủ working tree/manifest sau khi chủ repo chia sẻ, SQL Server riêng. Theo [15](15_HUONG_DAN_KIEM_THU_WINDOWS.md) và [M5](24_BAO_CAO_KIEM_THU_M5.md), migrate 0011, chạy mứcđầyđủ vàverify. | T21–T28 + đổi ca có đối tác đồng ý chạy trên chính máy Chung; lưu log/ảnh/thư có nguồn và checksum. Không dùng kết quảHiệp thay cho bước này. |
+| 3 | **Hiệp và Chung**, cùng bản đã kiểm, dữ liệu hư cấu tương lai. Dùng [hướng dẫn 23](23_HUONG_DAN_SU_DUNG.md), [báo cáo M6/kịch bản 15 phút](25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). | Tổng duyệt 15 phút và nộp qua kênh thực tế; ghi người/ngày/bản nhận và nhận xét tại [phiếu 05](05_XAC_NHAN_M2.md). Bổ sung nhật ký cá nhân thật. |
+
+Người dùng đã yêu cầu commit/push toàn bộ bản đã kiểm lên main; đối chiếu thư HIEP-003 và SHA thực nhận trong Git. Không tự tuyên bố máy Chung đã nhận hoặc đã gửi cho người hướng dẫn. Các hướng dẫn 0007/GIAY_BEP ở lịch sử phía dưới giữ để đối chiếu phiên bản cũ.
+
+## Lịch sử bàn giao từ ngày 03/12/2026 trở về trước
+
+Các đoạn dưới ghi đúng bối cảnh và kết quả từng lượt cũ; điểm tiếp tục hiện hành nằm ở bảng trên. Những đoạn cũ ghi quản lý nhập/sửa hồ sơ đã được thay bằng quyền HR trong bản hiện hành; dùng ma trận quyền ở tài liệu 02/03 khi thao tác.
+
 **Kênh bàn giao hai máy:** dùng [PHOI_HOP_AI](../PHOI_HOP_AI/README.md) để đọc trạng thái, thu thập bằng chứng gắn commit và gửi phản hồi qua Git. AI máy Chung cập nhật thư mục `chung/`; AI máy Hiệp cập nhật `hiep/`. Thư mới dẫn ID thư trước, không ghi thay kết quả máy kia.
 
 **Điểm tiếp tục sau bổ sung ngày 03/12/2026.** Bộ đầy đủ đạt **227/227 kiểm Django**, gồm 35 bài trong hai module hồ sơ tự khai/xóa ca nháp; import SQL đạt **7/7**. `manage.py check` sạch và `DT05_Demo` đã áp dụng đủ 8 mục migration đến `0007_employee_contact_email_employee_phone_and_more`. Mã làm việc đang trên nền HEAD `dcb5c17` và **chưa commit/push** tại thời điểm ghi. [Bằng chứng chốt](../PHOI_HOP_AI/hiep/bang_chung/20261203-200402-9edf7e/ket_qua.json) đã qua `--verify`. Đặc tả, thiết kế, nghiệm thu và hướng dẫn Windows đã đồng bộ với YC12–YC13, T16–T17. [Chi tiết và nhật ký kiểm](19_TICH_HOP_MAIN.md#bổ-sung-hồ-sơ-tự-khai-và-xóa-ca-nháp-ngày-03122026)
@@ -10,7 +26,7 @@
 
 ## Lịch sử các lần bàn giao trước ngày 03/12
 
-Các mục sau ghi phiên bản và kết quả của từng lượt trước; dùng điểm tiếp tục ngày 03/12 ở trên khi triển khai hiện tại.
+Các mục sau ghi phiên bản và kết quả của từng lượt trước; dùng điểm tiếp tục hiện hành ở đầu tài liệu khi triển khai hiện tại.
 
 **Điểm tiếp tục sau tích hợp main ngày 28/11.** Hiệp bàn giao [bản ghép hai nhánh](19_TICH_HOP_MAIN.md), giữ tổng quan/cảnh báo, mã phân công dễ đọc và luồng lập ca/đổi ca mới. Chung cập nhật cùng commit, chạy migration đến `0006_merge_assignment_codes` bằng SQL Server riêng. Thao tác cuối buổi: tạo ca có hai lần nghỉ, kiểm tổng thời gian rồi gửi, xác nhận và duyệt một đổi ca giữa hai ca tương lai. Ghi minh chứng trên máy Chung.
 

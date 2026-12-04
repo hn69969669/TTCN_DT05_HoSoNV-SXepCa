@@ -3,7 +3,7 @@ from io import StringIO
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
-from django.core.management import call_command
+from .test_support import call_command
 from django.test import Client, TestCase
 from django.urls import reverse
 

@@ -11,6 +11,7 @@ class Command(BaseCommand):
     help = "Read-only verification of schema, constraints and every key in the full DT05 dataset."
 
     def add_arguments(self, parser):
+        parser.add_argument("--include-custom-demo", action="store_true", help="Explicit historical custom-certificate fixture for regression comparisons; not the standard dataset.")
         parser.add_argument("--manager")
         parser.add_argument("--allow-published-drafts", action="store_true", help="Allow demo drafts published in the app.")
         parser.add_argument("--allow-draft-edits", action="store_true", help="Allow changes to the schedule of demo drafts.")
@@ -27,7 +28,7 @@ class Command(BaseCommand):
         with connection.cursor() as cursor:
             cursor.execute(schema_checks(names))
         sync_dataset(
-            build_dataset(full=True, manager=manager), manager=manager,
+            build_dataset(full=True, manager=manager, include_custom_demo=options["include_custom_demo"]), manager=manager,
             allow_published_drafts=options["allow_published_drafts"],
             allow_draft_edits=options["allow_draft_edits"],
             allow_profile_edits=options["allow_profile_edits"],

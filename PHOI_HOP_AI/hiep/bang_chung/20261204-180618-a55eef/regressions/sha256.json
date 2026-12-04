@@ -1,0 +1,30 @@
+[
+  {
+    "file": "alerts-after.txt",
+    "sha256": "0a3f682ca6819b58d3d51dea3337db2adcf8a7f4d32482f7b49abab90fa7bdc2"
+  },
+  {
+    "file": "alerts-before.txt",
+    "sha256": "46f58348d267c2d3f53c1e88c57a9cda17cfb5b1ed9e1662adaada8c375f6810"
+  },
+  {
+    "file": "baseline-tests-windows.txt",
+    "sha256": "c423ba47d25fae09c104df49adb15382f2e144643f75ce1d78bf92f51a70eeb3"
+  },
+  {
+    "file": "coordination-tests.txt",
+    "sha256": "aaea47e97f0ab2f9d2f454dae0a110bb582eb3aa8232b271892b880617b84efa"
+  },
+  {
+    "file": "doc-links.txt",
+    "sha256": "61dcc6ad87faa0f7ea2eb2a5fe355ab7a4a93ba24bb35dab388f41d433c49bc3"
+  },
+  {
+    "file": "m4-access-after.txt",
+    "sha256": "adaa1631bd00af16047c6bd912ea0fea6cd5ca80e55bdce79cf62703cc0539f5"
+  },
+  {
+    "file": "m4-access-before.txt",
+    "sha256": "91e39ac806596e2d882d57c01946d730f353ef41784e2e11d41d4087ea4e59ab"
+  }
+]

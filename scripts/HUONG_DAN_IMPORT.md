@@ -1,5 +1,7 @@
 # Tự tạo SQL Server database và mock data đầy đủ
 
+**Hiện hành theo tài liệu 20:** SQL đã sinh cho schema 0011,12 migration, 21 bảnglichca. Mặc định chỉIFSG_DAU/IFSG_NHAC/LMHV_SCHULUNG, 29 minh chứng, 12 yêu cầu vị trí ở bộ đầy đủ. NângDBcũ bằngmigrate giữ chứng từ/lịch; 0009 gỡ yêu cầu GIAY_BEP/PCCC và vô hiệu loại cũ. Ngày sinh/bang chưa biết phải doHRxácminh, không chạyseed để ghi đè DBđang dùng. [Nâng cấp và kết quả](../HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md).
+
 **Bản bổ sung 03/12/2026:** cập nhật mã rồi chạy `manage.py migrate` đến `0007_employee_contact_email_employee_phone_and_more` trước khi kiểm mẫu. Migration nối hai nhánh tại 0006 rồi thêm liên hệ và yêu cầu tự khai; giữ nguyên hồ sơ, phân công và mã đang có. [Chi tiết nâng cấp và kiểm thử](../HO_SO_DT05/19_TICH_HOP_MAIN.md#bổ-sung-hồ-sơ-tự-khai-và-xóa-ca-nháp-ngày-03122026).
 
 ## Tự kiểm SQL mỗi lần chạy web
@@ -24,7 +26,7 @@ DECLARE @Database sysname=N'DT05_Demo';
 
 Chạy **toàn bộ file bằng F5**, không cần bật SQLCMD Mode. File không cần Python để chạy trong SSMS. Tài khoản SQL/Windows cần quyền tạo database nếu chưa có và quyền tạo bảng/ghi dữ liệu trong database được chọn.
 
-File tự tạo database nếu thiếu, tạo schema cuối của migration (gồm bảng Django và 16 bảng `lichca_`), FK/CHECK/UNIQUE/index, lịch sử migration, content types/quyền Django và bộ mẫu mở rộng. Với database đã có, script kiểm phiên bản migration và cấu trúc trước khi nạp. Database thiếu migration cần chạy cách 2 trước; database có cấu trúc khác hoặc dữ liệu mẫu khác cùng khóa sẽ bị chặn, không xóa để làm lại.
+File tự tạo database nếu thiếu, tạo schema cuối của migration (gồm bảng Django và 21 bảng `lichca_`), FK/CHECK/UNIQUE/index, lịch sử migration, content types/quyền Django và bộ mẫu mở rộng. Với database đã có, script kiểm phiên bản migration và cấu trúc trước khi nạp. Database thiếu migration cần chạy cách 2 trước; database có cấu trúc khác hoặc dữ liệu mẫu khác cùng khóa sẽ bị chặn, không xóa để làm lại.
 
 Script kiểm các khóa mẫu và số dòng, thêm hàng mẫu còn thiếu, giữ nguyên hàng đúng và dữ liệu khác ngoài bộ mẫu. Khi lỗi, rollback toàn bộ phần tạo schema/nạp mẫu của lần chạy. Database mới rỗng vẫn có thể còn lại sau lỗi. Schema và mẫu ghi trong một transaction; phần nạp dùng khóa `ScheduleGate(id=1)` cùng thiết kế ứng dụng. Kết quả thành công có `DATA READY` và bảng đếm `OK`.
 
@@ -46,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\import_database.ps1
 
 Script tự tạo `.venv` nếu thiếu, cài requirements, nhận driver, tạo khóa ứng dụng local, tạo database, migrate, nạp đầy đủ và chạy `check_demo_data`. Thông số kết nối được lưu vào `.env` của máy chạy; file này không đưa lên Git. Mặc định Windows Authentication. Với SQL Authentication, cấu hình `DT05_SQL_USER`/`DT05_SQL_PASSWORD` trong `.env` theo [.env.example](../.env.example).
 
-Lần đầu không cần tạo tài khoản trước: script tự tạo các tài khoản hư cấu không có mật khẩu đăng nhập. Nếu mở rộng bộ mẫu nhỏ đã nạp, script tự dùng lại người xác minh của `NV01-GIAY_BEP` để giữ dấu vết cũ. Có thể chỉ định người xác minh local bằng `-Manager TEN_DANG_NHAP_LOCAL`; tài khoản đó phải tồn tại và hoạt động. Chạy các lần sau với cùng người xác minh.
+Lần đầu không cần tạo tài khoản trước: script tự tạo các tài khoản hư cấu không có mật khẩu đăng nhập. Nếu mở rộng bộ mẫu nhỏ đã nạp, script tự dùng lại người xác minh của mốc người công bố CA03 (hoặc IfSG ban đầu trong bộ cơ bản) để giữ dấu vết cũ. Có thể chỉ định người xác minh local bằng `-Manager TEN_DANG_NHAP_LOCAL`; tài khoản đó phải tồn tại và hoạt động. Chạy các lần sau với cùng người xác minh.
 
 Nếu dependencies đã cài, bỏ qua bước cài bằng lệnh:
 
@@ -66,9 +68,9 @@ Chỉ tạo cấu trúc, không seed: thêm `-SkipSeed` vào PowerShell hoặc `
 | lichca_managerbranch | 12 |
 | lichca_employee | 10 |
 | lichca_employeebranch | 15 |
-| lichca_evidencetype | 6 |
+| lichca_evidencetype | 3 |
 | lichca_positionrequirement | 12 |
-| lichca_evidence | 49 |
+| lichca_evidence | 29 |
 | lichca_evidencesubmission | 0 (nhân viên tự gửi trong ứng dụng) |
 | lichca_sundaybaseline | 520 |
 | lichca_shift | 16 |
@@ -78,7 +80,7 @@ Chỉ tạo cấu trúc, không seed: thêm `-SkipSeed` vào PowerShell hoặc `
 | lichca_swaprequest | 5 |
 | lichca_schedulegate | **1** |
 
-14 bảng trong bộ mẫu có ít nhất 5 dòng. `ScheduleGate` bắt buộc chỉ có **một dòng id=1**, theo CHECK và thiết kế khóa. `EvidenceSubmission` ban đầu rỗng; không tạo yêu cầu hay quyết định xác nhận giả khi cài mới. Các trường liên hệ mới được tạo rỗng, giữ giá trị nhân viên tự nhập khi nạp mẫu lần sau. Bảng kỹ thuật Django như session, log quản trị, group và các bảng nối quyền chỉ có dữ liệu khi chức năng tương ứng được sử dụng; không tạo giả phiên đăng nhập hoặc lịch sử quản trị để đủ 5 dòng. Metadata content type/quyền/migration được tạo đầy đủ. Nếu dùng tài khoản local có sẵn, tổng tài khoản thực tế có thể khác 17.
+Danh mục EvidenceType mặc định có 3 dòng. Năm bảng vận hành mới ban đầu rỗng, chỉ ghi khi có nghiệp vụ thật. `ScheduleGate` bắt buộc chỉ có **một dòng id=1**, theo CHECK và thiết kế khóa. `EvidenceSubmission` ban đầu rỗng; không tạo yêu cầu hay quyết định xác nhận giả khi cài mới. Các trường liên hệ mới được tạo rỗng, giữ giá trị nhân viên tự nhập khi nạp mẫu lần sau. Bảng kỹ thuật Django như session, log quản trị, group và các bảng nối quyền chỉ có dữ liệu khi chức năng tương ứng được sử dụng; không tạo giả phiên đăng nhập hoặc lịch sử quản trị để đủ 5 dòng. Metadata content type/quyền/migration được tạo đầy đủ. Nếu dùng tài khoản local có sẵn, tổng tài khoản thực tế có thể khác 17.
 
 ## Dữ liệu phục vụ yêu cầu đề tài
 
@@ -87,13 +89,13 @@ Nguồn là [bộ nhỏ gốc](../HO_SO_DT05/du_lieu_mau.json) và [phần mở 
 | Yêu cầu / ca thử | Dữ liệu đã chuẩn bị |
 |---|---|
 | YC01, YC02, CL01 / T08, T11 | Quản lý `quanly01`–`quanly05` có phạm vi CN01–CN05; `demo_nv01`–`demo_nv10` gắn đúng hồ sơ; NV01 làm được CN01/CN02; NV10 ngừng hoạt động. |
-| YC03, YC04 / T02, T03 | Giấy NV02 hết 22/11/2026; NV03 thiếu IFSG_NHAC; BEP vẫn yêu cầu đúng 3 loại ban đầu. Có thêm mẫu an toàn lao động/PCCC và 4 vị trí. Các danh mục bổ sung là giả định demo, chưa phải quy tắc đã duyệt. |
+| YC03, YC04 / T02, T03 | Giấy NV02 hết 22/11/2026; NV03 thiếu IFSG_NHAC; BEP vẫn yêu cầu đúng 3 loại ban đầu. Bốn vị trí tiếp xúc thực phẩm dùng ba loại chuẩn; thu ngân không mặc định cần chứng từ thực phẩm. Loại nội bộ chỉ thêm bằng cấu hình riêng. |
 | YC05–YC07, YC09 / T01, T04–T06, T12, T13 | CA01 nháp trống 0/2, CA02 trùng giờ ở CN02, CA03 công bố có NV04. Có ca đêm CA_MAU_DEM 22:00–06:00, nghỉ 23:45–00:15 tại CN04, đang nháp và chưa phân người. Các ngưỡng giờ/nghỉ vẫn thử bằng bước chuẩn bị ở T05/T06. |
 | YC08 / T07 | Đủ 52 Chủ nhật năm 2026 cho mỗi nhân viên. NV01 giữ đúng 37 ngày làm ngoài/15 ngày nghỉ để thử CA04 làm giảm quỹ xuống 14. |
 | YC10, YC11, CL03 / T09, T10, T15 | 10 ca công bố bổ sung tại CN03 và 10 phân công; 5 đơn gồm 2 chờ, 1 đã duyệt, 2 từ chối. Đơn đã duyệt có hai chủ sở hữu hiện tại đã đảo và giữ người gốc; đơn từ chối có lý do/người/thời điểm. |
-| CL02, CL04 / T14 | Nạp và kiểm dưới khóa chung, chạy lại không tạo trùng, lỗi rollback. T14 cho dịch vụ phân ca/duyệt đồng thời vẫn cần kiểm khi triển khai các dịch vụ đó. |
+| CL02, CL04 / T14 | Nạp và kiểm dưới khóa chung, chạy lại không tạo trùng, lỗi rollback. Dịch vụ phân ca/duyệt đồng thời đã được kiểm trênSQLServer; máy Chung cần chạy độc lập. |
 
-Ngày mẫu cố định trong tháng 11–12/2026. Dùng ngày mô phỏng 20/11/2026 cho các kịch bản T, hoặc đồng bộ lại toàn bộ ngày khi chuyển kỳ. `DATA READY` xác nhận schema/mẫu có đủ, **không xác nhận ứng dụng đã hoàn thành YC01–YC11**. Hiện các view/form/dịch vụ nghiệp vụ vẫn cần được xây theo thiết kế và nghiệm thu T01–T15.
+Ngày mẫu cố định trong tháng 11–12/2026. Dùng ngày mô phỏng 20/11/2026 cho các kịch bản T, hoặc đồng bộ lại toàn bộ ngày khi chuyển kỳ. `DATA READY` xác nhận schema/mẫu có đủ, **không xác nhận ứng dụng đã hoàn thành YC01–YC11**. Các luồng nghiệp vụ đã triển khai và kiểm theoT01–T28; xem báo cáo 22/24 để biết phạm vi và bằng chứng mới.
 
 ## Tài khoản và kiểm tra lại
 

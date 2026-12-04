@@ -1,0 +1,7 @@
+{% extends "lichca/base.html" %}{% load lichca_time %}
+{% block title %}Ca mở và nghỉ bù{% endblock %}
+{% block content %}<h1>Ca mở và nghỉ bù</h1><p>Đăng ký nhận ca phù hợp. Sau khi quản lý chọn, ca chỉ được xác nhận khi công bố cập nhật.</p>
+{% for shift in shifts %}<section class="panel"><h2>{{ shift.code }} · {{ shift.position.name }}</h2><p>{{ shift.branch.name }} · {{ shift|branch_shift_range }} · {{ shift.occupied }}/{{ shift.required_count }} người</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="shift" value="{{ shift.pk }}"><button>Đăng ký nhận ca</button></form></section>{% empty %}<p>Hiện chưa có ca mở còn chỗ trong phạm vi được nhận.</p>{% endfor %}
+<section class="panel"><h2>Đăng ký của tôi</h2><ul>{% for claim in claims %}<li>{{ claim.shift.code }} · {% if claim.status == 'APPROVED' %}{% if claim.shift.status == 'OPEN' %}Đã được chọn · Chờ công bố cập nhật{% elif claim.shift.status == 'CANCELLED' %}Ca đã hủy{% else %}Đã được chọn · Xem lịch đã công bố{% endif %}{% else %}{{ claim.get_status_display }}{% endif %}{% if claim.reason %} · {{ claim.reason }}{% endif %}</li>{% empty %}<li>Chưa đăng ký.</li>{% endfor %}</ul></section>
+<section class="panel"><h2>Nghỉ cần bù</h2><ul>{% for debt in debts %}<li>{{ debt.get_kind_display }} · nguồn {{ debt.source_day|date:"d/m/Y" }} · hạn {{ debt.due_at|branch_datetime }} · {{ debt.get_status_display }}</li>{% empty %}<li>Không có khoản đang chờ bù.</li>{% endfor %}</ul></section>{% endblock %}

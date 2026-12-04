@@ -44,6 +44,11 @@ class TechnicalReadOnlyAdmin(admin.ModelAdmin):
         return False
 
 
+@admin.register(models.AveragingPeriod, models.ExternalWork, models.ProtectedRest, models.CompensationDebt, models.OpenShiftClaim)
+class ComplianceReadOnlyAdmin(TechnicalReadOnlyAdmin):
+    pass
+
+
 @admin.register(models.Branch, models.Position)
 class CatalogAdmin(TechnicalReadOnlyAdmin):
     list_display = ("code", "name")

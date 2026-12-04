@@ -1,10 +1,14 @@
 # DT05 · Hồ sơ nhân viên và xếp ca
 
+**Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011,21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](HO_SO_DT05/25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
+
 Nhóm N01 — Nguyễn Hữu Hiệp và Lê Thành Chung.
 
 **Phối hợp AI hai máy:** đọc [trạng thái Hiệp/Chung, thư trao đổi và công cụ đối chiếu bằng chứng](PHOI_HOP_AI/README.md). Chung pull main để nhận cùng thư mục, chạy kiểm trên máy mình rồi push báo cáo và câu hỏi trong đó.
 
 Dự án dùng Django 5.2, Python 3.13 và SQL Server qua mssql-django/pyodbc.
+
+**Rà soát M1–M4 ngày 04/12/2026:** đã sửa cảnh báo giấy gia hạn chưa hiệu lực/IfSG và quyền xem đơn đổi ca cá nhân khi có thêm vai trò ở chi nhánh khác. [Báo cáo đối chiếu từng mốc, yêu cầu và kết quả kiểm](HO_SO_DT05/21_RA_SOAT_VA_HOAN_THIEN_M1_M4.md) · [Việc tiếp theo để đóng hồ sơ](HO_SO_DT05/06_BUOC_TIEP_THEO.md). Xác nhận M2 chính thức và kết quả độc lập của Chung vẫn chờ minh chứng; các bản kiểm dưới đây là lịch sử từng lượt.
 
 **Cập nhật 04/12/2026:** đồng bộ giao diện Django Admin và ứng dụng, tổng quan theo vai trò, Sổ ca/Lịch tuần, phân công, đổi ca và xác nhận hồ sơ. Gồm hồ sơ tự khai và migration 0007 của bản bổ sung trước. [Thiết kế và kết quả UI](HO_SO_DT05/20_THIET_KE_LAI_GIAO_DIEN.md), [kiểm thử bản bàn giao](PHOI_HOP_AI/hiep/bang_chung/20261204-160354-73d966/KET_QUA.md).
 
@@ -18,7 +22,7 @@ Dự án dùng Django 5.2, Python 3.13 và SQL Server qua mssql-django/pyodbc.
 
 **Bản kỹ thuật 0.5 ngày 27/11/2026:** tiếp nhận phần trả lời pháp lý, bổ sung kiểm chứng nhận IfSG và LMHV, nghỉ nội ca, tổng giờ trong cửa sổ 24 giờ và thông tin tối thiểu liên chi nhánh. Giữ giới hạn mô phỏng 8 giờ/11 giờ; các cơ chế bù và quyết định nội bộ còn mở. [Thay đổi, cách nâng cấp và kết quả kiểm](HO_SO_DT05/16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md).
 
-Khi nâng cấp dữ liệu đang dùng, chạy `manage.py migrate` và kiểm `showmigrations lichca` đủ 8 mục `[X]` đến 0007, gồm cả hai nhánh 0003 và điểm ghép 0006. HR xác minh các trường hồ sơ IfSG qua **Nhân sự**; trường thiếu tiếp tục để chưa biết và chặn thao tác liên quan. Migration giữ dữ liệu hiện có, không tự ghi đè bằng mẫu. Khi cần bộ mẫu đầy đủ hiện hành, tạo database thử mới theo hướng dẫn Windows.
+Khi nâng cấp dữ liệu đang dùng, chạy `manage.py migrate` và kiểm `showmigrations lichca` đủ 12 mục `[X]` đến 0011, gồm cả hai nhánh 0003 và điểm ghép 0006. HR xác minh các trường hồ sơ IfSG qua **Nhân sự**; trường thiếu tiếp tục để chưa biết và chặn thao tác liên quan. Migration giữ dữ liệu hiện có, không tự ghi đè bằng mẫu. Khi cần bộ mẫu đầy đủ hiện hành, tạo database thử mới theo hướng dẫn Windows.
 Khung ban đầu có trang chủ, Django Admin và ứng dụng lichca để phát triển nghiệp vụ.
 
 ## Chạy trên máy Hiệp
@@ -67,7 +71,7 @@ Sau khi cài Python/SQL Server/ODBC, chạy tại thư mục dự án:
 powershell -ExecutionPolicy Bypass -File .\scripts\import_database.ps1 -Server '.\SQLEXPRESS'
 ```
 
-Thay tên server theo máy nhận. Script mặc định tạo database, migrate, nạp **bộ mẫu đầy đủ** rồi tự kiểm schema/dữ liệu: 5 chi nhánh, 5 vị trí, 10 nhân viên, 16 ca, 5 khoảng nghỉ, 11 phân công, 5 đơn đổi ca. Các bảng trong bộ mẫu có ít nhất 5 dòng; riêng ScheduleGate bắt buộc 1 dòng id=1. Bảng `EvidenceSubmission` ban đầu rỗng, chỉ có dữ liệu khi nhân viên gửi yêu cầu. Tài khoản mẫu tự tạo không có mật khẩu đăng nhập; tự đặt mật khẩu local bằng `manage.py changepassword TEN_TAI_KHOAN`. Dùng `-SkipSeed` nếu chỉ tạo bảng, `-BasicDemo` nếu cần bộ nhỏ cũ. Chạy lại không tạo trùng; khác dữ liệu mẫu cùng khóa sẽ báo lỗi và rollback lần nạp. Liên hệ nhân viên tự nhập được giữ khi seed lặp. Các bước thủ công tương đương nằm bên dưới.
+Thay tên server theo máy nhận. Script mặc định tạo database, migrate, nạp **bộ mẫu đầy đủ** rồi tự kiểm schema/dữ liệu: 5 chi nhánh, 5 vị trí, 10 nhân viên, 16 ca, 5 khoảng nghỉ, 11 phân công, 5 đơn đổi ca. Danh mục EvidenceType có đúng 3 loại; các bảng vận hành mới ban đầu rỗng, ScheduleGate có 1 dòngid=1. Bảng `EvidenceSubmission` ban đầu rỗng, chỉ có dữ liệu khi nhân viên gửi yêu cầu. Tài khoản mẫu tự tạo không có mật khẩu đăng nhập; tự đặt mật khẩu local bằng `manage.py changepassword TEN_TAI_KHOAN`. Dùng `-SkipSeed` nếu chỉ tạo bảng, `-BasicDemo` nếu cần bộ nhỏ cũ. Chạy lại không tạo trùng; khác dữ liệu mẫu cùng khóa sẽ báo lỗi và rollback lần nạp. Liên hệ nhân viên tự nhập được giữ khi seed lặp. Các bước thủ công tương đương nằm bên dưới.
 
 Cũng có thể mở [auto_import.sql](scripts/auto_import.sql) trong SSMS, sửa biến `@Database` đầu file rồi F5 toàn bộ để tạo schema và mẫu mà không cần Python. Chi tiết số dòng, tài khoản, kiểm tra `DATA READY` và phạm vi YC/T nằm trong [hướng dẫn import](scripts/HUONG_DAN_IMPORT.md).
 

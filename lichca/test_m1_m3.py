@@ -7,7 +7,8 @@ from threading import Barrier
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.management import CommandError, call_command
+from django.core.management import CommandError
+from .test_support import call_command
 from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
@@ -169,7 +170,7 @@ class StartupPreservationTests(TestCase):
         account = get_user_model().objects.get(username="demo_nv02")
         account.is_active = False
         account.save(update_fields=["is_active"])
-        Evidence.objects.get(reference="NV10-DAO_TAO_PCCC").delete()
+        Evidence.objects.get(reference="NV10-LMHV").delete()
         with self.assertRaises(CommandError):
             call_command("seed_demo", full=True, stdout=StringIO())
         with StringIO() as output, redirect_stdout(output):
@@ -180,7 +181,7 @@ class StartupPreservationTests(TestCase):
         self.assertFalse(baseline.worked_elsewhere)
         self.assertFalse(account.is_active)
         self.assertEqual(Shift.objects.get(code="CA04").assignment_set.get().employee, employee)
-        self.assertFalse(Evidence.objects.filter(reference="NV10-DAO_TAO_PCCC").exists())
+        self.assertFalse(Evidence.objects.filter(reference="NV10-LMHV").exists())
 
     def test_existing_non_demo_data_is_not_filled_with_samples(self):
         Branch.objects.create(code="REAL-LOCAL", name="Dữ liệu tự nhập")
@@ -202,7 +203,7 @@ class AccountSetupTests(TestCase):
         response = self.client.post(reverse("lichca:employee_create"), {
             "code": "NV-NEW", "display_name": "Nhân viên mới", "home_branch": self.shift.branch_id,
             "started_on": "2026-11-01", "active": "on", "workplaces": [self.shift.branch_id],
-            "first_food_activity_on": "2023-11-10",
+            "first_food_activity_on": "2023-11-10", "date_of_birth": "1990-01-01",
         })
         self.assertEqual(response.status_code, 302)
         employee = Employee.objects.get(code="NV-NEW")

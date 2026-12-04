@@ -1,6 +1,23 @@
 # Biên bản trao đổi nghiệp vụ và xác nhận M2
 
-**Đối chiếu kỹ thuật ngày 03/12/2026.** Bảng tổng hợp ngay dưới phần tiếp nhận phản ánh mã nguồn tích hợp 0006. Yêu cầu, quyền, công thức mô phỏng và kịch bản hiện hành nằm ở [02](02_YEU_CAU.md), [03](03_THIET_KE.md), [04](04_NGHIEM_THU.md). Các phiếu trao đổi ngày 20/11 và ô phản hồi/xác nhận bên dưới giữ làm hồ sơ lịch sử; chỉ điền người, ngày và kết luận khi có minh chứng thực tế.
+## Xác nhận phạm vi mới · 04/12/2026
+
+Chủ dự án đã chỉ định [tài liệu 20](20_TRI_THUC_XAC_THUC_VA_CA_HOI_CON_MO.md) làm chuẩn mới và yêu cầu triển khai đầy đủ. Q1–Q6 về phạm vi/phân quyền đã chốt theo [yêu cầu hiện hành](02_YEU_CAU.md); không còn cần xin lại lựa chọn 8 h/11 h, danh mục giấy bếp nội bộ, người duyệtHR hoặc nghỉ bù. [Bản thực hiện 22](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) ghi cách áp dụng.
+
+| Mục | Kết luận hiện hành |
+|---|---|
+| Q1 | Ba chứng từ chuẩn + loại riêng; HR xác minh, IfSG theo mốc/hồ sơ thực, LMHV có miễn tương đương. |
+| Q2 | Trần 10 h có bình quân, lao động đêm kỳ ngắn, nghỉ nhà hàng 10 h có bù 12 h; khai báo ngoài và quy tắc chưa thành niên. |
+| Q3 | Quỹ 15/tariff 10, Chủ nhật 2 tuần/lễ 8 tuần, 35 h, 16 bang. |
+| Q4 | Manager thay người, Operations giảm/hủy, công bố cập nhật và giữ lịch sử. |
+| Q5 | Chủ động chia sẻ → đối tác xác nhận → quản lý duyệt hai lịch nguyên tử. |
+| Q6 | HR giữ hồ sơ/tệp, quyền chi nhánh phía máy chủ, thông tin tối thiểu nơi nhận. |
+
+Việc còn cần ghi thực tế là người/ngày/kênh xác nhận học phần M2, nhận xét của người hướng dẫn và kết quả thử độc lập của Chung. Sự chấp thuận phạm vi của chủ dự án không được đổi thành chữ ký của bên thứ ba. Các phiếu và ô “chờ” phía dưới là **bản lưu lịch sử 20/11–03/12**, không phải câu hỏi nghiệp vụ còn mở của bản 20.
+
+## Hồ sơ lịch sử trước khi chốt tài liệu 20
+
+**Đối chiếu kỹ thuật ngày 04/12/2026.** Bảng tổng hợp ngay dưới phần tiếp nhận phản ánh quy tắc tích hợp hiện hành; schema đã đến 0007. Yêu cầu, quyền, công thức mô phỏng và kịch bản hiện hành nằm ở [02](02_YEU_CAU.md), [03](03_THIET_KE.md), [04](04_NGHIEM_THU.md); [rà soát M1–M4](21_RA_SOAT_VA_HOAN_THIEN_M1_M4.md) ghi sửa lỗi và kết quả mới. Các phiếu trao đổi ngày 20/11 và ô phản hồi/xác nhận bên dưới giữ làm hồ sơ lịch sử; chỉ điền người, ngày và kết luận khi có minh chứng thực tế.
 
 **Q5 cập nhật ngày 27/11/2026 theo lựa chọn của người dùng.** Chủ ca tự bật Sẵn sàng đổi, người gửi chọn ca được chia sẻ cùng chi nhánh, đối tác đồng ý rồi quản lý quyết định. Đơn mới có bước Chờ đối tác. Các yêu cầu cũ đang chờ cần đối tác xác nhận, lịch sử đã kết thúc được giữ. Xem [bản 0.7](18_TOI_UU_LAP_CA_VA_DOI_CA.md). Xác nhận chính thức của đơn vị tiếp tục ghi theo minh chứng thực tế.
 

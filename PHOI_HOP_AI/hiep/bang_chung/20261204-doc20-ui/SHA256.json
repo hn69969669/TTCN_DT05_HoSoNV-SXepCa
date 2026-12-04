@@ -1,0 +1,13 @@
+{
+  "files": {
+    "coordination-tests.txt": "b29de106838f4f6f94daf3fcd39f1ed110ea550a7635431a2a26259b6a02ad3a",
+    "employee-mobile.png": "bfc777d0615f402c576c1fc7108ac9758a9b85b74dc8a6d0cc102da5f7b728e9",
+    "employee.png": "b41ae8b0ecc5fc667c3b7582a71b4e1bd229ba4650d3b188581302973b728843",
+    "hr-rest.png": "25148496c5e210c23551e866453d8ac77ebdb53a2d822e4256d1dff1e88c76bf",
+    "KET_QUA.md": "f1d25cccb1faaa8c438a1fb8274d8de2ab7c4505b8674904c1d27a8c7e240b55",
+    "live-upgrade-result.json": "98e207bc0c8f906d6d410663aca29f8dfaad6bb52e255e94faacbcc327ce1d41",
+    "manager-published.png": "60c472b3307c7933c0c0b4cd003c6eb08de43440964e8de61bd08238dbf03246",
+    "ui-checks.json": "2e75003d43be9a91e5c0440d0d715e8fac1869664453f9974d2905e4e2883037"
+  },
+  "algorithm": "SHA-256; UTF-8 text CRLF normalized to LF; binary files unchanged"
+}

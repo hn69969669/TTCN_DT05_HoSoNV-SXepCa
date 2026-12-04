@@ -1,0 +1,6 @@
+Machine: hiepnh
+Python: 3.13.5
+Django: 5.2.19
+Available ODBC: ['SQL Server', 'SQL Server Native Client RDA 11.0', 'ODBC Driver 17 for SQL Server', 'Microsoft Access Driver (*.mdb, *.accdb)', 'Microsoft Excel Driver (*.xls, *.xlsx, *.xlsm, *.xlsb)', 'Microsoft Access Text Driver (*.txt, *.csv)', 'Microsoft Access dBASE Driver (*.dbf, *.ndx, *.mdx)']
+Configured ODBC: ODBC Driver 17 for SQL Server
+SQL server/database/version/edition: ('hiep\\HIEP', 'DT05_Demo', '16.0.1000.6', 'Developer Edition (64-bit)')

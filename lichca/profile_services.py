@@ -98,6 +98,11 @@ def submit_evidence(actor, *, expected_state, attachment=None, **data):
                     raise ValidationError("Yêu cầu đã được gửi lại. Hãy xem trạng thái mới trong hồ sơ.", code="SUBMISSION_CONFLICT")
                 renewal = previous.renewal_of
             values = {name: data[name] for name in SUBMISSION_FIELDS}
+            from .models import EvidenceType
+            evidence_type = EvidenceType.objects.get(pk=values["evidence_type"].pk)
+            if not evidence_type.active or evidence_type.branch_id and not employee.employeebranch_set.filter(branch_id=evidence_type.branch_id).exists():
+                raise ValidationError({"evidence_type": "Loại chứng từ không còn áp dụng cho phạm vi của bạn."})
+            values["evidence_type"] = evidence_type
             # Re-read the catalog after the lock, including expiry/category changes.
             values["evidence_type"] = EvidenceType.objects.get(pk=values["evidence_type"].pk)
             submission = EvidenceSubmission(employee=employee, submitted_by=actor, renewal_of=renewal,

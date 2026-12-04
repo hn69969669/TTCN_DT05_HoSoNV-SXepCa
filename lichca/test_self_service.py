@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.management import call_command
+from .test_support import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, connection, connections
 from django.db.migrations.executor import MigrationExecutor
@@ -45,9 +45,11 @@ class SelfServiceTests(TestCase):
     def setUpTestData(cls):
         cls.manager, cls.shift = seed_ca01()
         cls.hr = make_hr(cls.shift.branch)
+        cls.hr2 = make_hr(cls.shift.branch, username="self_hr_second")
         cls.other = get_user_model().objects.create_user("self_other_manager")
         cls.cn02 = Branch.objects.get(code="CN02")
         ManagerBranch.objects.create(user=cls.other, branch=cls.cn02)
+        cls.other_hr = make_hr(cls.cn02, username="self_other_hr")
         cls.user = get_user_model().objects.create_user("self_nv02", email="auth@example.test")
         cls.employee = Employee.objects.get(code="NV02")
         cls.employee.user = cls.user
@@ -135,7 +137,7 @@ class SelfServiceTests(TestCase):
             assign_employee(self.manager, self.shift.code, self.employee.code)
         self.assertEqual(error.exception.evaluation.issues[0].code, "DOCUMENT_EXPIRED")
         self.assertContains(self.client.get(self.profile_url), "Chờ xác nhận")
-        self.client.force_login(self.manager)
+        self.client.force_login(self.hr)
         response = self.client.get(self.review_url(item))
         for value in (item.reference, item.issuer_name, "20/11/2026", "31/12/2027", "Không đính kèm"):
             self.assertContains(response, value)
@@ -184,8 +186,8 @@ class SelfServiceTests(TestCase):
         other = Evidence.objects.get(reference="NV01-GIAY_BEP")
         self.assertEqual(self.client.get(self.submit_url + f"?renewal={other.pk}").status_code, 404)
 
-    def test_manager_and_hr_can_each_approve_alone_once_and_preserve_hr_permissions(self):
-        for i, actor in enumerate((self.manager, self.hr)):
+    def test_two_hr_reviewers_can_each_approve_alone_once_and_preserve_manager_permissions(self):
+        for i, actor in enumerate((self.hr2, self.hr)):
             item = self.submit(reference=f"APPROVE-{i}")
             decided = decide_evidence(actor, item.pk, action="approve", expected_state=review_token(item))
             self.assertEqual(decided.approved_evidence.verified_by_id, actor.pk)
@@ -215,7 +217,7 @@ class SelfServiceTests(TestCase):
             self.client.get(reverse("lichca:home"))
             self.assertEqual(self.post(self.review_url(item), {"action": "approve", "expected_state": review_token(item)}).status_code, 404)
             self.assertNotContains(self.client.get(reverse("lichca:home")), item.reference)
-            self.assertNotContains(self.client.get(reverse("lichca:evidence_queue")), item.reference)
+            self.assertEqual(self.client.get(reverse("lichca:evidence_queue")).status_code, 403)
             with self.assertRaises(PermissionDenied):
                 decide_evidence(actor, item.pk, action="approve", expected_state=review_token(item))
         operations = get_user_model().objects.create_user("operations_self_service")
@@ -242,8 +244,8 @@ class SelfServiceTests(TestCase):
     def test_return_requires_reason_and_resubmission_keeps_original_history(self):
         item = self.submit()
         with self.assertRaises(ValidationError):
-            decide_evidence(self.manager, item.pk, action="return", expected_state=review_token(item))
-        decide_evidence(self.manager, item.pk, action="return", expected_state=review_token(item), reason="Cần sửa ngày hiệu lực")
+            decide_evidence(self.hr, item.pk, action="return", expected_state=review_token(item))
+        decide_evidence(self.hr, item.pk, action="return", expected_state=review_token(item), reason="Cần sửa ngày hiệu lực")
         item.refresh_from_db()
         self.assertFalse(Evidence.objects.filter(reference=item.reference).exists())
         response = self.client.get(self.submit_url + f"?previous={item.pk}")
@@ -260,7 +262,7 @@ class SelfServiceTests(TestCase):
 
     def test_resubmission_keeps_previous_file_when_no_new_attachment(self):
         item = self.submit(attachment=SimpleUploadedFile("proof.pdf", PDF_BYTES, "application/pdf"))
-        decide_evidence(self.manager, item.pk, action="return", expected_state=review_token(item), reason="Sửa dữ liệu")
+        decide_evidence(self.hr, item.pk, action="return", expected_state=review_token(item), reason="Sửa dữ liệu")
         renewed = submit_evidence(self.user, expected_state=submission_token(self.employee, previous_submission=item.pk),
                                    **self_values(reference="KEPT-FILE"))
         self.assertEqual(renewed.attachment.name, item.attachment.name)
@@ -284,7 +286,7 @@ class SelfServiceTests(TestCase):
 
     def test_review_csrf_and_ifsg_professional_checks(self):
         item = self.submit(code="IFSG_NHAC")
-        self.client.force_login(self.manager)
+        self.client.force_login(self.hr)
         response = self.client.get(self.review_url(item))
         data = {"action": "approve", "expected_state": response.context["form"]["expected_state"].value()}
         self.assertEqual(self.client.post(self.review_url(item), data).status_code, 403)
@@ -306,7 +308,7 @@ class SelfServiceTests(TestCase):
             token = review_token(item)
             model.objects.filter(pk=pk).update(**change)
             with self.subTest(model=model.__name__), self.assertRaises(ValidationError) as error:
-                decide_evidence(self.manager, item.pk, action="approve", expected_state=token)
+                decide_evidence(self.hr, item.pk, action="approve", expected_state=token)
             self.assertEqual(error.exception.code, "REVIEW_CONFLICT")
         self.assertFalse(Evidence.objects.filter(reference=item.reference).exists())
 
@@ -315,15 +317,15 @@ class SelfServiceTests(TestCase):
         token = review_token(item)
         Employee.objects.filter(pk=self.employee.pk).update(home_branch=self.cn02)
         with self.assertRaises(PermissionDenied):
-            decide_evidence(self.manager, item.pk, action="approve", expected_state=token)
+            decide_evidence(self.hr, item.pk, action="approve", expected_state=token)
         item.refresh_from_db()
-        decide_evidence(self.other, item.pk, action="approve", expected_state=review_token(item))
-        self.assertEqual(Evidence.objects.get(reference=item.reference).verified_by_id, self.other.pk)
+        decide_evidence(self.other_hr, item.pk, action="approve", expected_state=review_token(item))
+        self.assertEqual(Evidence.objects.get(reference=item.reference).verified_by_id, self.other_hr.pk)
 
     def test_duplicate_reference_approval_and_failure_after_evidence_write_roll_back(self):
         first = self.submit()
         second = self.submit()
-        decide_evidence(self.manager, first.pk, action="approve", expected_state=review_token(first))
+        decide_evidence(self.hr, first.pk, action="approve", expected_state=review_token(first))
         with self.assertRaises(ValidationError):
             decide_evidence(self.hr, second.pk, action="approve", expected_state=review_token(second))
         second.refresh_from_db()
@@ -331,7 +333,7 @@ class SelfServiceTests(TestCase):
         third = self.submit(reference="ROLLBACK-APPROVAL")
         before = list(Assignment.objects.values("pk", "state"))
         with patch.object(EvidenceSubmission, "save", side_effect=IntegrityError("injected after evidence")), self.assertRaises(IntegrityError):
-            decide_evidence(self.manager, third.pk, action="approve", expected_state=review_token(third))
+            decide_evidence(self.hr, third.pk, action="approve", expected_state=review_token(third))
         self.assertFalse(Evidence.objects.filter(reference=third.reference).exists())
         third.refresh_from_db()
         self.assertEqual(third.status, EvidenceSubmission.Status.PENDING)
@@ -339,7 +341,7 @@ class SelfServiceTests(TestCase):
 
     def test_home_counts_and_links_match_each_roles_visible_queue(self):
         item = self.submit()
-        for actor in (self.manager, self.hr):
+        for actor in (self.hr2, self.hr):
             self.client.force_login(actor)
             home = self.client.get(reverse("lichca:home"))
             queue = self.client.get(reverse("lichca:evidence_queue"))
@@ -354,13 +356,14 @@ class SelfServiceTests(TestCase):
     def test_combined_role_keeps_personal_and_branch_navigation(self):
         ManagerBranch.objects.create(user=self.user, branch=self.shift.branch, role=ManagerBranch.Role.MANAGER)
         response = self.client.get(reverse("lichca:home"))
-        for key in ("manager_dashboard", "employee_dashboard", "review_dashboard"):
+        for key in ("manager_dashboard", "employee_dashboard"):
             self.assertIn(key, response.context)
-        for route in ("my_profile", "personal_schedule", "shift_list", "evidence_queue"):
+        self.assertNotIn("review_dashboard", response.context)
+        for route in ("my_profile", "personal_schedule", "shift_list"):
             self.assertContains(response, reverse(f"lichca:{route}"))
 
     def test_empty_branch_still_exposes_its_empty_review_queue(self):
-        self.client.force_login(self.other)
+        self.client.force_login(self.other_hr)
         response = self.client.get(reverse("lichca:home"))
         self.assertEqual(response.context["review_dashboard"]["pending_count"], 0)
         self.assertContains(response, reverse("lichca:evidence_queue"))
@@ -378,13 +381,13 @@ class SelfServiceTests(TestCase):
             item = self.submit(reference="RESTORE-PUBLISHED")
             events_before = shift.events.count()
             with patch.object(EvidenceSubmission, "save", side_effect=IntegrityError("decision failure")), self.assertRaises(IntegrityError):
-                decide_evidence(self.manager, item.pk, action="approve", expected_state=review_token(item))
+                decide_evidence(self.hr, item.pk, action="approve", expected_state=review_token(item))
             assignment.refresh_from_db()
             self.assertEqual(assignment.state, Assignment.State.ACTION_REQUIRED)
             self.assertEqual(shift.events.count(), events_before)
             self.assertFalse(Evidence.objects.filter(reference=item.reference).exists())
             item.refresh_from_db()
-            decide_evidence(self.manager, item.pk, action="approve", expected_state=review_token(item))
+            decide_evidence(self.hr, item.pk, action="approve", expected_state=review_token(item))
             assignment.refresh_from_db()
             self.assertEqual(assignment.state, Assignment.State.ACTIVE)
             self.assertEqual(shift.events.count(), events_before + 1)
@@ -415,7 +418,8 @@ class EvidenceReviewConcurrencyTests(TransactionTestCase):
                 connections.close_all()
 
         with ThreadPoolExecutor(max_workers=2) as pool:
-            results = list(pool.map(approve, [manager.pk, hr.pk]))
+            second_hr = make_hr(shift.branch, username="concurrent_second_hr")
+            results = list(pool.map(approve, [second_hr.pk, hr.pk]))
         self.assertCountEqual(results, ["approved", "SUBMISSION_ALREADY_DECIDED"])
         self.assertEqual(Evidence.objects.filter(reference=item.reference).count(), 1)
         item.refresh_from_db()
@@ -438,7 +442,8 @@ class SelfServiceMigrationTests(TransactionTestCase):
             evidence = apps.get_model("lichca", "Evidence").objects.create(employee=employee, evidence_type=evidence_type,
                        issued_on=date(2026, 1, 1), valid_from=date(2026, 1, 1), valid_until=date(2026, 12, 31), reference="MIG-SELF-EV", verified_by=user)
             MigrationExecutor(connection).migrate(target)
-            upgraded = Employee.objects.get(pk=employee.pk)
+            upgraded_apps = MigrationExecutor(connection).loader.project_state(target).apps
+            upgraded = upgraded_apps.get_model("lichca", "Employee").objects.get(pk=employee.pk)
             self.assertEqual((upgraded.user_id, upgraded.display_name, upgraded.home_branch_id), (user.pk, employee.display_name, branch.pk))
             self.assertEqual((upgraded.phone, upgraded.contact_email), ("", ""))
             self.assertEqual(Evidence.objects.get(pk=evidence.pk).reference, "MIG-SELF-EV")

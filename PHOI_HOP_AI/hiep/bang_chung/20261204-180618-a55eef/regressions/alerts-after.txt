@@ -1,0 +1,84 @@
+Creating test database for alias 'default' ('DT05_AuditAlerts_After_180409')...
+
+Created schema inspectdb_special in test database DT05_AuditAlerts_After_180409
+
+Created schema inspectdb_pascal in test database DT05_AuditAlerts_After_180409
+
+Found 36 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, contenttypes, lichca, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying lichca.0001_initial... OK
+  Applying lichca.0002_schedule_gate... OK
+  Applying lichca.0003_ifsg_verification... OK
+  Applying lichca.0004_published_shift_adjustment... OK
+  Applying lichca.0005_multiple_breaks_and_swap_consent... OK
+  Applying lichca.0003_alter_assignment_public_code... OK
+  Applying lichca.0006_merge_assignment_codes... OK
+  Applying lichca.0007_employee_contact_email_employee_phone_and_more... OK
+test_expiry_is_inclusive_and_missing_expiry_is_still_unknown (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_expiry_is_inclusive_and_missing_expiry_is_still_unknown) ... ok
+test_future_open_ended_record_does_not_hide_missing_expiry (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_future_open_ended_record_does_not_hide_missing_expiry) ... ok
+test_future_renewal_keeps_current_expired_warning_on_profile (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_future_renewal_keeps_current_expired_warning_on_profile) ... ok
+test_future_renewal_keeps_the_current_expiring_warning (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_future_renewal_keeps_the_current_expiring_warning) ... ok
+test_ifsg_refresher_warning_uses_24_month_limit_without_rewriting_record (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_ifsg_refresher_warning_uses_24_month_limit_without_rewriting_record) ... ok
+test_initial_certificate_with_unknown_first_activity_needs_data (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_initial_certificate_with_unknown_first_activity_needs_data) ... ok
+test_only_future_evidence_is_not_labelled_valid (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_only_future_evidence_is_not_labelled_valid) ... ok
+test_unverified_refresher_does_not_hide_expired_verified_record (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_unverified_refresher_does_not_hide_expired_verified_record) ... ok
+test_usable_renewal_suppresses_old_expired_and_future_records (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_usable_renewal_suppresses_old_expired_and_future_records) ... ok
+test_wrong_ifsg_source_is_not_labelled_valid (lichca.test_evidence_alerts.EvidenceAlertConsistencyTests.test_wrong_ifsg_source_is_not_labelled_valid) ... ok
+test_manager_and_employee_see_scoped_evidence_alerts_until_renewed (lichca.test_dashboard.DashboardAndEvidenceAlertTests.test_manager_and_employee_see_scoped_evidence_alerts_until_renewed) ... ok
+test_backdated_ifsg_certificate_cannot_authorize_an_earlier_shift (lichca.test_legal_rules.LegalEvidenceTests.test_backdated_ifsg_certificate_cannot_authorize_an_earlier_shift) ... ok
+test_calendar_months_use_month_end_and_leap_year (lichca.test_legal_rules.LegalEvidenceTests.test_calendar_months_use_month_end_and_leap_year) ... ok
+test_first_activity_at_previous_employer_can_precede_current_start_date (lichca.test_legal_rules.LegalEvidenceTests.test_first_activity_at_previous_employer_can_precede_current_start_date) ... ok
+test_form_rejects_ifsg_effective_before_issue (lichca.test_legal_rules.LegalEvidenceTests.test_form_rejects_ifsg_effective_before_issue) ... ok
+test_fresh_forms_save_verified_date_and_source_fields (lichca.test_legal_rules.LegalEvidenceTests.test_fresh_forms_save_verified_date_and_source_fields) ... ok
+test_incomplete_legacy_records_remain_editable_and_need_verification (lichca.test_legal_rules.LegalEvidenceTests.test_incomplete_legacy_records_remain_editable_and_need_verification) ... ok
+test_initial_requires_health_authority_or_authorized_doctor (lichca.test_legal_rules.LegalEvidenceTests.test_initial_requires_health_authority_or_authorized_doctor) ... ok
+test_initial_three_calendar_months_boundary_and_old_valid_certificate (lichca.test_legal_rules.LegalEvidenceTests.test_initial_three_calendar_months_boundary_and_old_valid_certificate) ... ok
+test_lmhv_has_no_invented_fixed_renewal_period (lichca.test_legal_rules.LegalEvidenceTests.test_lmhv_has_no_invented_fixed_renewal_period) ... ok
+test_missing_source_or_refresher_participation_is_incomplete (lichca.test_legal_rules.LegalEvidenceTests.test_missing_source_or_refresher_participation_is_incomplete) ... ok
+test_new_profile_and_source_fields_are_protected_against_stale_updates (lichca.test_legal_rules.LegalEvidenceTests.test_new_profile_and_source_fields_are_protected_against_stale_updates) ... ok
+test_publication_rechecks_new_ifsg_facts_and_rolls_back (lichca.test_legal_rules.LegalEvidenceTests.test_publication_rechecks_new_ifsg_facts_and_rolls_back) ... ok
+test_refresher_expiry_is_capped_at_24_months_even_if_manually_extended (lichca.test_legal_rules.LegalEvidenceTests.test_refresher_expiry_is_capped_at_24_months_even_if_manually_extended) ... ok
+test_unknown_first_food_activity_is_not_inferred_from_current_employment (lichca.test_legal_rules.LegalEvidenceTests.test_unknown_first_food_activity_is_not_inferred_from_current_employment) ... ok
+test_valid_alternative_refresher_can_replace_an_invalid_record (lichca.test_legal_rules.LegalEvidenceTests.test_valid_alternative_refresher_can_replace_an_invalid_record) ... ok
+test_publication_and_published_review_also_hide_private_facts (lichca.test_legal_rules.LegalPrivacyTests.test_publication_and_published_review_also_hide_private_facts) ... ok
+test_receiving_manager_sees_condition_status_without_private_evidence_facts (lichca.test_legal_rules.LegalPrivacyTests.test_receiving_manager_sees_condition_status_without_private_evidence_facts) ... ok
+test_24_hour_limit_crosses_midnight_in_both_insertion_orders (lichca.test_legal_rules.LegalScheduleTests.test_24_hour_limit_crosses_midnight_in_both_insertion_orders) ... ok
+test_invalid_break_prevents_assignment_and_publication (lichca.test_legal_rules.LegalScheduleTests.test_invalid_break_prevents_assignment_and_publication) ... ok
+test_midyear_sunday_quota_counts_only_dates_on_or_after_start (lichca.test_legal_rules.LegalScheduleTests.test_midyear_sunday_quota_counts_only_dates_on_or_after_start) ... ok
+test_no_average_data_means_no_automatic_ten_hour_exception (lichca.test_legal_rules.LegalScheduleTests.test_no_average_data_means_no_automatic_ten_hour_exception) ... ok
+test_over_nine_hours_requires_45_minutes_and_still_exceeds_m3_cap (lichca.test_legal_rules.LegalScheduleTests.test_over_nine_hours_requires_45_minutes_and_still_exceeds_m3_cap) ... ok
+test_pause_29_minutes_is_not_30_and_15_minutes_is_minimum_segment (lichca.test_legal_rules.LegalScheduleTests.test_pause_29_minutes_is_not_30_and_15_minutes_is_minimum_segment) ... ok
+test_six_hours_is_valid_but_six_hours_one_minute_requires_pause (lichca.test_legal_rules.LegalScheduleTests.test_six_hours_is_valid_but_six_hours_one_minute_requires_pause) ... ok
+test_sufficient_pause_total_does_not_allow_more_than_six_hours_continuous_work (lichca.test_legal_rules.LegalScheduleTests.test_sufficient_pause_total_does_not_allow_more_than_six_hours_continuous_work) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 8.055s
+
+OK
+Destroying test database for alias 'default' ('DT05_AuditAlerts_After_180409')...
+
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).

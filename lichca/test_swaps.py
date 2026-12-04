@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.management import call_command
+from .test_support import call_command
 from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse

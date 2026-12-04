@@ -7,6 +7,7 @@
     <div class="profile-heading"><span class="profile-avatar" aria-hidden="true">{{ employee.display_name|first|upper }}</span><div><p class="eyebrow">Hồ sơ nhân viên · {{ employee.code }}</p><h1>{{ employee.display_name }}</h1><p>{{ employee.home_branch }} · <span class="badge {% if employee.active %}badge-success{% else %}badge-neutral{% endif %}">{{ employee.active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</span></p></div></div>
     {% if next %}<p><a href="{{ next }}">Quay lại ca đang xử lý</a></p>{% endif %}
     {% if can_edit %}
+    <a class="button" href="{% url 'lichca:employee_compliance' employee.pk %}">Giờ nơi khác, bình quân &amp; nghỉ bù</a>
     <div class="profile-actions">
         <a class="button" href="{% url 'lichca:employee_edit' employee.pk %}{% if context_query %}?{{ context_query }}{% endif %}">Sửa hồ sơ</a>
         <a class="button secondary" href="{% url 'lichca:employee_sundays' employee.pk %}?year={{ baseline_year }}{% if context_query %}&{{ context_query }}{% endif %}">Lịch nền Chủ nhật</a>

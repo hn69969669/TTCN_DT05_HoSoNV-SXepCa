@@ -1,0 +1,83 @@
+Found 296 test(s).
+Creating test database for alias 'default'...
+
+System check identified no issues (0 silenced).
+.......................................................................................................................................................................................................................................................No active administrator found. Create a local administrator to seed sample data.
+Using local administrator 'new_local_admin' for sample data.
+...Using local administrator 'seed_test_admin' for sample data.
+.........EEE..............................Checking SQL Server and migrations; initializing demo only for an empty database...
+Database ready. Starting Django development server...
+Checking SQL Server and migrations; initializing demo only for an empty database...
+Database ready. Starting Django development server...
+...Checking SQL Server and migrations; initializing demo only for an empty database...
+Web startup stopped: database preparation failed. Fix the SQL/data error above and retry.
+.
+======================================================================
+ERROR: test_two_clicks_create_one_pending_open_claim (lichca.test_compliance_concurrency.ComplianceConcurrencyTests.test_two_clicks_create_one_pending_open_claim)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\hn699\Downloads\TTCN\lichca\test_compliance_concurrency.py", line 30, in setUp
+    call_command("seed_demo", manager=self.manager.username, stdout=StringIO())
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\core\management\__init__.py", line 194, in call_command
+    return command.execute(*args, **defaults)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\core\management\base.py", line 464, in execute
+    output = self.handle(*args, **options)
+  File "C:\Program Files\Python313\Lib\contextlib.py", line 85, in inner
+    return func(*args, **kwds)
+  File "C:\Users\hn699\Downloads\TTCN\lichca\management\commands\seed_demo.py", line 22, in handle
+    lock_schedule()
+    ~~~~~~~~~~~~~^^
+  File "C:\Users\hn699\Downloads\TTCN\lichca\schedule_lock.py", line 16, in lock_schedule
+    raise CommandError("ScheduleGate(id=1) missing. Run migrate first.")
+django.core.management.base.CommandError: ScheduleGate(id=1) missing. Run migrate first.
+
+======================================================================
+ERROR: test_two_hr_writers_using_one_snapshot_only_commit_once (lichca.test_compliance_concurrency.ComplianceConcurrencyTests.test_two_hr_writers_using_one_snapshot_only_commit_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\hn699\Downloads\TTCN\lichca\test_compliance_concurrency.py", line 30, in setUp
+    call_command("seed_demo", manager=self.manager.username, stdout=StringIO())
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\core\management\__init__.py", line 194, in call_command
+    return command.execute(*args, **defaults)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\core\management\base.py", line 464, in execute
+    output = self.handle(*args, **options)
+  File "C:\Program Files\Python313\Lib\contextlib.py", line 85, in inner
+    return func(*args, **kwds)
+  File "C:\Users\hn699\Downloads\TTCN\lichca\management\commands\seed_demo.py", line 22, in handle
+    lock_schedule()
+    ~~~~~~~~~~~~~^^
+  File "C:\Users\hn699\Downloads\TTCN\lichca\schedule_lock.py", line 16, in lock_schedule
+    raise CommandError("ScheduleGate(id=1) missing. Run migrate first.")
+django.core.management.base.CommandError: ScheduleGate(id=1) missing. Run migrate first.
+
+======================================================================
+ERROR: test_two_managers_cannot_give_the_last_place_to_two_claimants (lichca.test_compliance_concurrency.ComplianceConcurrencyTests.test_two_managers_cannot_give_the_last_place_to_two_claimants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\hn699\Downloads\TTCN\lichca\test_compliance_concurrency.py", line 30, in setUp
+    call_command("seed_demo", manager=self.manager.username, stdout=StringIO())
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\core\management\__init__.py", line 194, in call_command
+    return command.execute(*args, **defaults)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\core\management\base.py", line 464, in execute
+    output = self.handle(*args, **options)
+  File "C:\Program Files\Python313\Lib\contextlib.py", line 85, in inner
+    return func(*args, **kwds)
+  File "C:\Users\hn699\Downloads\TTCN\lichca\management\commands\seed_demo.py", line 22, in handle
+    lock_schedule()
+    ~~~~~~~~~~~~~^^
+  File "C:\Users\hn699\Downloads\TTCN\lichca\schedule_lock.py", line 16, in lock_schedule
+    raise CommandError("ScheduleGate(id=1) missing. Run migrate first.")
+django.core.management.base.CommandError: ScheduleGate(id=1) missing. Run migrate first.
+
+----------------------------------------------------------------------
+Ran 296 tests in 345.361s
+
+FAILED (errors=3)
+Destroying test database for alias 'default'...
+

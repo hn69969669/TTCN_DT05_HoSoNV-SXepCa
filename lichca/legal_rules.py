@@ -10,14 +10,14 @@ IFSG_TYPES = {IFSG_INITIAL, IFSG_REFRESHER}
 DEMO_MIN_SUNDAYS_OFF = 15
 
 
-def sundays_in_employment_year(started_on, year):
+def sundays_in_employment_year(started_on, year, *, minimum=DEMO_MIN_SUNDAYS_OFF):
     """Sundays on/after hire and the rounded-up DT05 minimum for that year."""
     first_day = date(year, 1, 1)
     first = first_day + timedelta(days=(6 - first_day.weekday()) % 7)
     last = date(year, 12, 31)
     all_sundays = tuple(first + timedelta(days=i) for i in range(0, (last - first).days + 1, 7))
     employed = tuple(day for day in all_sundays if day >= started_on)
-    quota = (DEMO_MIN_SUNDAYS_OFF * len(employed) + len(all_sundays) - 1) // len(all_sundays)
+    quota = (minimum * len(employed) + len(all_sundays) - 1) // len(all_sundays)
     return employed, quota
 
 
@@ -29,6 +29,15 @@ def calendar_months_after(day, months):
         return date.max
     month += 1
     return date(year, month, min(day.day, monthrange(year, month)[1]))
+
+
+def evidence_expiry(record, type_code):
+    """Effective expiry for both scheduling and warnings; leave stored facts intact."""
+    expiry = record.valid_until
+    if type_code == IFSG_REFRESHER:
+        due = calendar_months_after(record.issued_on, 24)
+        return min(expiry, due) if expiry is not None else due
+    return expiry
 
 
 def work_intervals(shift):

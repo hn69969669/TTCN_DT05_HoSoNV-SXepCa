@@ -2,7 +2,8 @@ from datetime import UTC, date, datetime
 from io import StringIO
 
 from django.contrib.auth import get_user_model
-from django.core.management import CommandError, call_command
+from django.core.management import CommandError
+from .test_support import call_command
 from django.db import connection
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
@@ -46,8 +47,8 @@ class DraftEditCommitTests(TransactionTestCase):
 
         self.assertEqual(client.post(edit, invalid).status_code, 403)
         response = client.post(edit, {**invalid, "csrfmiddlewaretoken": token})
-        self.assertContains(response, "NV01 · Ca này có 481 phút làm thực")
-        self.assertContains(response, "NV05 · Ca này có 481 phút làm thực")
+        self.assertContains(response, "NV01 · Ca/lịch có 481 phút làm thực")
+        self.assertContains(response, "NV05 · Ca/lịch có 481 phút làm thực")
         self.assertEqual([error.code for error in response.context["form"].non_field_errors().as_data()], [
             "HOURS_EXCEEDED", "HOURS_EXCEEDED",
         ])

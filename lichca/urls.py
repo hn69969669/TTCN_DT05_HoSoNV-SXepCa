@@ -3,10 +3,16 @@ from django.urls import path
 
 from . import views
 from . import profile_views
+from . import compliance_views
 
 app_name = "lichca"
 
 urlpatterns = [
+    path("nhan-su/<int:employee_id>/quy-tac/", compliance_views.employee_compliance, name="employee_compliance"),
+    path("nhan-su/chinh-sach/<int:branch_id>/", compliance_views.branch_policy, name="branch_policy"),
+    path("nhan-su/chung-tu-tuy-chon/", compliance_views.custom_types, name="custom_types"),
+    path("ca-mo/", compliance_views.open_shifts, name="open_shifts"),
+    path("quan-ly/dang-ky-ca-mo/", compliance_views.open_claims, name="open_claims"),
     path("", views.home, name="home"),
     path("login/", views.LoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(next_page="lichca:home"), name="logout"),

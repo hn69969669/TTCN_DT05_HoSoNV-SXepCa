@@ -1,8 +1,10 @@
 # Lộ trình thực tập DT05 · Hồ sơ nhân viên và xếp ca
 
+**Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011,21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](HO_SO_DT05/25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
+
 **Nhóm N01 — Nguyễn Hữu Hiệp và Lê Thành Chung · 12/11–18/12/2026**
 
-Để triển khai từng buổi, mở [hồ sơ kế hoạch, yêu cầu và thiết kế DT05](HO_SO_DT05/README.md). Bộ này có đặc tả để đem tới cuộc hẹn M2, mô hình SQL Server và dữ liệu thực hành cho hai máy.
+Để triển khai từng buổi, mở [hồ sơ kế hoạch, yêu cầu và thiết kế DT05](HO_SO_DT05/README.md). Bộ này có đặc tả để đem tới cuộc hẹn M2, mô hình SQL Server và dữ liệu thực hành cho hai máy. **Cập nhật 04/12/2026:** mã đã có các luồng M3/M4; dùng [rà soát từng mốc](HO_SO_DT05/21_RA_SOAT_VA_HOAN_THIEN_M1_M4.md) và [bước tiếp tục hiện hành](HO_SO_DT05/06_BUOC_TIEP_THEO.md) thay cho các bước dựng chức năng ban đầu bên dưới. Lộ trình này giữ lịch dự kiến; trạng thái hoàn thành chính thức cần minh chứng và đánh giá thực tế.
 
 **Bắt đầu bằng việc mở [Hướng dẫn buổi đầu và bộ câu hỏi M2](./BAT_DAU_DT05.md).** Ngày 12–13/11, hai bạn cần có một repo cả hai chạy được, biết ai duyệt bài và đưa cho người phụ trách nghiệp vụ một tình huống xếp ca cụ thể để họ góp ý. Bản này dùng để theo dõi từ buổi đầu đến ngày báo cáo.
 

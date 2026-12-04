@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.management import call_command
+from .test_support import call_command
 from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
@@ -115,6 +115,7 @@ class PublishedAdjustmentTests(TestCase):
         self.assertEqual(self.shift.events.get(kind=ShiftEvent.Kind.REPUBLISHED).actor_id, self.manager.pk)
 
     def test_reduce_requires_a_reason_and_republication(self):
+        self.client.force_login(self.ops)
         self.block_victim()
         token = self.token()
         response = self.client.post(self.adjust, {"action": "reduce", "expected_state": token, "required_count": 1, "reason": "Có thể vận hành một người"})
@@ -126,7 +127,7 @@ class PublishedAdjustmentTests(TestCase):
         self.shift.refresh_from_db()
         self.assertEqual((self.shift.required_count, self.shift.status), (1, Shift.Status.OPEN))
         event = self.shift.events.get(kind=ShiftEvent.Kind.REDUCED)
-        self.assertEqual((event.previous_count, event.new_count, event.actor_id), (2, 1, self.manager.pk))
+        self.assertEqual((event.previous_count, event.new_count, event.actor_id), (2, 1, self.ops.pk))
         self.assertEqual(self.client.post(self.publish, {"expected_state": self.token()}).status_code, 302)
         self.shift.refresh_from_db()
         self.assertEqual(self.shift.status, Shift.Status.PUBLISHED)

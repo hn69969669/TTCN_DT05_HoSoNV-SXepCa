@@ -64,13 +64,13 @@ def main():
         assert table_counts(full=True) == initial
         print("PASS second run: no duplicate records")
         Branch.objects.create(code="LOCAL_KEEP", name="Local unrelated record")
-        missing = Evidence.objects.get(reference="NV10-DAO_TAO_PCCC")
+        missing = Evidence.objects.get(reference="NV10-LMHV")
         missing.delete()
         execute()
-        assert Evidence.objects.filter(reference="NV10-DAO_TAO_PCCC").count() == 1
+        assert Evidence.objects.filter(reference="NV10-LMHV").count() == 1
         assert Branch.objects.filter(code="LOCAL_KEEP").exists()
         print("PASS repair missing mock row and preserve unrelated data")
-        missing = Evidence.objects.get(reference="NV10-DAO_TAO_PCCC")
+        missing = Evidence.objects.get(reference="NV10-LMHV")
         missing.delete()
         swap = SwapRequest.objects.order_by("created_at").last()
         original_reason = swap.reason
@@ -82,7 +82,7 @@ def main():
             assert "differs" in str(error) or "differ" in str(error), str(error)
         else:
             raise AssertionError("SQL import should reject modified mock data.")
-        assert not Evidence.objects.filter(reference="NV10-DAO_TAO_PCCC").exists()
+        assert not Evidence.objects.filter(reference="NV10-LMHV").exists()
         assert SwapRequest.objects.get(pk=swap.pk).reason == swap.reason
         print("PASS late conflict: all earlier inserts rolled back")
         swap.reason = original_reason
@@ -125,7 +125,7 @@ def main():
         call_command("check_demo_data", stdout=StringIO())
         manager.refresh_from_db()
         assert manager.is_superuser
-        assert Evidence.objects.get(reference="NV01-GIAY_BEP").verified_by_id == manager.pk
+        assert Evidence.objects.get(reference="NV01-IFSG_DAU").verified_by_id == manager.pk
         assert Employee.objects.get(code="NV01").user.username == "demo_nv01"
         print("PASS SQL upgrades basic dataset and preserves original local manager")
     finally:

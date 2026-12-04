@@ -11,7 +11,7 @@ from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
 
 from lichca.demo_dataset import Ref, build_dataset
-from lichca.models import Employee, ScheduleGate, Shift, ShiftBreak
+from lichca.models import Employee, EvidenceType, ScheduleGate, Shift, ShiftBreak
 
 
 def quote(value):
@@ -51,6 +51,8 @@ def schema_sql(loader, names):
     for name in names:
         for operation in loader.get_migration(*name).operations:
             handled = {("lichca", "0002_schedule_gate"),
+                       # No old fictional certificate exists in a fresh database.
+                       ("lichca", "0009_retire_fictional_default_evidence"),
                        # A fresh schema has no old pauses or pending requests.
                        # build_dataset supplies the final pauses and waiting state.
                        ("lichca", "0005_multiple_breaks_and_swap_consent"),
@@ -176,8 +178,11 @@ def seed_sql():
     variables = {row.key: f"@r{i}" for i, row in enumerate(rows)}
     statements = ["""DECLARE @created int=0, @attached int=0, @seed_owner bigint;
 -- Preserve a local manager from an earlier basic import, without changing its privileges.
-SELECT @seed_owner=u.[id] FROM [lichca_evidence] e JOIN [auth_user] u ON u.[id]=e.[verified_by_id]
-WHERE e.[reference]=N'NV01-GIAY_BEP' AND u.[username]<>N'quanly01';
+SELECT @seed_owner=u.[id] FROM [lichca_shift] s JOIN [auth_user] u ON u.[id]=s.[published_by_id]
+WHERE s.[code]=N'CA03' AND s.[status]=N'PUBLISHED' AND u.[username]<>N'quanly01';
+IF @seed_owner IS NULL
+    SELECT @seed_owner=u.[id] FROM [lichca_evidence] e JOIN [auth_user] u ON u.[id]=e.[verified_by_id]
+    WHERE e.[reference]=N'NV01-IFSG_DAU' AND u.[username]<>N'quanly01';
 IF @seed_owner IS NOT NULL AND NOT EXISTS (SELECT 1 FROM [auth_user] WHERE [id]=@seed_owner AND [is_active]=1)
     THROW 51000, 'Existing sample manager is inactive. Choose an active local manager explicitly using PowerShell.', 1;
 """]
@@ -203,6 +208,9 @@ IF @seed_owner IS NOT NULL AND NOT EXISTS (SELECT 1 FROM [auth_user] WHERE [id]=
             f"IF {variable} IS NULL\nBEGIN",
         ])
         insert = lookup | values | create
+        for field in row.model._meta.local_fields:
+            if not field.primary_key and field.has_default() and quote(field.column) not in insert:
+                insert[quote(field.column)] = literal(field.get_default())
         statements.extend([
             f"    INSERT INTO {table} ({', '.join(insert)}) VALUES ({', '.join(insert.values())});",
             f"    SET {variable}=CONVERT(bigint, SCOPE_IDENTITY());",
@@ -240,7 +248,7 @@ IF @seed_owner IS NOT NULL AND NOT EXISTS (SELECT 1 FROM [auth_user] WHERE [id]=
     statements.append("DECLARE @counts TABLE ([table_name] nvarchar(128), [actual] bigint, [minimum] int);")
     models = {row.model for row in rows} | {ScheduleGate}
     for model in sorted(models, key=lambda m: m._meta.db_table):
-        minimum = 1 if model == ScheduleGate else 5
+        minimum = 1 if model == ScheduleGate else (3 if model == EvidenceType else 5)
         table = model._meta.db_table
         statements.append(f"INSERT INTO @counts SELECT {literal(table)}, COUNT_BIG(*), {minimum} FROM {quote(table)};")
     statements.extend([

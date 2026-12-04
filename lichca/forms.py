@@ -2,6 +2,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from django import forms
+from django.db.models import Q
 from django.utils import timezone
 
 from .access import employees_at, hr_branches, managed_branches
@@ -154,14 +155,20 @@ class EmployeeForm(forms.ModelForm):
             "code": "Mã nhân viên", "display_name": "Họ tên", "home_branch": "Chi nhánh chính",
             "started_on": "Ngày vào làm", "active": "Đang hoạt động",
             "first_food_activity_on": "Ngày lần đầu làm công việc thực phẩm theo IfSG §43",
+            "date_of_birth": "Ngày sinh đã xác minh", "night_worker": "Lao động đêm / luân phiên ca đêm",
+            "food_qualification_reference": "Căn cứ bằng nghề tương đương LMHV §4(2)",
+            "tariff_reference": "Căn cứ hợp đồng áp dụng thỏa ước quỹ Chủ nhật",
+            "minor_evening_from": "Kỳ đã kiểm lịch học, từ ngày", "minor_evening_until": "Đến hết ngày",
+            "minor_evening_reference": "Căn cứ không có học nghề trước 09:00 hôm sau (cho 16–17 tuổi làm tới 22:00)",
         }
         widgets = {name: forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
-                   for name in ("started_on", "first_food_activity_on")}
+                   for name in ("started_on", "first_food_activity_on", "date_of_birth", "minor_evening_from", "minor_evening_until")}
         help_texts = {"first_food_activity_on": "Có thể ở nơi làm việc trước. Chỉ nhập khi đã xác minh; để trống nếu chưa biết, không tự lấy ngày vào làm hiện tại."}
         error_messages = {"code": {"unique": "Mã nhân viên này đã được sử dụng."}}
 
     def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["date_of_birth"].required = True
         self.fields["home_branch"].queryset = hr_branches(actor).order_by("code")
         if self.instance.pk is not None:
             self.fields["code"].disabled = True
@@ -200,7 +207,7 @@ class EvidenceForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         type_field = self.fields["evidence_type"]
-        type_field.queryset = type_field.queryset.order_by("category", "code")
+        type_field.queryset = type_field.queryset.filter(Q(active=True) | Q(pk=self.instance.evidence_type_id)).order_by("category", "code")
         self.fields["reference"].disabled = self.instance.pk is not None
         if self.instance.pk is not None:
             self.initial["expected_state"] = evidence_edit_token(self.instance)

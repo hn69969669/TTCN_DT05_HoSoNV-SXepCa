@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .access import employees_at, hr_branches, hr_profiles, managed_branches, managed_profiles, managed_shifts
 from .legal_rules import (
-    IFSG_INITIAL, IFSG_REFRESHER, IFSG_TYPES, calendar_months_after, pause_problems,
+    IFSG_INITIAL, IFSG_TYPES, calendar_months_after, evidence_expiry, pause_problems,
     sundays_in_employment_year, work_intervals,
 )
 from .models import (
@@ -97,8 +97,54 @@ def _format_minutes(duration):
     return f"{minutes} phút"
 
 
+def _ifsg_record_issue(employee, record, code, first_day):
+    """Validate the same certificate facts for an assignment and a profile warning."""
+    if record.issued_on > first_day:
+        return AssignmentIssue(
+            "EVIDENCE_ISSUED_LATE",
+            f"Minh chứng {code} của {employee.code} cấp ngày {record.issued_on:%d/%m/%Y}, sau ngày làm ca; không chấp nhận hiệu lực hồi tố.",
+            employee=employee.code, field="issued_on", actual=record.issued_on.isoformat(),
+        )
+    if record.valid_from < record.issued_on:
+        return AssignmentIssue(
+            "EVIDENCE_ISSUED_LATE", f"Minh chứng {code} của {employee.code} ghi hiệu lực trước ngày cấp / hướng dẫn; cần kiểm lại chứng từ.",
+            employee=employee.code, field="valid_from",
+        )
+    kinds = {Evidence.IssuerKind.HEALTH_AUTHORITY, Evidence.IssuerKind.AUTHORIZED_DOCTOR} if code == IFSG_INITIAL else {Evidence.IssuerKind.EMPLOYER}
+    if not record.issuer_kind or not record.issuer_name.strip():
+        return AssignmentIssue(
+            "NEED_DATA", f"Cần bổ sung nguồn cấp / tổ chức hướng dẫn của minh chứng {code} cho {employee.code}.",
+            employee=employee.code, field="issuer_name",
+        )
+    if record.issuer_kind not in kinds:
+        return AssignmentIssue(
+            "EVIDENCE_SOURCE_INVALID", f"Nguồn minh chứng {code} của {employee.code} không đúng loại đơn vị theo IfSG §43.",
+            employee=employee.code, field="issuer_kind",
+        )
+    if code == IFSG_INITIAL:
+        first_activity = employee.first_food_activity_on
+        if first_activity is None:
+            return AssignmentIssue(
+                "NEED_DATA", f"Cần xác minh ngày lần đầu làm công việc thực phẩm của {employee.code} để kiểm chứng nhận IfSG ban đầu; không tự lấy ngày vào làm hiện tại.",
+                employee=employee.code, field="first_food_activity_on",
+            )
+        if not max(record.issued_on, record.valid_from) <= first_activity <= calendar_months_after(record.issued_on, 3) or first_activity > first_day:
+            return AssignmentIssue(
+                "IFSG_INITIAL_INVALID", f"Chứng nhận IFSG_DAU của {employee.code} phải có trước hoặc trong ngày làm thực phẩm lần đầu và không quá 3 tháng lịch tại mốc đó; mốc lần đầu cũng không được sau ca đang xét.",
+                employee=employee.code, field="first_food_activity_on",
+            )
+    elif not record.participation_documented:
+        return AssignmentIssue(
+            "NEED_DATA", f"Cần hồ sơ ghi nhận tham gia hướng dẫn lại IFSG_NHAC của {employee.code} theo IfSG §43(4).",
+            employee=employee.code, field="participation_documented",
+        )
+    return None
+
+
 def _evidence_issues(employee, shift, first_day, last_day):
-    requirements = PositionRequirement.objects.filter(position_id=shift.position_id)
+    requirements = PositionRequirement.objects.filter(position_id=shift.position_id, evidence_type__active=True).filter(
+        Q(evidence_type__branch__isnull=True) | Q(evidence_type__branch_id=shift.branch_id)
+    )
     requirements = requirements.select_related("evidence_type").order_by("evidence_type__code")
     evidence_by_type = defaultdict(list)
     records = Evidence.objects.filter(employee=employee, valid_from__lte=first_day)
@@ -108,55 +154,15 @@ def _evidence_issues(employee, shift, first_day, last_day):
     for requirement in requirements:
         evidence_type = requirement.evidence_type
         code = evidence_type.code
+        if code == "LMHV_SCHULUNG" and employee.food_qualification_reference.strip():
+            continue
         applicable = evidence_by_type[evidence_type.pk]
         if code in IFSG_TYPES:
             valid_records, problems = [], []
             for record in applicable:
-                if record.issued_on > first_day:
-                    problems.append(AssignmentIssue(
-                        "EVIDENCE_ISSUED_LATE",
-                        f"Minh chứng {code} của {employee.code} cấp ngày {record.issued_on:%d/%m/%Y}, sau ngày làm ca; không chấp nhận hiệu lực hồi tố.",
-                        employee=employee.code, field="issued_on", actual=record.issued_on.isoformat(),
-                    ))
-                    continue
-                if record.valid_from < record.issued_on:
-                    problems.append(AssignmentIssue(
-                        "EVIDENCE_ISSUED_LATE", f"Minh chứng {code} của {employee.code} ghi hiệu lực trước ngày cấp / hướng dẫn; cần kiểm lại chứng từ.",
-                        employee=employee.code, field="valid_from",
-                    ))
-                    continue
-                kinds = {Evidence.IssuerKind.HEALTH_AUTHORITY, Evidence.IssuerKind.AUTHORIZED_DOCTOR} if code == IFSG_INITIAL else {Evidence.IssuerKind.EMPLOYER}
-                if not record.issuer_kind or not record.issuer_name.strip():
-                    problems.append(AssignmentIssue(
-                        "NEED_DATA", f"Cần bổ sung nguồn cấp / tổ chức hướng dẫn của minh chứng {code} cho {employee.code}.",
-                        employee=employee.code, field="issuer_name",
-                    ))
-                    continue
-                if record.issuer_kind not in kinds:
-                    problems.append(AssignmentIssue(
-                        "EVIDENCE_SOURCE_INVALID", f"Nguồn minh chứng {code} của {employee.code} không đúng loại đơn vị theo IfSG §43.",
-                        employee=employee.code, field="issuer_kind",
-                    ))
-                    continue
-                if code == IFSG_INITIAL:
-                    first_activity = employee.first_food_activity_on
-                    if first_activity is None:
-                        problems.append(AssignmentIssue(
-                            "NEED_DATA", f"Cần xác minh ngày lần đầu làm công việc thực phẩm của {employee.code} để kiểm chứng nhận IfSG ban đầu; không tự lấy ngày vào làm hiện tại.",
-                            employee=employee.code, field="first_food_activity_on",
-                        ))
-                        continue
-                    if not max(record.issued_on, record.valid_from) <= first_activity <= calendar_months_after(record.issued_on, 3) or first_activity > first_day:
-                        problems.append(AssignmentIssue(
-                            "IFSG_INITIAL_INVALID", f"Chứng nhận IFSG_DAU của {employee.code} phải có trước hoặc trong ngày làm thực phẩm lần đầu và không quá 3 tháng lịch tại mốc đó; mốc lần đầu cũng không được sau ca đang xét.",
-                            employee=employee.code, field="first_food_activity_on",
-                        ))
-                        continue
-                elif not record.participation_documented:
-                    problems.append(AssignmentIssue(
-                        "NEED_DATA", f"Cần hồ sơ ghi nhận tham gia hướng dẫn lại IFSG_NHAC của {employee.code} theo IfSG §43(4).",
-                        employee=employee.code, field="participation_documented",
-                    ))
+                issue = _ifsg_record_issue(employee, record, code, first_day)
+                if issue:
+                    problems.append(issue)
                     continue
                 valid_records.append(record)
             if applicable and not valid_records:
@@ -165,12 +171,7 @@ def _evidence_issues(employee, shift, first_day, last_day):
                 yield problems[0]
                 continue
             applicable = valid_records
-            if code == IFSG_REFRESHER:
-                # Never trust a manually extended expiry beyond the 2-year cycle.
-                for record in applicable:
-                    due = calendar_months_after(record.issued_on, 24)
-                    record.valid_until = min(record.valid_until, due) if record.valid_until else due
-        expiries = [record.valid_until for record in applicable if record.valid_until is not None]
+        expiries = [expiry for record in applicable if (expiry := evidence_expiry(record, code)) is not None]
         open_ended = len(applicable) > len(expiries)
         if any(expiry >= last_day for expiry in expiries) or (open_ended and not evidence_type.expiry_required):
             continue
@@ -203,78 +204,16 @@ def _evidence_issues(employee, shift, first_day, last_day):
 
 
 def _work_and_rest_issues(employee, shift, work_by_day, other_shifts, branch_timezone):
-    start_at, end_at = shift.start_at.astimezone(UTC), shift.end_at.astimezone(UTC)
-    rest_limit = DEMO_MIN_REST_MINUTES * MINUTE
-    work_limit = DEMO_MAX_WORK_MINUTES * MINUTE
-    # Include shifts that can affect either adjacent rest or a working date.
-    window_start = start_at - DAY
-    window_end = end_at + DAY
-    nearby = list(other_shifts.filter(start_at__lt=window_end, end_at__gt=window_start))
-    spans = [(other.start_at.astimezone(UTC), other.end_at.astimezone(UTC)) for other in nearby]
-
-    overlaps = any(other_start < end_at and start_at < other_end for other_start, other_end in spans)
-    if overlaps:
-        yield AssignmentIssue(
-            "OVERLAP", f"Nhân viên {employee.code} đã có ca trùng giờ.", employee=employee.code,
-        )
-
-    previous_end = max((end for _, end in spans if end <= start_at), default=start_at - rest_limit)
-    next_start = min((start for start, _ in spans if start >= end_at), default=end_at + rest_limit)
-    shortest_rest = min(start_at - previous_end, next_start - end_at)
-    if shortest_rest < rest_limit:
-        actual = _format_minutes(shortest_rest)
-        yield AssignmentIssue(
-            "REST_SHORT",
-            f"Khoảng nghỉ giữa hai ca của {employee.code} là {actual}. "
-            f"Theo quy tắc demo, cần ít nhất {DEMO_MIN_REST_MINUTES} phút.",
-            employee=employee.code, field="rest_minutes", actual=actual,
-        )
-
-    shift_work = sum(work_by_day.values(), timedelta())
-    if shift_work > work_limit:
-        actual = _format_minutes(shift_work)
-        yield AssignmentIssue(
-            "HOURS_EXCEEDED",
-            f"Ca này có {actual} làm thực. "
-            f"Theo quy tắc demo, tối đa {DEMO_MAX_WORK_MINUTES} phút mỗi ca.",
-            employee=employee.code, field="shift_work_minutes", actual=actual,
-        )
-
-    for message in pause_problems(shift):
-        yield AssignmentIssue("BREAK_INVALID", message, employee=employee.code, field="break_start")
-
-    # An overlapping schedule is already blocked and can double-count work.
-    if overlaps:
-        return
-
-    # Conservative M3 limit: inspect 24 elapsed hours from each affected shift
-    # start, including the preceding anchor when a new shift is inserted first.
-    # This is an explicit simulation policy, not a complete ArbZG exception engine.
-    intervals = work_intervals(shift)
-    all_intervals = intervals + [span for other in nearby for span in work_intervals(other)]
-    for anchor in sorted({start_at, *(other.start_at.astimezone(UTC) for other in nearby)}):
-        window_end = anchor + DAY
-        candidate_work = sum((min(end, window_end) - max(start, anchor)
-                              for start, end in intervals if start < window_end and end > anchor), timedelta())
-        duration = sum((min(end, window_end) - max(start, anchor)
-                        for start, end in all_intervals if start < window_end and end > anchor), timedelta())
-        if candidate_work and duration > work_limit and duration > candidate_work:
-            actual = _format_minutes(duration)
-            local_anchor = timezone.localtime(anchor, branch_timezone)
-            yield AssignmentIssue(
-                "HOURS_EXCEEDED",
-                f"Tổng thời gian làm thực của {employee.code} trong 24 giờ từ {local_anchor:%d/%m/%Y %H:%M} là {actual}. "
-                f"Giới hạn mô phỏng M3: {DEMO_MAX_WORK_MINUTES} phút trong cửa sổ 24 giờ; chưa áp dụng cơ chế bù bình quân.",
-                employee=employee.code, field="daily_work_minutes", actual=actual,
-            )
-            break
+    from .compliance_rules import labor_issues
+    priority = {"OVERLAP": 0, "REST_SHORT": 1, "HOURS_EXCEEDED": 2, "BREAK_INVALID": 3}
+    yield from sorted(labor_issues(employee, shift, other_shifts), key=lambda issue: priority.get(issue.code, 4))
 
 
-def _sunday_issues(employee, affected_days, other_shifts, branch_timezone, *, projected_days=()):
+def _sunday_issues(employee, affected_days, other_shifts, branch_timezone, *, projected_days=(), minimum=15):
     affected_sundays = {day for day in affected_days if day.weekday() == 6}
     for year in sorted({day.year for day in affected_sundays}):
         year_start, next_year = date(year, 1, 1), date(year + 1, 1, 1)
-        eligible_days, required_days_off = sundays_in_employment_year(employee.started_on, year)
+        eligible_days, required_days_off = sundays_in_employment_year(employee.started_on, year, minimum=minimum)
         sundays = set(eligible_days)
         if not sundays.intersection(affected_sundays):
             continue
@@ -302,6 +241,9 @@ def _sunday_issues(employee, affected_days, other_shifts, branch_timezone, *, pr
         )
         for other in shifts_this_year:
             worked.update(sundays.intersection(_work_by_day(other, branch_timezone)))
+        from .models import ExternalWork
+        for other in ExternalWork.objects.filter(employee=employee, start_at__lt=local_midnight_utc(next_year, branch_timezone), end_at__gt=local_midnight_utc(year_start, branch_timezone)):
+            worked.update(sundays.intersection(_work_by_day(other, branch_timezone)))
 
         days_off = len(sundays - worked)
         if days_off < required_days_off:
@@ -311,6 +253,13 @@ def _sunday_issues(employee, affected_days, other_shifts, branch_timezone, *, pr
                 f"Theo quy tắc DT05, cần ít nhất {required_days_off} Chủ nhật nghỉ trong kỳ này.",
                 employee=employee.code, field="sundays_off", actual=str(days_off),
             )
+
+
+def _sunday_minimum(employee, others, candidate=None):
+    branches = list(others.values_list("branch__sunday_minimum", flat=True))
+    if candidate is not None:
+        branches.append(candidate.branch.sunday_minimum)
+    return 10 if employee.tariff_reference.strip() and branches and all(value == 10 for value in branches) else 15
 
 
 def _other_shifts(employee, shift, excluded_assignment_ids=(), exclude_shift_ids=()):
@@ -349,7 +298,7 @@ def evaluate_assignment(employee, shift, *, previous_work_days=(), excluded_assi
     issues.extend(_work_and_rest_issues(employee, shift, work_by_day, other_shifts, branch_timezone))
     issues.extend(_sunday_issues(
         employee, work_by_day.keys() | set(previous_work_days), other_shifts, branch_timezone,
-        projected_days=work_by_day,
+        projected_days=work_by_day, minimum=_sunday_minimum(employee, other_shifts, shift),
     ))
     return AssignmentEvaluation(tuple(issues))
 
@@ -380,7 +329,9 @@ def _check_profile_edit_state(expected_state, current_state, *, salt, message, c
 
 @transaction.atomic
 def save_employee(actor, *, code, display_name, home_branch, started_on, active, workplaces,
-                  employee_id=None, expected_state=None, first_food_activity_on=_UNSET):
+                  employee_id=None, expected_state=None, first_food_activity_on=_UNSET, date_of_birth=_UNSET,
+                  night_worker=_UNSET, food_qualification_reference=_UNSET, tariff_reference=_UNSET,
+                  minor_evening_from=_UNSET, minor_evening_until=_UNSET, minor_evening_reference=_UNSET):
     """Save a profile and its eligible branches in one schedule transaction."""
     lock_schedule()
     if not hr_branches(actor).filter(pk=home_branch.pk).exists():
@@ -399,6 +350,12 @@ def save_employee(actor, *, code, display_name, home_branch, started_on, active,
     if first_food_activity_on is not _UNSET:
         employee.first_food_activity_on = first_food_activity_on
     employee.active = active
+    for field, value in (("date_of_birth", date_of_birth), ("night_worker", night_worker),
+                         ("food_qualification_reference", food_qualification_reference), ("tariff_reference", tariff_reference),
+                         ("minor_evening_from", minor_evening_from), ("minor_evening_until", minor_evening_until),
+                         ("minor_evening_reference", minor_evening_reference)):
+        if value is not _UNSET:
+            setattr(employee, field, value)
     employee.full_clean()
     employee.save(update_fields=EMPLOYEE_PROFILE_FIELDS if employee_id is not None else None)
 
@@ -429,6 +386,12 @@ def _save_verified_evidence(actor, employee, *, evidence_type, issued_on, valid_
                             evidence_id=None, expected_state=None, issuer_kind=_UNSET, issuer_name=_UNSET,
                             participation_documented=_UNSET):
     """Internal writer. Caller must authorize the operation and hold ScheduleGate."""
+    from .models import EvidenceType
+    evidence_type = EvidenceType.objects.get(pk=evidence_type.pk)
+    if evidence_id is None and not evidence_type.active:
+        raise ValidationError({"evidence_type": "Loại chứng từ đã ngừng áp dụng; không tạo xác minh mới."})
+    if evidence_type.branch_id and not employee.employeebranch_set.filter(branch_id=evidence_type.branch_id).exists():
+        raise ValidationError({"evidence_type": "Chứng từ tùy chọn không thuộc chi nhánh nhân viên được nhận ca."})
     if evidence_id is None:
         evidence = Evidence(employee=employee, reference=reference)
         if Evidence.objects.filter(reference=reference).exists():
@@ -647,6 +610,8 @@ def _record_initial_publication(shift):
 
 def _refresh_published_assignments(*, employee_ids=None, actor=None):
     """Called while holding ScheduleGate. An unresolved row stays blocked after start."""
+    from .compliance_rules import sync_compensations
+    sync_compensations(employee_ids)
     now = timezone.now()
     assignments = Assignment.objects.filter(
         state__in=(Assignment.State.ACTIVE, Assignment.State.ACTION_REQUIRED),
@@ -875,6 +840,9 @@ def adjust_published_shift(actor, shift_code, *, action, expected_state, assignm
     if action not in {"reduce", "cancel"} or not 1 <= len(reason) <= 500:
         raise ValidationError("Chọn thao tác hợp lệ và ghi lý do từ 1 đến 500 ký tự.")
 
+    from .access import operations_branches
+    if not operations_branches(actor).filter(pk=shift.branch_id).exists():
+        raise PermissionDenied("Chỉ Điều phối có quyền giảm định biên hoặc hủy ca đã công bố.")
     if action == "reduce":
         if (shift.status != Shift.Status.OPEN or type(required_count) is not int
                 or not max(1, len(roster)) <= required_count < shift.required_count):
@@ -1117,29 +1085,39 @@ def decide_swap(actor, swap_id, decision=None, *, approve=None, reason=""):
 def classify_evidence_record(record, *, today=None):
     """Return (status_code, label, tone) for one evidence record."""
     today = today or timezone.localdate(timezone=timezone.get_default_timezone())
-    if record.valid_until is None:
+    if not record.evidence_type.active:
+        return "ARCHIVED", "Chứng từ lịch sử, không còn yêu cầu mặc định", "neutral"
+    if record.valid_from > today:
+        return "NOT_YET_VALID", f"Chưa có hiệu lực (từ {record.valid_from:%d/%m/%Y})", "warning"
+    type_code = record.evidence_type.code
+    if type_code in IFSG_TYPES:
+        issue = _ifsg_record_issue(record.employee, record, type_code, today)
+        if issue:
+            code = "NEED_DATA" if issue.code == "NEED_DATA" else "INVALID_EVIDENCE"
+            return code, issue.message, "warning" if code == "NEED_DATA" else "danger"
+    expiry = evidence_expiry(record, type_code)
+    if expiry is None:
         if record.evidence_type.expiry_required:
             return "MISSING_EXPIRY", "Thiếu ngày hết hạn", "warning"
         return "VALID", "Vô thời hạn", "neutral"
-    if record.valid_until < today:
-        return "EXPIRED", f"Đã hết hạn ({record.valid_until:%d/%m/%Y})", "danger"
-    days_left = (record.valid_until - today).days
+    if expiry < today:
+        return "EXPIRED", f"Đã hết hạn ({expiry:%d/%m/%Y})", "danger"
+    days_left = (expiry - today).days
     if days_left <= EXPIRING_SOON_DAYS:
         return "EXPIRING_SOON", f"Sắp hết hạn (còn {days_left} ngày)", "warning"
     return "VALID", "Còn hiệu lực", "success"
 
 
 def collect_evidence_alerts(employees_qs, *, today=None):
-    """Collect active-type expired/expiring evidence alerts per employee."""
+    """Choose the best currently applicable evidence, preserving gaps until renewal starts."""
     today = today or timezone.localdate(timezone=timezone.get_default_timezone())
-    soon_cutoff = today + timedelta(days=EXPIRING_SOON_DAYS)
     employees = list(employees_qs.filter(active=True).order_by("code"))
     if not employees:
         return []
 
     grouped = defaultdict(list)
     records = (
-        Evidence.objects.filter(employee__in=employees)
+        Evidence.objects.filter(employee__in=employees, evidence_type__active=True)
         .select_related("employee", "evidence_type")
         .order_by("employee__code", "evidence_type__code", "-valid_from")
     )
@@ -1147,20 +1125,21 @@ def collect_evidence_alerts(employees_qs, *, today=None):
         grouped[(record.employee_id, record.evidence_type_id)].append(record)
 
     alerts = []
-    for (_, _), type_records in grouped.items():
-        # Skip if another record of the same type already covers beyond the warning window.
-        has_healthy = any(
-            (r.valid_until is not None and r.valid_until > soon_cutoff)
-            or (r.valid_until is None and not r.evidence_type.expiry_required)
-            for r in type_records
-        )
-        if has_healthy:
-            continue
-        best = max(
-            type_records,
-            key=lambda r: (r.valid_until is not None, r.valid_until or date.min, r.valid_from),
-        )
-        code, label, tone = classify_evidence_record(best, today=today)
+    for type_records in grouped.values():
+        classified = [(record, classify_evidence_record(record, today=today)) for record in type_records]
+        verified = [row for row in classified if row[1][0] in {"VALID", "EXPIRING_SOON", "EXPIRED"}]
+        if verified:
+            # Future or incomplete records cannot hide the expiry of verified evidence.
+            best, (code, label, tone) = max(
+                verified,
+                key=lambda row: (evidence_expiry(row[0], row[0].evidence_type.code) or date.max, row[0].valid_from, row[0].pk),
+            )
+        else:
+            started = [row for row in classified if row[0].valid_from <= today]
+            if started:
+                best, (code, label, tone) = max(started, key=lambda row: (row[0].valid_from, row[0].pk))
+            else:
+                best, (code, label, tone) = min(classified, key=lambda row: (row[0].valid_from, row[0].pk))
         if code != "VALID":
             alerts.append({
                 "employee": best.employee,

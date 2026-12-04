@@ -86,6 +86,10 @@ def evidence_submit(request):
 @login_required
 @require_safe
 def evidence_queue(request):
+    from .access import hr_branches
+    from django.core.exceptions import PermissionDenied
+    if not hr_branches(request.user).exists():
+        raise PermissionDenied
     pending = reviewable_submissions(request.user).filter(status=EvidenceSubmission.Status.PENDING)
     return render(request, "lichca/evidence_queue.html", {
         "submissions": pending.select_related("employee__home_branch", "evidence_type"),

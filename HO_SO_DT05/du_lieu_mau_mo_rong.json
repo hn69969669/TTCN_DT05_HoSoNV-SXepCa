@@ -84,7 +84,8 @@
       ],
       "started_on": "2023-11-10",
       "active": true,
-      "first_food_activity_on": "2023-11-10"
+      "first_food_activity_on": "2023-11-10",
+      "date_of_birth": "1990-01-01"
     },
     {
       "code": "NV07",
@@ -97,7 +98,8 @@
       ],
       "started_on": "2023-11-10",
       "active": true,
-      "first_food_activity_on": "2023-11-10"
+      "first_food_activity_on": "2023-11-10",
+      "date_of_birth": "1990-01-01"
     },
     {
       "code": "NV08",
@@ -110,7 +112,8 @@
       ],
       "started_on": "2023-11-10",
       "active": true,
-      "first_food_activity_on": "2023-11-10"
+      "first_food_activity_on": "2023-11-10",
+      "date_of_birth": "1990-01-01"
     },
     {
       "code": "NV09",
@@ -123,7 +126,8 @@
       ],
       "started_on": "2023-11-10",
       "active": true,
-      "first_food_activity_on": "2023-11-10"
+      "first_food_activity_on": "2023-11-10",
+      "date_of_birth": "1990-01-01"
     },
     {
       "code": "NV10",
@@ -135,51 +139,30 @@
       ],
       "started_on": "2023-11-10",
       "active": false,
-      "first_food_activity_on": "2023-11-10"
+      "first_food_activity_on": "2023-11-10",
+      "date_of_birth": "1990-01-01"
     }
   ],
-  "evidence_types": [
-    {
-      "code": "AN_TOAN_LD",
-      "name": "Hướng dẫn an toàn lao động (mẫu)",
-      "category": "TRAINING",
-      "expiry_required": true
-    },
-    {
-      "code": "DAO_TAO_PCCC",
-      "name": "Hướng dẫn PCCC (mẫu)",
-      "category": "TRAINING",
-      "expiry_required": true
-    }
-  ],
+  "evidence_types": [],
   "position_requirements": {
     "PHUC_VU": [
-      "AN_TOAN_LD",
-      "DAO_TAO_PCCC"
+      "IFSG_DAU",
+      "IFSG_NHAC",
+      "LMHV_SCHULUNG"
     ],
-    "THU_NGAN": [
-      "AN_TOAN_LD",
-      "DAO_TAO_PCCC"
-    ],
+    "THU_NGAN": [],
     "PHA_CHE": [
-      "AN_TOAN_LD",
-      "DAO_TAO_PCCC"
+      "IFSG_DAU",
+      "IFSG_NHAC",
+      "LMHV_SCHULUNG"
     ],
     "KHO": [
-      "AN_TOAN_LD",
-      "DAO_TAO_PCCC"
+      "IFSG_DAU",
+      "IFSG_NHAC",
+      "LMHV_SCHULUNG"
     ]
   },
   "evidence": [
-    {
-      "employee": "NV06",
-      "type": "GIAY_BEP",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV06-GIAY_BEP",
-      "verified_by": "quanly03"
-    },
     {
       "employee": "NV06",
       "type": "IFSG_DAU",
@@ -202,33 +185,6 @@
       "issuer_kind": "EMPLOYER",
       "issuer_name": "Doanh nghiệp mẫu (hư cấu)",
       "participation_documented": true
-    },
-    {
-      "employee": "NV06",
-      "type": "AN_TOAN_LD",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV06-AN_TOAN_LD",
-      "verified_by": "quanly03"
-    },
-    {
-      "employee": "NV06",
-      "type": "DAO_TAO_PCCC",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV06-DAO_TAO_PCCC",
-      "verified_by": "quanly03"
-    },
-    {
-      "employee": "NV07",
-      "type": "GIAY_BEP",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV07-GIAY_BEP",
-      "verified_by": "quanly03"
     },
     {
       "employee": "NV07",
@@ -254,33 +210,6 @@
       "participation_documented": true
     },
     {
-      "employee": "NV07",
-      "type": "AN_TOAN_LD",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV07-AN_TOAN_LD",
-      "verified_by": "quanly03"
-    },
-    {
-      "employee": "NV07",
-      "type": "DAO_TAO_PCCC",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV07-DAO_TAO_PCCC",
-      "verified_by": "quanly03"
-    },
-    {
-      "employee": "NV08",
-      "type": "GIAY_BEP",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV08-GIAY_BEP",
-      "verified_by": "quanly03"
-    },
-    {
       "employee": "NV08",
       "type": "IFSG_DAU",
       "issued_on": "2023-11-01",
@@ -302,33 +231,6 @@
       "issuer_kind": "EMPLOYER",
       "issuer_name": "Doanh nghiệp mẫu (hư cấu)",
       "participation_documented": true
-    },
-    {
-      "employee": "NV08",
-      "type": "AN_TOAN_LD",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV08-AN_TOAN_LD",
-      "verified_by": "quanly03"
-    },
-    {
-      "employee": "NV08",
-      "type": "DAO_TAO_PCCC",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV08-DAO_TAO_PCCC",
-      "verified_by": "quanly03"
-    },
-    {
-      "employee": "NV09",
-      "type": "GIAY_BEP",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV09-GIAY_BEP",
-      "verified_by": "quanly03"
     },
     {
       "employee": "NV09",
@@ -354,33 +256,6 @@
       "participation_documented": true
     },
     {
-      "employee": "NV09",
-      "type": "AN_TOAN_LD",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV09-AN_TOAN_LD",
-      "verified_by": "quanly03"
-    },
-    {
-      "employee": "NV09",
-      "type": "DAO_TAO_PCCC",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV09-DAO_TAO_PCCC",
-      "verified_by": "quanly03"
-    },
-    {
-      "employee": "NV10",
-      "type": "GIAY_BEP",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV10-GIAY_BEP",
-      "verified_by": "quanly03"
-    },
-    {
       "employee": "NV10",
       "type": "IFSG_DAU",
       "issued_on": "2023-11-01",
@@ -402,24 +277,6 @@
       "issuer_kind": "EMPLOYER",
       "issuer_name": "Doanh nghiệp mẫu (hư cấu)",
       "participation_documented": true
-    },
-    {
-      "employee": "NV10",
-      "type": "AN_TOAN_LD",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV10-AN_TOAN_LD",
-      "verified_by": "quanly03"
-    },
-    {
-      "employee": "NV10",
-      "type": "DAO_TAO_PCCC",
-      "issued_on": "2026-01-01",
-      "valid_from": "2026-01-01",
-      "valid_until": "2027-12-31",
-      "reference": "NV10-DAO_TAO_PCCC",
-      "verified_by": "quanly03"
     },
     {
       "employee": "NV06",
@@ -743,5 +600,16 @@
       "decided_at": "2026-11-20T10:05:00+01:00",
       "reason": "Dữ liệu mẫu: quản lý từ chối theo đề nghị nhân viên."
     }
-  ]
+  ],
+  "branch_policies": {
+    "CN03": {
+      "federal_state": "BE"
+    },
+    "CN04": {
+      "federal_state": "BE"
+    },
+    "CN05": {
+      "federal_state": "BE"
+    }
+  }
 }

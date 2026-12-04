@@ -1,0 +1,71 @@
+Creating test database for alias 'default' ('DT05_AuditM4Access_After_180545')...
+
+Created schema inspectdb_special in test database DT05_AuditM4Access_After_180545
+
+Created schema inspectdb_pascal in test database DT05_AuditM4Access_After_180545
+
+Found 23 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, contenttypes, lichca, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying lichca.0001_initial... OK
+  Applying lichca.0002_schedule_gate... OK
+  Applying lichca.0003_ifsg_verification... OK
+  Applying lichca.0004_published_shift_adjustment... OK
+  Applying lichca.0005_multiple_breaks_and_swap_consent... OK
+  Applying lichca.0003_alter_assignment_public_code... OK
+  Applying lichca.0006_merge_assignment_codes... OK
+  Applying lichca.0007_employee_contact_email_employee_phone_and_more... OK
+test_partner_can_open_and_answer_own_request_with_other_branch_role (lichca.test_m4_access.CombinedRoleSwapAccessTests.test_partner_can_open_and_answer_own_request_with_other_branch_role) ... ok
+test_sender_can_read_own_request_with_role_at_another_branch (lichca.test_m4_access.CombinedRoleSwapAccessTests.test_sender_can_read_own_request_with_role_at_another_branch) ... ok
+test_unrelated_other_branch_manager_still_cannot_read_or_respond (lichca.test_m4_access.CombinedRoleSwapAccessTests.test_unrelated_other_branch_manager_still_cannot_read_or_respond) ... ok
+test_projected_schedule_excludes_source_shift_and_blocks_duplicate_in_target (lichca.test_swaps.SwapServiceTests.test_projected_schedule_excludes_source_shift_and_blocks_duplicate_in_target) ... ok
+test_swap_between_adjacent_shifts_ignores_own_old_shift_overlap (lichca.test_swaps.SwapServiceTests.test_swap_between_adjacent_shifts_ignores_own_old_shift_overlap) ... ok
+test_t09_request_approve_and_idempotent_reapprove (lichca.test_swaps.SwapServiceTests.test_t09_request_approve_and_idempotent_reapprove) ... ok
+test_t10_approve_fails_when_evidence_expired_then_reject_with_reason (lichca.test_swaps.SwapServiceTests.test_t10_approve_fails_when_evidence_expired_then_reject_with_reason) ... ok
+test_t15a_rejects_wrong_owner_draft_cross_branch_past_and_duplicate (lichca.test_swaps.SwapServiceTests.test_t15a_rejects_wrong_owner_draft_cross_branch_past_and_duplicate) ... ok
+test_t15b_second_swap_becomes_stale_after_first_approved (lichca.test_swaps.SwapServiceTests.test_t15b_second_swap_becomes_stale_after_first_approved) ... ok
+test_employee_requests_swap_and_manager_approves_via_web (lichca.test_swaps.SwapWebViewTests.test_employee_requests_swap_and_manager_approves_via_web) ... ok
+test_manager_sees_validation_error_on_web_when_approve_fails_then_rejects (lichca.test_swaps.SwapWebViewTests.test_manager_sees_validation_error_on_web_when_approve_fails_then_rejects) ... ok
+test_dashboard_counts_both_waiting_stages_and_only_current_assignments (lichca.test_integration.MergedFlowTests.test_dashboard_counts_both_waiting_stages_and_only_current_assignments) ... ok
+test_legacy_links_and_decision_use_the_same_partner_consent (lichca.test_integration.MergedFlowTests.test_legacy_links_and_decision_use_the_same_partner_consent) ... ok
+test_legacy_unknown_target_is_a_form_error_without_creating_a_request (lichca.test_integration.MergedFlowTests.test_legacy_unknown_target_is_a_form_error_without_creating_a_request) ... ok
+test_readable_code_handles_history_with_maximum_length_identifiers (lichca.test_integration.MergedFlowTests.test_readable_code_handles_history_with_maximum_length_identifiers) ... ok
+test_add_branch_is_idempotent_and_does_not_grant_an_implicit_manager (lichca.test_integration.SeedIdentityAndBranchTests.test_add_branch_is_idempotent_and_does_not_grant_an_implicit_manager) ... ok
+test_add_branch_rolls_back_on_missing_account_or_existing_hr_role (lichca.test_integration.SeedIdentityAndBranchTests.test_add_branch_rolls_back_on_missing_account_or_existing_hr_role) ... ok
+test_reseed_accepts_codes_from_either_branch_without_rewriting_them (lichca.test_integration.SeedIdentityAndBranchTests.test_reseed_accepts_codes_from_either_branch_without_rewriting_them) ... ok
+test_t14b_concurrent_approve_applies_swap_once (lichca.test_swaps.SwapConcurrencyAndRollbackTests.test_t14b_concurrent_approve_applies_swap_once) ... ok
+test_t14c_failure_between_assignment_writes_rolls_back_both_and_swap (lichca.test_swaps.SwapConcurrencyAndRollbackTests.test_t14c_failure_between_assignment_writes_rolls_back_both_and_swap) ... ok
+test_upgrade_from_feature_preserves_multiple_breaks_and_history (lichca.test_integration.BothBranchUpgradeTests.test_upgrade_from_feature_preserves_multiple_breaks_and_history) ... ok
+test_upgrade_from_main_preserves_long_codes_pending_and_history (lichca.test_integration.BothBranchUpgradeTests.test_upgrade_from_main_preserves_long_codes_pending_and_history) ... ok
+test_compact_range_distinguishes_both_occurrences_inside_a_repeated_hour (lichca.test_integration.BranchClockDisplayTests.test_compact_range_distinguishes_both_occurrences_inside_a_repeated_hour) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 43.914s
+
+OK
+Destroying test database for alias 'default' ('DT05_AuditM4Access_After_180545')...
+
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).

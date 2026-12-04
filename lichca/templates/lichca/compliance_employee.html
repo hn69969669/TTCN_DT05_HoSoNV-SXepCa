@@ -1,0 +1,16 @@
+{% extends "lichca/base.html" %}{% load lichca_time %}
+{% block title %}Giờ làm và nghỉ bù · {{ employee.code }}{% endblock %}
+{% block content %}
+<h1>Giờ làm và nghỉ bù · {{ employee.code }}</h1>
+<p><a href="{% url 'lichca:employee_detail' employee.pk %}">Về hồ sơ</a> · <a href="?kind=average">Kỳ bình quân</a> · <a href="?kind=external">Giờ nơi khác</a> · <a href="?kind=rest">Bố trí nghỉ bù</a></p>
+<section class="panel"><h2>{{ title }}</h2>
+<p>Chỉ xác nhận khi có căn cứ. Kỳ bình quân tính cả lịch nháp, lịch đã công bố và giờ làm nơi khác; ngày chưa khai báo không tự được coi là ngày nghỉ.</p>
+<form method="post" class="entry-form">{% csrf_token %}
+<input type="hidden" name="record_kind" value="{{ kind }}"><input type="hidden" name="record_id" value="{{ record_id }}"><input type="hidden" name="expected_state" value="{{ expected_state }}">
+{{ form.as_p }}<button name="action" value="save">Lưu và kiểm lại lịch</button>
+{% if record_id %}<button type="submit" name="action" value="delete" formnovalidate>Gỡ bản ghi này</button>{% endif %}
+<a href="{% url 'lichca:employee_compliance' employee.pk %}?kind={{ kind }}">Tải lại dữ liệu mới nhất</a>
+</form></section>
+{% for key,title,records in tables %}<section class="panel"><h2>{{ title }}</h2><ul>{% for record in records %}<li><a href="{{ record.edit_url }}">{{ record.summary }}</a> · {{ record.reference }}</li>{% empty %}<li>Chưa có dữ liệu.</li>{% endfor %}</ul></section>{% endfor %}
+<section class="panel"><h2>Các khoản nghỉ cần bù</h2><ul>{% for debt in debts %}<li>{{ debt.get_kind_display }} · nguồn {{ debt.source_day|date:"d/m/Y" }} · hạn {{ debt.due_at|branch_datetime }} · {{ debt.get_status_display }}{% if debt.rest %} · {{ debt.rest.rest_on|date:"d/m/Y" }}{% endif %}</li>{% empty %}<li>Không có khoản nghỉ cần bù từ lịch hiện tại.</li>{% endfor %}</ul></section>
+{% endblock %}

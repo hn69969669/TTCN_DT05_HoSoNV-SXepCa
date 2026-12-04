@@ -47,7 +47,7 @@ def home(request):
     if request.user.is_authenticated:
         now = timezone.now()
         pending_profiles = reviewable_submissions(request.user).filter(status=EvidenceSubmission.Status.PENDING)
-        if review_branches(request.user).exists():
+        if hr_branches(request.user).exists():
             context["review_dashboard"] = {
                 "pending_count": pending_profiles.count(),
                 "pending": pending_profiles.select_related("employee__home_branch", "evidence_type")[:5],
@@ -427,6 +427,7 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
         "headcount": headcount,
         "remaining_count": shift.required_count - headcount,
         "can_fill": can_fill, "can_adjust": can_adjust, "adjustment_token": token,
+        "can_reduce_or_cancel": can_adjust and request.user.managerbranch_set.filter(branch_id=shift.branch_id, role="OPERATIONS").exists(),
         "adjustment_errors": adjustment_errors, "events": events,
         "roster_count": len(assignments),
         "assignments": assignments,
@@ -560,6 +561,7 @@ def shift_publish(request, shift_id):
 @login_required
 @require_safe
 def personal_schedule(request):
+    from .models import CompensationDebt, ProtectedRest
     employee = get_object_or_404(Employee, user=request.user)
     branch_timezone = timezone.get_default_timezone()
     today = timezone.localdate(timezone=branch_timezone)
@@ -603,6 +605,9 @@ def personal_schedule(request):
         "previous_week": previous_week if previous_week > date.min else None,
         "next_week": week_end if week_end <= date.max - WEEK else None,
         "now": now,
+        "protected_rests": ProtectedRest.objects.filter(employee=employee, compensationdebt__status="FULFILLED",
+            start_at__lt=local_midnight_utc(week_end, branch_timezone), end_at__gt=local_midnight_utc(week_start, branch_timezone)).distinct().order_by("start_at"),
+        "compensation_debts": CompensationDebt.objects.filter(employee=employee, status__in=["OPEN", "OVERDUE"]).order_by("due_at"),
     })
 
 
@@ -824,8 +829,13 @@ def swap_list(request, manager=False):
 @login_required
 @require_safe
 def swap_detail(request, swap_id):
-    manager = managed_branches(request.user).exists()
-    swap = get_object_or_404(_visible_swaps(request, manager=manager), pk=swap_id)
+    # A branch role must not erase the employee's access to their own request.
+    swap = None
+    if managed_branches(request.user).exists():
+        swap = _visible_swaps(request, manager=True).filter(pk=swap_id).first()
+    manager = swap is not None
+    if swap is None:
+        swap = get_object_or_404(_visible_swaps(request), pk=swap_id)
     return _render_swap_detail(request, swap, manager=manager)
 
 

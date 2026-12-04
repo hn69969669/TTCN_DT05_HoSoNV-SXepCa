@@ -162,7 +162,7 @@
     </section>
     </div>
 
-    {% if can_adjust %}
+    {% if can_reduce_or_cancel %}
         <section class="panel operating-options" aria-labelledby="options-title">
             <h2 id="options-title">Xử lý định biên và hủy ca</h2>
             {% if shift.status == "OPEN" and roster_count < shift.required_count and shift.required_count > 1 %}
