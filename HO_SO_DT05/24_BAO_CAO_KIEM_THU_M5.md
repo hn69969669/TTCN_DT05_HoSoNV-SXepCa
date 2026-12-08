@@ -1,6 +1,10 @@
 # Báo cáo kiểm thử M5 · tài liệu 20
 
-Ngày 04/12/2026, máy Hiệp `hiepnh`, SQL Server local qua ODBC17, Python 3.13/Django 5.2. Phạm vi gồm M1–M4, phần mở rộng tài liệu 20, hồ sơ tự khai và xóa ca nháp. Nguồn nền `ef086bd09e622d6f8fa90bb2451d3d9a105a15c9` cộng working tree chưa commit/push. Manifest chứa dấu vân tay runtime và checksum từng log.
+## Cập nhật rà soát ngày 08/12/2026
+
+Máy Hiệp trên nhánh `codex/ra-soat-ky-thuat-20261208`, nền `61cadf0` cộng working tree đã kiểm: **298/298 Django**, **7/7 import SQL**. Đã sửa thông điệp preview/hướng dẫn giờ làm và hiển thị lỗi tùy chọn ngày/giờ; cố định đồng hồ một bài kiểm công bố bị phụ thuộc ngày chạy. Kiểm Edge đạt 64 bố cục/9 nhóm tương tác, có đối chiếu DB; kiểm bổ sung bàn phím, cây accessibility và tắt JavaScript. Điện thoại thật, trình đọc màn hình, zoom trình duyệt 200%, kết quả Chung và UAT còn chưa xác minh. Lượt đầy đủ đầu có lỗi được giữ làm lịch sử; kết quả chốt ở [báo cáo 26](26_RA_SOAT_KY_THUAT_VA_TRAI_NGHIEM.md). Bản sửa tại thời điểm thu bằng chứng chưa commit/push; commit chứa báo cáo này là bản bàn giao.
+
+Ngày 04/12/2026, máy Hiệp `hiepnh`, SQL Server local qua ODBC17, Python 3.13/Django 5.2. Phạm vi gồm M1–M4, phần mở rộng tài liệu 20, hồ sơ tự khai và xóa ca nháp. Nguồn nền `ef086bd09e622d6f8fa90bb2451d3d9a105a15c9` cộng working tree tại thời điểm thu bằng chứng chưa commit/push; commit chứa báo cáo này là bản bàn giao. Manifest chứa dấu vân tay runtime và checksum từng log.
 
 ## Kiểm tự động
 

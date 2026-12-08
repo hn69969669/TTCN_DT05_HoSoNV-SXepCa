@@ -1,0 +1,5 @@
+Not Found: /favicon.ico
+VERIFIED keyboard Tab and skip link; accessible heading and input names; form reflow at 1440, 720, 390 and 320 CSS pixels; CSS zoom 200 percent without page overflow; browser zoom and screenreader not tested; no JavaScript: navigation and server add-break control available
+Accessibility browser checks completed on isolated fixture.
+[08/Dec/2026 13:05:59,121] - Broken pipe from ('127.0.0.1', 56231)
+[08/Dec/2026 13:05:59,122] - Broken pipe from ('127.0.0.1', 60744)

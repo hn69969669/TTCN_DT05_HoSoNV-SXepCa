@@ -145,6 +145,8 @@ connection.close()
             database = "test_DT05_AI_" + uuid.uuid4().hex[:12]
             runner = ("import os; os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings'); "
                       "from django.conf import settings; "
+                      "settings.DATABASE_CONNECTION_POOLING = False; "
+                      "settings.DATABASES['default']['OPTIONS']['connection_timeout'] = 30; "
                       f"settings.DATABASES['default'].setdefault('TEST', {{}})['NAME'] = '{database}'; "
                       "from django.core.management import execute_from_command_line; "
                       "execute_from_command_line(['manage.py','test','lichca','--noinput','--verbosity','1'])")

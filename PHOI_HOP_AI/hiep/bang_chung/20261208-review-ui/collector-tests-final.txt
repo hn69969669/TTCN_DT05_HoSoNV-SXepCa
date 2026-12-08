@@ -1,0 +1,12 @@
+test_different_runtime_source_is_rejected (test_kiem_tra_may.EvidenceTests.test_different_runtime_source_is_rejected) ... ok
+test_evidence_cannot_read_logs_outside_its_run_folder (test_kiem_tra_may.EvidenceTests.test_evidence_cannot_read_logs_outside_its_run_folder) ... ok
+test_exit_failure_or_partial_import_cannot_be_marked_passed (test_kiem_tra_may.EvidenceTests.test_exit_failure_or_partial_import_cannot_be_marked_passed) ... ok
+test_modified_log_is_rejected (test_kiem_tra_may.EvidenceTests.test_modified_log_is_rejected) ... ok
+test_pending_or_missing_merge_migration_blocks_readiness (test_kiem_tra_may.EvidenceTests.test_pending_or_missing_merge_migration_blocks_readiness) ... ok
+test_secrets_are_removed_and_line_endings_compare_across_checkouts (test_kiem_tra_may.EvidenceTests.test_secrets_are_removed_and_line_endings_compare_across_checkouts) ... ok
+test_zero_or_skipped_tests_do_not_prove_a_successful_suite (test_kiem_tra_may.EvidenceTests.test_zero_or_skipped_tests_do_not_prove_a_successful_suite) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.066s
+
+OK

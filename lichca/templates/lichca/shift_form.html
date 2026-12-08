@@ -17,7 +17,7 @@
     <div class="form-grid"><div>{{ form.branch.as_field_group }}</div><div>{{ form.position.as_field_group }}</div><div>{{ form.required_count.as_field_group }}</div></div>
     {% else %}<div class="entry-form">{{ form.required_count.as_field_group }}</div>{% endif %}
     <div class="form-grid"><div>{{ form.day.as_field_group }}</div><div>{{ form.start_time.as_field_group }}</div><div>{{ form.end_time.as_field_group }}</div></div>
-    <details class="time-options"{% if form.start_time.errors or form.end_time.errors %} open{% endif %}>
+    <details class="time-options"{% if form.start_time.errors or form.end_time.errors or form.end_day.errors or form.start_fold.errors or form.end_fold.errors %} open{% endif %}>
         <summary>Tùy chọn ngày và đổi giờ</summary>
         <p class="muted">Giờ ra sớm hơn hoặc bằng giờ vào được hiểu là hôm sau. Chọn ngày riêng khi ca dài hơn. Giờ hiển thị theo Berlin.</p>
         <div class="form-grid"><div>{{ form.end_day.as_field_group }}</div><div>{{ form.start_fold.as_field_group }}</div><div>{{ form.end_fold.as_field_group }}</div></div>

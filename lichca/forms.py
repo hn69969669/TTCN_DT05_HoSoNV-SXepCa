@@ -248,8 +248,8 @@ class ShiftScheduleForm(forms.ModelForm):
             for field in SHIFT_TIME_FIELDS
         }
         help_texts = {
-            "break_start": "M3 hỗ trợ một khoảng nghỉ đã định trước, ít nhất 15 phút; trên 6 giờ làm cần tổng nghỉ 30 phút, trên 9 giờ cần 45 phút.",
-            "break_end": "Mỗi đoạn làm liên tục tối đa 6 giờ. M3 giữ trần 8 giờ làm thực và nghỉ giữa hai ca ít nhất 11 giờ.",
+            "break_start": "Có thể bố trí nhiều lần nghỉ, mỗi lần ít nhất 15 phút; trên 6 giờ làm cần tổng nghỉ 30 phút, trên 9 giờ cần 45 phút.",
+            "break_end": "Mỗi đoạn làm liên tục tối đa 6 giờ. Khi phân công và công bố, hệ thống kiểm tổng giờ, kỳ bình quân và nghỉ giữa ca theo từng nhân viên.",
         }
 
     def __init__(self, *args, **kwargs):

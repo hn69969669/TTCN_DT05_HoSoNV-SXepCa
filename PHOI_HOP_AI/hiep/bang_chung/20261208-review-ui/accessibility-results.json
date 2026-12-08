@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "keyboard Tab and skip link; accessible heading and input names",
+    "form reflow at 1440, 720, 390 and 320 CSS pixels",
+    "CSS zoom 200 percent without page overflow; browser zoom and screenreader not tested",
+    "no JavaScript: navigation and server add-break control available"
+  ],
+  "javascriptErrors": [],
+  "httpErrors": [],
+  "screenreader": "not tested",
+  "physicalPhone": "not tested",
+  "browserZoom": "not tested; CSS zoom checked"
+}

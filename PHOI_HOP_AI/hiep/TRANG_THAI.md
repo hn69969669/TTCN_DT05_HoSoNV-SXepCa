@@ -1,5 +1,15 @@
 # Trạng thái máy Hiệp
 
+## Rà soát kỹ thuật và trải nghiệm · 08/12/2026
+
+- Nhánh `codex/ra-soat-ky-thuat-20261208`, nền `61cadf06324015c7909991db539ea1a24e1a03cd` cộng working tree; tại thời điểm thu bằng chứng chưa commit/push; commit chứa báo cáo này là bản bàn giao.
+- **298/298 Django**, 369.020 giây; **7/7 import SQL**, check/migration/model/pip đạt, **7/7 kiểm công cụ**; manifest VERIFIED/DAT.
+- Bằng chứng chốt: [manifest](bang_chung/20261208-131411-58eed0/ket_qua.json); [UI](bang_chung/20261208-review-ui/); runtime `d66e63941b2a4e8c0fae6956278c49e211f6923422df6746936a4516822ae2ca`.
+- Sửa preview/hướng dẫn trần giờ và mục lỗi ngày/giờ bị thu gọn; cố định đồng hồ bài công bố, cấu hình kết nối độc lập cho subprocess kiểm. Không đổi schema hoặc dữ liệu ứng dụng.
+- Edge: 64 bố cục, 9 nhóm thao tác và đối chiếu SQL đạt; thêm kiểm bàn phím/AX/no-JS. Lượt đầy đủ đầu có 1 failure, 1 error, giữ riêng ở `20261208-130318-5cad59`.
+- Còn mở: điện thoại thật, screenreader, zoom trình duyệt 200%, Chung kiểm đúng bản và UAT; CSS zoom có cắt chữ điều hướng nên không dùng thay kết quả zoom trình duyệt.
+- Chi tiết: [báo cáo 26](../../HO_SO_DT05/26_RA_SOAT_KY_THUAT_VA_TRAI_NGHIEM.md).
+
 ## Hiện hành · tài liệu 20 ngày 04/12/2026
 
 | Mục | Kết quả máy Hiệp |

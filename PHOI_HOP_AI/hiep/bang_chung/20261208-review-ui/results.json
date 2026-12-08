@@ -1,0 +1,337 @@
+{
+  "pages": [
+    {
+      "name": "ledger",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "ledger",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "ledger",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "ledger",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "calendar",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "calendar",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "calendar",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "calendar",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "create",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "create",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "hr-rules",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "hr-rules",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "hr-rules",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "hr-rules",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "open-shifts",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "open-shifts",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "open-shifts",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "open-shifts",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "assignment",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "assignment",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "assignment",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "assignment",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "published",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "published",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "published",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "published",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "swap-select",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "swap-select",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "swap-select",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "swap-select",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "swap-list",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "swap-list",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "swap-list",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "swap-list",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "swap-management",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "swap-management",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "swap-management",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "swap-management",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "swap-partner",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "swap-partner",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "swap-partner",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "swap-partner",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "swap-decision",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "swap-decision",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "swap-decision",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "swap-decision",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "review-queue",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "review-queue",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "review-queue",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "review-queue",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "review-document",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "review-document",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "review-document",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "review-document",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "review-training",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "review-training",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "review-training",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "review-training",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "name": "submit-profile",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "name": "submit-profile",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "submit-profile",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "name": "submit-profile",
+      "width": 320,
+      "overflow": false
+    }
+  ],
+  "behaviors": [
+    "candidate search, empty state, reset and focus",
+    "two assignments and publication with CSRF",
+    "swap preview and safe duplicate send",
+    "partner consent",
+    "reject requires reason; alert and focus",
+    "manager approval exchanges both assignments",
+    "manager rejection stores reason and hides decided controls",
+    "return requires reason and persists final result",
+    "IfSG validation, explicit issuer/participation and approval once"
+  ],
+  "javascriptErrors": [],
+  "httpErrors": []
+}

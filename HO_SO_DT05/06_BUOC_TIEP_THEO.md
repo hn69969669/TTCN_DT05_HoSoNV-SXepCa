@@ -1,5 +1,9 @@
 # Việc tiếp theo của Hiệp và Chung
 
+## Cập nhật ngày 08/12/2026
+
+Hiệp đã rà soát/sửa và kiểm bản trên nhánh `codex/ra-soat-ky-thuat-20261208`: 298/298 Django, 7/7 import SQL; tại thời điểm thu bằng chứng chưa commit/push; commit chứa báo cáo này là bản bàn giao. Xem [báo cáo 26](26_RA_SOAT_KY_THUAT_VA_TRAI_NGHIEM.md) trước khi ghép kết quả máy Chung: bản sửa cần được nhận diện bằng manifest và kiểm lại đúng phiên bản. Tiếp tục kiểm điện thoại thật, screenreader, zoom trình duyệt 200% và UAT; không dùng CSS zoom thay nghiệm thu khả năng tiếp cận.
+
 ## Điểm tiếp tục sau triển khai tài liệu 20 · 04/12/2026
 
 Các gói 1–4 đã có mã/migration/UI và kiểm trên máy Hiệp; [báo cáo 22](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) ghi kết quả hiện hành. Gói 5 có tài liệu người dùng/M5/M6 và slide; kết quả máy Chung/nghiệm thu thực tế chỉ đóng khi có bằng chứng riêng.

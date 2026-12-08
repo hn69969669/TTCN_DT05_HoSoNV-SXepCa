@@ -251,7 +251,8 @@ class PublicationRuleTests(TestCase):
         self.assertIsNone(self.shift.published_by_id)
         self.assertEqual(self.shift.assignment_set.count(), 2)
 
-    def test_publication_rechecks_demo_rules_after_a_schedule_change(self):
+    @patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 9))
+    def test_publication_rechecks_demo_rules_after_a_schedule_change(self, _clock):
         other_shift = Shift.objects.create(
             code="REST-CN02", branch=Branch.objects.get(code="CN02"), position=self.shift.position,
             start_at=berlin_time(11, 22, 20), end_at=berlin_time(11, 22, 22, 1), required_count=1,

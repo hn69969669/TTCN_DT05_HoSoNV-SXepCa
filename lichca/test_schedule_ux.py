@@ -71,6 +71,33 @@ class CompactScheduleTests(TestCase):
         self.assertContains(self.client.get(reverse("lichca:shift_detail", args=[shift.pk])), "480 phút")
         self.assertEqual(evaluate_assignment(Employee.objects.get(code="NV01"), shift).status, "OK")
 
+    def test_extended_hours_preview_explains_employee_checks_without_old_cap(self):
+        before = Shift.objects.count()
+        for end, minutes in (("18:45", 540), ("19:45", 600), ("20:00", 615)):
+            with self.subTest(end=end):
+                data = self.compact_data(action="preview", end_time=end, **{
+                    "breaks-0-duration": "30", "breaks-1-duration": "15",
+                })
+                response = self.client.post(reverse("lichca:shift_create"), data)
+                summary = response.json()["summary"]
+                self.assertTrue(response.json()["valid"])
+                self.assertNotIn("trần 8 giờ", " ".join(summary["warnings"]))
+                self.assertIn("10 giờ" if minutes > 600 else "bình quân", " ".join(summary["warnings"]))
+        self.assertEqual(Shift.objects.count(), before)
+        response = self.client.get(reverse("lichca:shift_create"))
+        self.assertNotContains(response, "M3 giữ trần 8 giờ")
+        self.assertNotContains(response, "M3 hỗ trợ một khoảng nghỉ")
+
+    def test_invalid_optional_time_fields_are_visible_after_submit(self):
+        before = Shift.objects.count()
+        for field, value in (("end_day", "invalid"), ("start_fold", "invalid"), ("end_fold", "invalid")):
+            with self.subTest(field=field):
+                response = self.client.post(reverse("lichca:shift_create"), self.compact_data(**{field: value}))
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(field, response.context["form"].errors)
+                self.assertContains(response, '<details class="time-options" open>')
+        self.assertEqual(Shift.objects.count(), before)
+
     def test_overlapping_breaks_preserve_the_database_and_show_the_row(self):
         response = self.client.post(reverse("lichca:shift_create"), self.compact_data(**{
             "breaks-1-start": "2026-11-24T10:00:00+00:00",

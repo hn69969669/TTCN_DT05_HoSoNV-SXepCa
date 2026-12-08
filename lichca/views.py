@@ -371,8 +371,10 @@ def _schedule_preview(shift):
         steps = int(middle.total_seconds() // 900)
         suggested = (start + (timedelta(minutes=15 * steps) if steps else middle)).isoformat()
     warnings = pause_problems(shift)
-    if work > timedelta(hours=8):
-        warnings.append("Giờ làm thực vượt trần 8 giờ của bản DT05 hiện tại.")
+    if work > timedelta(hours=10):
+        warnings.append("Giờ làm thực vượt trần 10 giờ; không thể phân công nhân viên vào ca này.")
+    elif work > timedelta(hours=8):
+        warnings.append("Ca trên 8 giờ làm thực: cần kiểm kỳ bình quân và điều kiện riêng của từng nhân viên khi phân công, công bố.")
     return {"gross": gross.total_seconds() / 60, "pause": (gross - work).total_seconds() / 60,
             "work": work.total_seconds() / 60, "warnings": warnings, "suggested_start": suggested,
             "end_label": timezone.localtime(shift.end_at).strftime("%H:%M ngày %d/%m/%Y")}

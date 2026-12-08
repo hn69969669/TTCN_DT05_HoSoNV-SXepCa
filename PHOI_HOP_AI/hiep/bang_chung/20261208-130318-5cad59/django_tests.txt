@@ -1,0 +1,131 @@
+Found 298 test(s).
+Creating test database for alias 'default'...
+
+System check identified no issues (0 silenced).
+..................................................................................................................................................................F......................................................................................No active administrator found. Create a local administrator to seed sample data.
+Using local administrator 'new_local_admin' for sample data.
+...Using local administrator 'seed_test_admin' for sample data.
+.........E................................Checking SQL Server and migrations; initializing demo only for an empty database...
+Database ready. Starting Django development server...
+Checking SQL Server and migrations; initializing demo only for an empty database...
+Database ready. Starting Django development server...
+...Checking SQL Server and migrations; initializing demo only for an empty database...
+Web startup stopped: database preparation failed. Fix the SQL/data error above and retry.
+.
+======================================================================
+ERROR: test_two_clicks_create_one_pending_open_claim (lichca.test_compliance_concurrency.ComplianceConcurrencyTests.test_two_clicks_create_one_pending_open_claim)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\backends\base\base.py", line 279, in ensure_connection
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\utils\asyncio.py", line 26, in inner
+    return func(*args, **kwargs)
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\backends\base\base.py", line 256, in connect
+    self.connection = self.get_new_connection(conn_params)
+                      ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\mssql\base.py", line 627, in get_new_connection
+    conn = self.Database.connect(connstr, **args)
+pyodbc.OperationalError: ('08001', '[08001] [Microsoft][ODBC Driver 17 for SQL Server]TCP Provider: Timeout error [258].  (258) (SQLDriverConnect); [08001] [Microsoft][ODBC Driver 17 for SQL Server]Login timeout expired (0); [08001] [Microsoft][ODBC Driver 17 for SQL Server]Invalid connection string attribute (0); [08001] [Microsoft][ODBC Driver 17 for SQL Server]Unable to complete login process due to delay in prelogin response (258)')
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\hn699\Downloads\TTCN\lichca\test_compliance_concurrency.py", line 77, in test_two_clicks_create_one_pending_open_claim
+    results = self.concurrently([0, 1], request)
+  File "C:\Users\hn699\Downloads\TTCN\lichca\test_compliance_concurrency.py", line 68, in concurrently
+    return list(pool.map(worker, values))
+  File "C:\Program Files\Python313\Lib\concurrent\futures\_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Program Files\Python313\Lib\concurrent\futures\_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "C:\Program Files\Python313\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Program Files\Python313\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Program Files\Python313\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\hn699\Downloads\TTCN\lichca\test_compliance_concurrency.py", line 63, in worker
+    return operation(value)
+  File "C:\Users\hn699\Downloads\TTCN\lichca\test_compliance_concurrency.py", line 74, in request
+    actor = get_user_model().objects.get(pk=user_id)
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\models\query.py", line 631, in get
+    num = len(clone)
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\models\query.py", line 368, in __len__
+    self._fetch_all()
+    ~~~~~~~~~~~~~~~^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\models\query.py", line 1954, in _fetch_all
+    self._result_cache = list(self._iterable_class(self))
+                         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\models\query.py", line 93, in __iter__
+    results = compiler.execute_sql(
+        chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size
+    )
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\models\sql\compiler.py", line 1621, in execute_sql
+    cursor = self.connection.cursor()
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\utils\asyncio.py", line 26, in inner
+    return func(*args, **kwargs)
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\backends\base\base.py", line 320, in cursor
+    return self._cursor()
+           ~~~~~~~~~~~~^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\mssql\base.py", line 321, in _cursor
+    conn = super()._cursor()
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\backends\base\base.py", line 296, in _cursor
+    self.ensure_connection()
+    ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\test\testcases.py", line 311, in patched_ensure_connection
+    real_ensure_connection(self, *args, **kwargs)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\utils\asyncio.py", line 26, in inner
+    return func(*args, **kwargs)
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\backends\base\base.py", line 278, in ensure_connection
+    with self.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\backends\base\base.py", line 279, in ensure_connection
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\utils\asyncio.py", line 26, in inner
+    return func(*args, **kwargs)
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\django\db\backends\base\base.py", line 256, in connect
+    self.connection = self.get_new_connection(conn_params)
+                      ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\hn699\Downloads\TTCN\.venv\Lib\site-packages\mssql\base.py", line 627, in get_new_connection
+    conn = self.Database.connect(connstr, **args)
+django.db.utils.OperationalError: ('08001', '[08001] [Microsoft][ODBC Driver 17 for SQL Server]TCP Provider: Timeout error [258].  (258) (SQLDriverConnect); [08001] [Microsoft][ODBC Driver 17 for SQL Server]Login timeout expired (0); [08001] [Microsoft][ODBC Driver 17 for SQL Server]Invalid connection string attribute (0); [08001] [Microsoft][ODBC Driver 17 for SQL Server]Unable to complete login process due to delay in prelogin response (258)')
+
+======================================================================
+FAIL: test_publication_rechecks_demo_rules_after_a_schedule_change (lichca.test_publication.PublicationRuleTests.test_publication_rechecks_demo_rules_after_a_schedule_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\hn699\Downloads\TTCN\lichca\test_publication.py", line 264, in test_publication_rechecks_demo_rules_after_a_schedule_change
+    self.assertEqual([(issue.employee, issue.code) for issue in rejected.exception.evaluation.issues], [
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ("NV01", "REST_SHORT"), ("NV01", "HOURS_EXCEEDED"),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ])
+    ^^
+AssertionError: Lists differ: [('NV[18 chars], ('NV01', 'HOURS_EXCEEDED'), ('NV01', 'COMPENSATION_OVERDUE')] != [('NV[18 chars], ('NV01', 'HOURS_EXCEEDED')]
+
+First list contains 1 additional elements.
+First extra element 2:
+('NV01', 'COMPENSATION_OVERDUE')
+
++ [('NV01', 'REST_SHORT'), ('NV01', 'HOURS_EXCEEDED')]
+- [('NV01', 'REST_SHORT'),
+-  ('NV01', 'HOURS_EXCEEDED'),
+-  ('NV01', 'COMPENSATION_OVERDUE')]
+
+----------------------------------------------------------------------
+Ran 298 tests in 407.533s
+
+FAILED (failures=1, errors=1)
+Destroying test database for alias 'default'...
+

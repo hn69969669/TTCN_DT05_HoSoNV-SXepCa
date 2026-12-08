@@ -1,0 +1,65 @@
+Isolated test database DT05_UIREG_f98f91e493
+Test connections use independent physical connections.
+Using application password hashers.
+Creating test database for alias 'default' ('DT05_UIREG_f98f91e493')...
+
+Created schema inspectdb_special in test database DT05_UIREG_f98f91e493
+
+Created schema inspectdb_pascal in test database DT05_UIREG_f98f91e493
+
+Found 10 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, contenttypes, lichca, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying lichca.0001_initial... OK
+  Applying lichca.0002_schedule_gate... OK
+  Applying lichca.0003_ifsg_verification... OK
+  Applying lichca.0004_published_shift_adjustment... OK
+  Applying lichca.0005_multiple_breaks_and_swap_consent... OK
+  Applying lichca.0003_alter_assignment_public_code... OK
+  Applying lichca.0006_merge_assignment_codes... OK
+  Applying lichca.0007_employee_contact_email_employee_phone_and_more... OK
+  Applying lichca.0008_expanded_labor_compliance... OK
+  Applying lichca.0009_retire_fictional_default_evidence... OK
+  Applying lichca.0010_compliance_integrity... OK
+  Applying lichca.0011_minor_evening_clearance... OK
+test_manager_of_another_branch_cannot_publish (lichca.test_publication.PublicationRuleTests.test_manager_of_another_branch_cannot_publish) ... ok
+test_overstaffed_shift_requires_exact_headcount (lichca.test_publication.PublicationRuleTests.test_overstaffed_shift_requires_exact_headcount) ... ok
+test_publication_rechecks_demo_rules_after_a_schedule_change (lichca.test_publication.PublicationRuleTests.test_publication_rechecks_demo_rules_after_a_schedule_change) ... ok
+test_publication_reports_invalid_evidence_for_both_assigned_employees (lichca.test_publication.PublicationRuleTests.test_publication_reports_invalid_evidence_for_both_assigned_employees) ... ok
+test_published_demo_still_detects_changes_to_other_shift_fields (lichca.test_publication.PublicationRuleTests.test_published_demo_still_detects_changes_to_other_shift_fields) ... ok
+test_q4_live_review_applies_to_published_work_through_the_end_of_the_shift (lichca.test_publication.PublicationRuleTests.test_q4_live_review_applies_to_published_work_through_the_end_of_the_shift) ... ok
+test_repeated_publication_preserves_original_actor_and_time (lichca.test_publication.PublicationRuleTests.test_repeated_publication_preserves_original_actor_and_time) ... ok
+test_two_clicks_create_one_pending_open_claim (lichca.test_compliance_concurrency.ComplianceConcurrencyTests.test_two_clicks_create_one_pending_open_claim) ... ok
+test_two_hr_writers_using_one_snapshot_only_commit_once (lichca.test_compliance_concurrency.ComplianceConcurrencyTests.test_two_hr_writers_using_one_snapshot_only_commit_once) ... ok
+test_two_managers_cannot_give_the_last_place_to_two_claimants (lichca.test_compliance_concurrency.ComplianceConcurrencyTests.test_two_managers_cannot_give_the_last_place_to_two_claimants) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 11.454s
+
+OK
+Destroying test database for alias 'default' ('DT05_UIREG_f98f91e493')...
+
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
