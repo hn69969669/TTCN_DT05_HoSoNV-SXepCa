@@ -1,5 +1,7 @@
 # Hồ sơ trình duyệt M2 DT05
 
+**M6 hiện hành:** [bộ tài liệu và báo cáo thực tập Word/PDF](M6_BAN_GIAO/README.md), gồm vận hành, bàn giao và mẫu nhật ký. Slide tạm dừng theo yêu cầu mới nhất; kịch bản chữ để chuẩn bị cho giai đoạn sau.
+
 **Điểm đọc M4/M5 ngày 08/12:** [chốt phạm vi M4](27_CHOT_PHAM_VI_M4.md), [M5 hiện hành](24_BAO_CAO_KIEM_THU_M5.md), [bộ bàn giao](M5_BAN_GIAO/README.md).
 
 **Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011, 21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.

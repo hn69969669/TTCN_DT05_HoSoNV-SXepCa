@@ -1,5 +1,9 @@
 # Việc tiếp theo của Hiệp và Chung
 
+## Bộ tài liệu M6 ngày 08/12/2026
+
+[Bộ M6](M6_BAN_GIAO/README.md) có báo cáo thực tập Word/PDF, nguồn nội dung, hướng dẫn vận hành/bảo trì, hồ sơ bàn giao/nghiệm thu và mẫu nhật ký/đóng góp cá nhân; liên kết tới yêu cầu, thiết kế, hướng dẫn người dùng và M5 hiện hành. Theo yêu cầu mới nhất, chưa cập nhật slide; kịch bản 15 phút là tài liệu chữ cho giai đoạn sau. Cần bổ sung thông tin hành chính/mẫu trường/nhật ký thật, bằng chứng Chung/UAT và xác nhận có thẩm quyền. Không tự đóng nghiệm thu M6 từ việc soạn tài liệu.
+
 ## Chuyển từ M4 sang M5
 
 M4 đủ phạm vi kỹ thuật theo [27](27_CHOT_PHAM_VI_M4.md). Máy Hiệp đã chạy M5 trên commit d75d81e: 298/298 Django và 7/7 import SQL, verify DAT. [Bộ M5](M5_BAN_GIAO/README.md) sẵn sàng cho Chung kiểm độc lập và người dùng thực hiện UAT; phiếu chưa chạy không được điền đạt.

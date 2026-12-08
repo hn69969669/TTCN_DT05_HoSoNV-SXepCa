@@ -1,5 +1,7 @@
 # DT05 · Hồ sơ nhân viên và xếp ca
 
+**M6 ngày 08/12/2026:** [bộ tài liệu và báo cáo thực tập Word/PDF](HO_SO_DT05/M6_BAN_GIAO/README.md), cập nhật bằng chứng M5 298/298 + 7/7. Bổ sung vận hành, bàn giao và mẫu nhật ký. Slide tạm dừng theo yêu cầu mới nhất; thông tin trường và xác nhận thực tế còn chờ.
+
 **M4/M5 ngày 08/12/2026:** [chốt M4](HO_SO_DT05/27_CHOT_PHAM_VI_M4.md), [báo cáo M5](HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md), [bộ bàn giao M5](HO_SO_DT05/M5_BAN_GIAO/README.md). 298/298 Django và 7/7 import SQL đạt trên commit d75d81e; Chung/UAT còn chờ bằng chứng.
 
 **Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011,21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](HO_SO_DT05/25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.

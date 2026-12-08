@@ -1,5 +1,9 @@
 # Trạng thái máy Hiệp
 
+## Hoàn thiện tài liệu M6 ngày 08/12/2026
+
+[Bộ M6](../../HO_SO_DT05/M6_BAN_GIAO/README.md) bổ sung báo cáo thực tập Word/PDF 13 trang, vận hành/bảo trì, bàn giao/nghiệm thu và mẫu nhật ký/đóng góp cá nhân. Bản xuất Word/PDF đã kiểm bố cục 13 trang, bốn chú thích nguồn; kiểm tài liệu và checksum được ghi trong bộ. Mã ứng dụng giữ nguyên, verify lại manifest M5 đạt VERIFIED/DAT. Theo yêu cầu mới nhất, dừng slide; không cập nhật PowerPoint lịch sử. Thông tin trường/MSSV/đơn vị, nhật ký, Chung/UAT và chữ ký còn chờ dữ liệu thật. [Thư bàn giao M6](../trao_doi/20261208-HIEP-003.md); commit chứa thư là bản M6, đối chiếu SHA remote khi nhận.
+
 ## Chốt kỹ thuật M4 và kiểm M5 · 08/12/2026
 
 Nguồn `d75d81eb3b3294845302b5d5410cffc569b37b20`, runtime `d66e63941b2a4e8c0fae6956278c49e211f6923422df6746936a4516822ae2ca`. **298/298 Django**, 464.122 giây, **7/7 import SQL**, môi trường/check/migration/model/pip đều đạt; manifest VERIFIED/DAT. [Bằng chứng](bang_chung/20261208-134530-988512/ket_qua.json), [bộ M5](../../HO_SO_DT05/M5_BAN_GIAO/README.md). Chưa có bằng chứng Chung/UAT mới; không ghi thay kết quả.

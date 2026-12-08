@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-08",
+  "scope": "Tai lieu M6; khong thay runtime; chua cap nhat PowerPoint theo yeu cau moi nhat",
+  "source_runtime_commit": "d75d81eb3b3294845302b5d5410cffc569b37b20",
+  "source_document_commit": "4a97e79c18ac6eda877ac6fc4106f27f14fde9b4",
+  "m5_manifest": "PHOI_HOP_AI/hiep/bang_chung/20261208-134530-988512/ket_qua.json",
+  "m5_reverification": "VERIFIED logs and runtime source; RESULT: DAT",
+  "application_tests_rerun_for_document_change": false,
+  "report": {
+    "docx_zip": "PASS",
+    "pdf_pages": 13,
+    "nonempty_pages": 13,
+    "native_footnotes": 4,
+    "chapter_count": 10,
+    "current_test_numbers": "298/298 Django; 7/7 SQL",
+    "word_pdf_numbers_match": true
+  },
+  "visual_review": {
+    "renderer": "Microsoft Word COM PDF export; PDF rasterization",
+    "pages_inspected": 13,
+    "outcome": "Khong cat chu/chong lap/trang trang; bang va chu thich doc duoc",
+    "limitation": "Bundled LibreOffice khong co soffice.exe; dung Microsoft Word da cai de xuat PDF"
+  },
+  "local_links_checked": 60,
+  "markdown_tables": "PASS",
+  "hash_policy": "SHA-256 raw bytes for docx/pdf; UTF-8 text files normalize CRLF to LF; SHA256.json excludes itself",
+  "pending": [
+    "Thong tin truong/khoa/lop/MSSV/don vi/nguoi huong dan va mau truong",
+    "Nhat ky gio thuc te va dong gop ca nhan tu xac nhan",
+    "Kiem doc lap Chung va UAT",
+    "Sao luu/phuc hoi thu neu don vi yeu cau",
+    "Slide, tong duyet bam gio, nhan xet/chu ky va nghiem thu chinh thuc"
+  ]
+}

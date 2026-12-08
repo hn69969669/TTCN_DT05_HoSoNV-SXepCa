@@ -1,6 +1,6 @@
 # Báo cáo kỹ thuật M6 và demo 15 phút · DT05
 
-Nhóm N01: Nguyễn Hữu Hiệp và Lê Thành Chung. Bản 04/12/2026 theo tài liệu 20. Báo cáo này mô tả sản phẩm kỹ thuật trong repo. Hai thành viên bổ sung thông tin đơn vị/người hướng dẫn, nhật ký cá nhân và nhận xét thật vào mẫu của trường; các chữ ký và đánh giá chưa có không được tự điền.
+Nhóm N01: Nguyễn Hữu Hiệp và Lê Thành Chung. Bản 08/12/2026 theo tài liệu 20. Theo yêu cầu mới nhất, ưu tiên tài liệu và tạm dừng slide. Báo cáo thực tập Word/PDF và bộ tài liệu hiện hành tại [M6_BAN_GIAO](M6_BAN_GIAO/README.md). Báo cáo này mô tả sản phẩm kỹ thuật trong repo. Hai thành viên bổ sung thông tin đơn vị/người hướng dẫn, nhật ký cá nhân và nhận xét thật vào mẫu của trường; các chữ ký và đánh giá chưa có không được tự điền.
 
 ## 1. Bài toán và mục tiêu
 
@@ -36,7 +36,7 @@ Database cũ nâng 0011 giữ hồ sơ, lịch và chứng từ lịch sử, ch�
 
 ## 4. Kiểm thử và kết quả
 
-**296/296 Django** và **7/7 import SQL** đạt trên máy Hiệp; [báo cáo M5](24_BAO_CAO_KIEM_THU_M5.md) có manifest/log/ảnh và đối chiếu nâng cấp. Đã thử thật trên trình duyệt: HR nhập kỳ/giờ ngoài/nghỉ bù, nhân viên đăng ký → quản lý chọn → công bố cập nhật → lịch cá nhân. Các trang được đo ở 320/384/1024 px không tràn ngang toàn trang. Kiểm hai phiênSQL bảo vệ chỗ cuối và token HR cũ.
+**298/298 Django**, 464,122 giây, 0 bỏ qua và **7/7 import SQL** đạt trên máy Hiệp; [báo cáo M5](24_BAO_CAO_KIEM_THU_M5.md) có manifest/log/ảnh và đối chiếu nâng cấp. Đã thử thật trên trình duyệt: HR nhập kỳ/giờ ngoài/nghỉ bù, nhân viên đăng ký → quản lý chọn → công bố cập nhật → lịch cá nhân. Các trang được đo ở 320/384/1024 px không tràn ngang toàn trang. Kiểm hai phiênSQL bảo vệ chỗ cuối và token HR cũ.
 
 Kết quả này là minh chứng kỹ thuật máy Hiệp. Máy Chung, điện thoại vật lý, screen reader/zoom 200%, UAT và đánh giá người hướng dẫn cần bằng chứng riêng. Số bài đạt không thay điểm hoặc xác nhận học phần.
 
@@ -48,17 +48,26 @@ Việc tiếp theo là kiểm độc lập/UAT, hoàn thiện nhật ký cá nh�
 
 ## 6. Kịch bản demo 15 phút
 
-| Thời gian | Nội dung và thao tác | Dấu hiệu phải quan sát |
-|---|---|---|
-| 00:00–01:00 | Bài toán, 4 vai trò, chuẩn tài liệu 20 | Hồ sơ hợp lệ và lịch không xung đột. |
-| 01:00–03:00 | HR mở hồ sơ, chỉ ra IFSG_NHAC hết hạn, 3 loại chuẩn | HR sửa/xác minh; Manager không duyệt hồ sơ. |
-| 03:00–06:00 | Ca tương lai: thử người thiếu điều kiện, thêm người đủ, công bố | Lỗi giữ số chỗ; đủ người mới công bố, lịch cá nhân đúng. |
-| 06:00–08:00 | Ca 9 giờ: thiếu kỳ bị chặn, HR xác minh kỳ/giờ ngoài, thử lại | Giữ trần 10 giờ và nghỉ bắt buộc; giải thích được căn cứ. |
-| 08:00–10:00 | Sổ công nợ Chủ nhật, HR bố trí 35 giờ, nhân viên xem nghỉ | Đã bố trí bù, mã nghỉ riêng; xếp đè bị chặn. |
-| 10:00–12:00 | Chia sẻ → gửi → đối tác đồng ý → quản lý duyệt, bấm lại | Cả hai lịch đổi đúng một lần và giữ lịch sử. |
-| 12:00–14:00 | Đăng ký ca OPEN → Manager chọn → công bố cập nhật | Phân biệt chờ quản lý/chờ công bố; tải lại lịch đúng. |
-| 14:00–15:00 | Bằng chứngM5, giới hạn, kiểm Chung/UAT | Đúng dấu vân tay; ghi rõ phần chưa có bằng chứng. |
+| Slide | Mốc giờ | Giây | Nội dung và dấu hiệu cần thấy |
+|---|---|---|---|
+| 1 | 00:00–01:00 | 60 | Bài toán, nhóm N01, dữ liệu hư cấu, bản ứng dụng d75d81e |
+| 2 | 01:00–02:00 | 60 | Bốn vai trò; HR xác minh, Manager công bố, Operations giảm/hủy, nhân viên xem lịch |
+| 3 | 02:00–05:00 | 180 | Thử người bị chặn giữ số chỗ; thêm đủ người, công bố và mở lịch cá nhân |
+| 4 | 05:00–06:30 | 90 | Ca 9 giờ có nghỉ; thiếu kỳ bị chặn, đủ kỳ/căn cứ mới đánh giá nhận ca |
+| 5 | 06:30–08:00 | 90 | Khoản nghỉ bù có nguồn/hạn, HR đã bố trí, lịch có mã nghỉ riêng |
+| 6 | 08:00–11:00 | 180 | Chia sẻ, gửi, đúng đối tác đồng ý, quản lý duyệt; cả hai lịch đổi một lần |
+| 7 | 11:00–13:00 | 120 | Đăng ký ca OPEN, quản lý chọn, công bố cập nhật rồi lịch xác nhận |
+| 8 | 13:00–13:30 | 30 | View/Form, dịch vụ khóa và kiểm lại, SQL giao dịch |
+| 9 | 13:30–14:15 | 45 | M5: 298/298 Django, 464,122 giây, 7/7 import, manifest VERIFIED/DAT |
+| 10 | 14:15–15:00 | 45 | Bàn giao, giới hạn, phần Chung/UAT còn cần bằng chứng |
+
+
+Tổng phân bổ 900 giây, chưa phải kết quả tổng duyệt bấm giờ. [Chuẩn bị và dự phòng](M6_BAN_GIAO/KICH_BAN_DEMO_15_PHUT.md).
 
 Dùng database hư cấu riêng, tài khoản đã đặt mật khẩu local, ca tương lai trong cùng tuần và hồ sơ/lịch nền bao phủ kỳ cần thử. Chạy trước toàn bộ kịch bản. Ca 06–11/12 trong ảnh là bằng chứng của lượt 04/12; sau ngày đó tạo ca mới phù hợp. Chuẩn bị hai người đủ điều kiện và nghỉ/bù trước phần đổi ca.
 
-[Slide demo 15 phút](ban_giao_tai_lieu_20/DT05_Demo_15_phut.pptx) có ghi chú thuyết trình ở từng trang. Bộ slide mô tả sản phẩm/kết quả kỹ thuật, không tự nhận đóng góp cá nhân hoặc đánh giá học phần.
+Slide cũ ngày 04/12 trong thư mục bàn giao lịch sử chưa được cập nhật trong đợt này. Khi tiếp tục, dùng số liệu M5 ngày 08/12 và kịch bản chữ trên; không dùng slide cũ làm kết quả hiện hành.
+
+## 7. Báo cáo thực tập và bản xuất
+
+[Báo cáo Word](M6_BAN_GIAO/DT05_Bao_cao_thuc_tap_M6.docx) và [PDF cùng nội dung](M6_BAN_GIAO/DT05_Bao_cao_thuc_tap_M6.pdf), 13 trang, có chú thích nguồn thật. Thông tin hành chính/mẫu trường/nhật ký/đánh giá còn chờ theo [danh sách bổ sung](M6_BAN_GIAO/THONG_TIN_CAN_BO_SUNG.md). [Bộ M6](M6_BAN_GIAO/README.md) tập hợp yêu cầu, thiết kế, hướng dẫn người dùng, kiểm thử và bổ sung vận hành/bảo trì, bàn giao/nghiệm thu, nhật ký/đóng góp cá nhân. Slide chưa thuộc bản bàn giao này.
