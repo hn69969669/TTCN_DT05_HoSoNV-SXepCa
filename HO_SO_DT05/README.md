@@ -1,5 +1,7 @@
 # Hồ sơ trình duyệt M2 DT05
 
+**Điểm đọc M4/M5 ngày 08/12:** [chốt phạm vi M4](27_CHOT_PHAM_VI_M4.md), [M5 hiện hành](24_BAO_CAO_KIEM_THU_M5.md), [bộ bàn giao](M5_BAN_GIAO/README.md).
+
 **Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011, 21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
 
 **Điểm đọc hiện hành ngày 04/12/2026:** [rà soát và hoàn thiện M1–M4](21_RA_SOAT_VA_HOAN_THIEN_M1_M4.md), [yêu cầu](02_YEU_CAU.md), [thiết kế](03_THIET_KE.md), [nghiệm thu](04_NGHIEM_THU.md) và [bước tiếp theo](06_BUOC_TIEP_THEO.md). Báo cáo 21 ghi các lỗi đã sửa, kiểm thử chốt và điều kiện thực tế còn thiếu để đóng từng mốc. Số 227/235 và trạng thái working tree trong các đoạn ngày trước bên dưới chỉ áp dụng cho đúng lượt lịch sử được dẫn.

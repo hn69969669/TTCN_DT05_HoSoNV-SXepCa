@@ -1,63 +1,47 @@
-# Báo cáo kiểm thử M5 · tài liệu 20
+# Báo cáo kiểm thử và bàn giao M5
 
-## Cập nhật rà soát ngày 08/12/2026
+Nhóm N01 — Nguyễn Hữu Hiệp và Lê Thành Chung. Chuẩn nghiệp vụ: [tài liệu 20](20_TRI_THUC_XAC_THUC_VA_CA_HOI_CON_MO.md). Phạm vi YC01–YC15, CL01–CL06, T01–T28. [M4 đã triển khai đủ phạm vi kỹ thuật](27_CHOT_PHAM_VI_M4.md); xác nhận mốc chính thức và UAT vẫn cần người có thẩm quyền.
 
-Máy Hiệp trên nhánh `codex/ra-soat-ky-thuat-20261208`, nền `61cadf0` cộng working tree đã kiểm: **298/298 Django**, **7/7 import SQL**. Đã sửa thông điệp preview/hướng dẫn giờ làm và hiển thị lỗi tùy chọn ngày/giờ; cố định đồng hồ một bài kiểm công bố bị phụ thuộc ngày chạy. Kiểm Edge đạt 64 bố cục/9 nhóm tương tác, có đối chiếu DB; kiểm bổ sung bàn phím, cây accessibility và tắt JavaScript. Điện thoại thật, trình đọc màn hình, zoom trình duyệt 200%, kết quả Chung và UAT còn chưa xác minh. Lượt đầy đủ đầu có lỗi được giữ làm lịch sử; kết quả chốt ở [báo cáo 26](26_RA_SOAT_KY_THUAT_VA_TRAI_NGHIEM.md). Bản sửa tại thời điểm thu bằng chứng chưa commit/push; commit chứa báo cáo này là bản bàn giao.
+## Kết quả M5 trên máy Hiệp
 
-Ngày 04/12/2026, máy Hiệp `hiepnh`, SQL Server local qua ODBC17, Python 3.13/Django 5.2. Phạm vi gồm M1–M4, phần mở rộng tài liệu 20, hồ sơ tự khai và xóa ca nháp. Nguồn nền `ef086bd09e622d6f8fa90bb2451d3d9a105a15c9` cộng working tree tại thời điểm thu bằng chứng chưa commit/push; commit chứa báo cáo này là bản bàn giao. Manifest chứa dấu vân tay runtime và checksum từng log.
+Lượt độc lập sau khi mã đã được push lên main, ngày 08/12/2026, máy `hiepnh`, commit `d75d81eb3b3294845302b5d5410cffc569b37b20`. Bắt đầu 2026-12-08T13:45:31+07:00, kết thúc 2026-12-08T13:55:09+07:00. Runtime không đổi trong lượt; không sửa model, migration hoặc mã ứng dụng trong đợt đóng hồ sơ này.
 
-## Kiểm tự động
-
-Lượt chốt **19:13:49–19:20:10 ngày 04/12/2026 (UTC+07:00)**:
-
-| Hạng mục | Kết quả thực tế |
+| Hạng mục | Kết quả và nguồn |
 |---|---|
-| Toàn bộ Django trên SQL Server thử | **296/296 đạt**, 293,400 giây, 0 bài bỏ qua. |
-| Import SQL | **7/7 PASS**; database thử tự dọn sau chạy. |
-| Python/kết nối, Django, migration, model, thư viện | Đều đạt; đủ 12 migration đến 0011, No changes detected, No broken requirements found. |
-| Đối chiếu bằng chứng | `VERIFIED logs and runtime source / RESULT: DAT`; mã giữ nguyên trong lượt. |
+| Django trên SQL Server thử riêng | **298/298 đạt**, 464.122 giây, 0 bỏ qua; đọc số thực từ log |
+| Import SQL | **7/7 đạt**, database thử dọn sau chạy |
+| Môi trường, check, schema, model, pip | Đều đạt; 12 migration đến 0011; không có migration mới |
+| Tính toàn vẹn bằng chứng | `--verify`: VERIFIED logs and runtime source / RESULT: DAT |
+| Trình duyệt trên cùng runtime | Tái sử dụng bằng chứng ngày 08/12 ở [26](26_RA_SOAT_KY_THUAT_VA_TRAI_NGHIEM.md): 64 bố cục/9 nhóm tương tác, đối chiếu DB; không tính là lượt UAT mới |
+| Thiết bị thật/khả năng tiếp cận | Bàn phím và cây accessibility đã kiểm theo báo cáo 26; điện thoại thật, screenreader, zoom trình duyệt 200% chưa xác minh |
 
-[Manifest và checksum](../PHOI_HOP_AI/hiep/bang_chung/20261204-191349-7b39ef/ket_qua.json) · [Tóm tắt](../PHOI_HOP_AI/hiep/bang_chung/20261204-191349-7b39ef/KET_QUA.md) · [Log Django](../PHOI_HOP_AI/hiep/bang_chung/20261204-191349-7b39ef/django_tests.txt) · [Log import](../PHOI_HOP_AI/hiep/bang_chung/20261204-191349-7b39ef/sql_import.txt). Dấu vân tay runtime: `1458c9abbe7119abc626c900db3ea2672ef3f0162437b9b5043a9ed502d8a4da`.
+[Manifest](../PHOI_HOP_AI/hiep/bang_chung/20261208-134530-988512/ket_qua.json) · [Tóm tắt](../PHOI_HOP_AI/hiep/bang_chung/20261208-134530-988512/KET_QUA.md) · [Log Django](../PHOI_HOP_AI/hiep/bang_chung/20261208-134530-988512/django_tests.txt) · [Log import](../PHOI_HOP_AI/hiep/bang_chung/20261208-134530-988512/sql_import.txt). Dấu vân tay runtime: `d66e63941b2a4e8c0fae6956278c49e211f6923422df6746936a4516822ae2ca`.
 
-Lượt đầu 296 bài có 3 lỗi chuẩn bị kiểm đồng thời: TransactionTestCase flush xóa hàng ScheduleGate do migration tạo. Đã sửa setUp tạo lại khóa, chạy riêng 3/3 đạt trong 3,703 giây rồi chạy lại toàn bộ như trên. Đường khóa sản phẩm vẫn yêu cầu hàng khóa tồn tại. Lượt lỗi giữ ở `20261204-190509-4307d6`, không dùng làm bằng chứng đạt.
+## Phương pháp và phạm vi
 
-| Nhóm | Bao phủ |
-|---|---|
-| Nền M1–M4 | Seed lặp/rollback, quyền, IfSG/LMHV, ngày bắt đầu, trùng giờ/nghỉ/DST/Chủ nhật, sức chứa/công bố, xác nhận đối tác, đổi hai người nguyên tử, duyệt lặp/đơn cũ/lỗi giữa hai lần ghi. |
-| Hồ sơ, tệp, xóa | Yêu cầu chờ không đổi hồ sơ; HR duyệt duy nhất, trả lại có lý do; tệp private/chữ ký/5MB, CSRF, token cũ; xóa nháp có xem trước và rollback. |
-| T20–T26 | Ba loại mặc định/custom/miễn LMHV; quyền HR/Operations; 10 h/bình quân/kỳ đêm/nghỉ 45 phút; 10 h nghỉ có bù 12 h; 35 h/2–8 tuần/lễ 16 bang/tariff; tuổi và giờ ngoài. |
-| T27–T28 | Đăng ký/chọn/công bố ca mở, sai quyền/hết chỗ; hai phiên đăng ký 1 dòng, chọn chỗ cuối 1 người, HR dùng 1 token chỉ 1 lưu; rollback công nợ, loại/ngày sai và thiếuCSRF không đổiDB. |
-| Import SQL | Cài mới, lịch sử migration, nạp lặp, bù mẫu thiếu/giữ dữ liệu riêng, rollback xung đột, constraint vô hiệu, nâng bộ cơ bản/giữ quản lý cũ. |
+Dùng SQL Server/ODBC và Python của máy Hiệp; collector ghi phiên bản cụ thể trong python.txt. Database thử có tên ngẫu nhiên, tách khỏi DB ứng dụng. Các ca phụ thuộc lịch dùng đồng hồ fixture có kiểm soát; UI mẫu tháng 11 không được trình bày như thử tại ngày thực. Không dùng superuser để kết luận quyền nghiệp vụ. Hai phiên SQL và lỗi giữa hai lần ghi kiểm nguyên tử, duyệt lặp và tranh sức chứa.
 
-Bài mới ở `test_expanded_compliance.py`, `test_compliance_concurrency.py`. Kiểm cảnh báo/quyền trước mở rộng ở `test_evidence_alerts.py`, `test_m4_access.py`. Bài hồi quy cần giấy nội bộ cũ dùng fixture legacy có cờ tường minh; bài mới kiểm seed mặc định chỉ có 3 loại.
+[Ma trận](M5_BAN_GIAO/01_MA_TRAN_KIEM_THU.md) nối yêu cầu với T và module kiểm có thật; danh mục hàm test được kiểm qua AST. Ma trận không phải phép đo coverage, không thay thế log thực chạy và không chứng minh mọi tình huống thực tế đều không có lỗi.
 
-## Kiểm trên trình duyệt thật
+## Lỗi và kiểm lại
 
-Edge, web local 8036, database hư cấu riêng `DT05_LegalUI_20261204_184659`. Tài khoản HR/Manager/nhân viên riêng, không dùng superuser. Không ghi thử lên database đang làm việc.
+Các lỗi xác minh trước M5 đã được sửa ở `d75d81e`: cảnh báo/hướng dẫn giờ trên form, mục lỗi ngày/giờ bị thu gọn; bài kiểm công bố có đồng hồ cố định và collector dùng kết nối thử độc lập. Lượt lỗi ban đầu, bước sửa và kết quả kiểm lại giữ trong [báo cáo 26](26_RA_SOAT_KY_THUAT_VA_TRAI_NGHIEM.md). Lượt M5 hiện tại không có test thất bại/lỗi/bỏ qua; chưa phát hiện lỗi M4 mới có thể tái hiện trong đợt này.
 
-| Thao tác đã chạy | Quan sát sau tải lại |
-|---|---|
-| HR nhập 24 tuần 23/11/2026–09/05/2027, xác nhận đủ khai báo/căn cứ | Danh sách giữ đúng kỳ. |
-| HR nhập giờ ngoài 08/12/2026 từ 18–20Berlin, bangBE | Giữ đúng hai mốc và căn cứ. |
-| HR bố trí nghỉ bù Chủ nhật 06/12, nghỉ 10/12 00:00–11/12 11:00 | Khoản chuyển “Đã bố trí bù”, lịch cá nhân có mã nghỉ riêng. |
-| HR tạo UI_CUSTOM chỉ theo dõi, bật ngoại lệ nhà hàng của chi nhánh | Lưu được; loại riêng/chính sách giữ sau tải lại. |
-| Nhân viên đăng ký LEGAL-OPEN → Manager chọn → công bố cập nhật | Đơn chờ → được chọn, phân côngPENDING → ACTIVE; lịch tuần 07/12 có ca 09–13 và nghỉ bù 10/12. |
-| Lịch cá nhân có bề rộng đo thực 1024/384/320 px | Không tràn ngang toàn trang; scrollWidth 1012/372/308; ca/nghỉ bù đều có. |
+## Sản phẩm bàn giao
 
-Ảnh và JSON đo kiểm tại [thư mục UI](../PHOI_HOP_AI/hiep/bang_chung/20261204-doc20-ui/). Trang HR được kiểm không tràn ở bề rộng đo thực 312 px. Chưa thử điện thoại vật lý, screen reader hoặc zoom 200%; không suy ra kết quả các phần này từ ảnh/viewport. Tab và server thử đã đóng sau kiểm; `.env` chính giữ nguyên.
+- [Bộ M5](M5_BAN_GIAO/README.md): hướng dẫn chạy kiểm, ma trận, phiếu UAT và sổ lỗi.
+- [Cài đặt và chạy thử](M5_BAN_GIAO/04_CAI_DAT_VA_CHAY_THU.md), [hướng dẫn người dùng theo vai trò](23_HUONG_DAN_SU_DUNG.md), [hướng dẫn Windows chi tiết](15_HUONG_DAN_KIEM_THU_WINDOWS.md).
+- Mã ứng dụng tại SHA trên cùng seed, migration, kiểm thử và log. Không kèm .env, mật khẩu, DB/backup hay tệp hồ sơ thật.
 
-## Nâng cấp dữ liệu
+## Kết luận và phần chờ xác nhận
 
-DT05_Demo đã migrate 0011. Hash các hàng/cột cũ khớp sau khi loại trừ đúng 5PositionRequirement GIAY_BEP/PCCC cần gỡ. Hồ sơ/chứng từ/lịch/đơn cũ giữ nguyên. [Tóm tắt đối chiếu](../PHOI_HOP_AI/hiep/bang_chung/20261204-doc20-ui/live-upgrade-result.json) chỉ có số lượng/hash, không có dữ liệu cá nhân. Snapshot đầy đủ, `.env` và mật khẩu giữ riêng trên máy.
+**Hoàn thành phần kiểm kỹ thuật và hồ sơ M5 trên máy Hiệp; sẵn sàng chuyển kiểm độc lập/nghiệm thu.** Không ghi M5 đã được duyệt chính thức.
 
-## Kiểm độc lập và UAT
+| Bên kiểm/duyệt | Trạng thái thực tế | Đầu ra cần nhận |
+|---|---|---|
+| Hiệp | Đã chạy và verify lượt M5 nêu trên | Manifest/log/báo cáo trong repo |
+| Chung | Chưa có bằng chứng mới trong repo | SHA, manifest đầy đủ, log và ảnh UI do chính máy Chung chạy |
+| Người dùng/kiểm thử viên | UAT chưa chạy | [Phiếu UAT](M5_BAN_GIAO/02_PHIEU_UAT.md) có người/ngày/bản/thao tác/kết quả thật |
+| Người hướng dẫn/nghiệp vụ | Chưa có xác nhận | Nhận xét và quyết định trên đúng bản nhận |
 
-**Máy Chung chưa có bằng chứng chạy bản này.** Chưa có biên bản UAT người dùng thực/người hướng dẫn. Kiểm trình duyệt của AI không được đổi thành nghiệm thu của người dùng.
-
-| Người/máy | Bản nguồn/manifest | Ca cần chạy | Log/ảnh/kết luận/ngày |
-|---|---|---|---|
-| Chung | Ghi sau khi nhận đúng bản | T01–T28 và mức kiểm đầy đủ | Chưa có |
-| HR thử nghiệm | Ghi bản thực dùng | T20–T26: nhập/xác minh, cảnh báo, bố trí bù | Chưa có |
-| Quản lý/nhân viên | Ghi bản thực dùng | T09/T15/T27: đối tác đồng ý, ca mở, công bố, tải lại | Chưa có |
-
-Theo [hướng dẫn Windows](15_HUONG_DAN_KIEM_THU_WINDOWS.md), dùng SQL Server riêng, migrate 0011, chạy `PHOI_HOP_AI/kiem_tra_may.py --may chung --muc day-du`, rồi `--verify` manifest. Thử ca tương lai và phản hồi bằng thư mới kèm log từ chính máy Chung. [Bước tiếp theo](06_BUOC_TIEP_THEO.md).
+Các lịch sử kiểm ngày 04/12 xem [22](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md); lượt rà/sửa ngày 08/12 xem [26](26_RA_SOAT_KY_THUAT_VA_TRAI_NGHIEM.md). Kết quả cũ không dùng thay bằng chứng của máy/người khác.

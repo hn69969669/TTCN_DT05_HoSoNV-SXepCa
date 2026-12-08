@@ -1,5 +1,9 @@
 # Việc tiếp theo của Hiệp và Chung
 
+## Chuyển từ M4 sang M5
+
+M4 đủ phạm vi kỹ thuật theo [27](27_CHOT_PHAM_VI_M4.md). Máy Hiệp đã chạy M5 trên commit d75d81e: 298/298 Django và 7/7 import SQL, verify DAT. [Bộ M5](M5_BAN_GIAO/README.md) sẵn sàng cho Chung kiểm độc lập và người dùng thực hiện UAT; phiếu chưa chạy không được điền đạt.
+
 ## Cập nhật ngày 08/12/2026
 
 Hiệp đã rà soát/sửa và kiểm bản trên nhánh `codex/ra-soat-ky-thuat-20261208`: 298/298 Django, 7/7 import SQL; tại thời điểm thu bằng chứng chưa commit/push; commit chứa báo cáo này là bản bàn giao. Xem [báo cáo 26](26_RA_SOAT_KY_THUAT_VA_TRAI_NGHIEM.md) trước khi ghép kết quả máy Chung: bản sửa cần được nhận diện bằng manifest và kiểm lại đúng phiên bản. Tiếp tục kiểm điện thoại thật, screenreader, zoom trình duyệt 200% và UAT; không dùng CSS zoom thay nghiệm thu khả năng tiếp cận.

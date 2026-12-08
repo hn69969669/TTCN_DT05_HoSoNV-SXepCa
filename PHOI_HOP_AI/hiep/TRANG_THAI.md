@@ -1,5 +1,9 @@
 # Trạng thái máy Hiệp
 
+## Chốt kỹ thuật M4 và kiểm M5 · 08/12/2026
+
+Nguồn `d75d81eb3b3294845302b5d5410cffc569b37b20`, runtime `d66e63941b2a4e8c0fae6956278c49e211f6923422df6746936a4516822ae2ca`. **298/298 Django**, 464.122 giây, **7/7 import SQL**, môi trường/check/migration/model/pip đều đạt; manifest VERIFIED/DAT. [Bằng chứng](bang_chung/20261208-134530-988512/ket_qua.json), [bộ M5](../../HO_SO_DT05/M5_BAN_GIAO/README.md). Chưa có bằng chứng Chung/UAT mới; không ghi thay kết quả.
+
 ## Rà soát kỹ thuật và trải nghiệm · 08/12/2026
 
 - Nhánh `codex/ra-soat-ky-thuat-20261208`, nền `61cadf06324015c7909991db539ea1a24e1a03cd` cộng working tree; tại thời điểm thu bằng chứng chưa commit/push; commit chứa báo cáo này là bản bàn giao.

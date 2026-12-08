@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "source_commit": "d75d81eb3b3294845302b5d5410cffc569b37b20",
+  "requirements": 15,
+  "quality_criteria": 6,
+  "scenario_mappings": 28,
+  "test_modules_indexed": 19,
+  "test_methods_indexed": 268,
+  "note": "Inventory indexes mapped modules, not a test run or coverage percentage. Full run: 298 tests.",
+  "local_links_checked": 95,
+  "status": "PASS"
+}
