@@ -811,7 +811,7 @@ def delete_draft_shift(actor, shift_code, *, expected_state):
 
 @transaction.atomic
 def adjust_published_shift(actor, shift_code, *, action, expected_state, assignment=None, required_count=None, reason=""):
-    """Archive a blocked assignment, reduce a reopened roster, or cancel a disrupted shift."""
+    """Archive a blocked assignment, reduce a reopened roster, or cancel a published shift."""
     shift = _lock_managed_shift(actor, shift_code)
     if shift.status not in {Shift.Status.PUBLISHED, Shift.Status.OPEN}:
         raise AssignmentRejected(AssignmentIssue("SHIFT_NOT_ADJUSTABLE", "Ca không ở trạng thái có thể xử lý."))
@@ -858,9 +858,6 @@ def adjust_published_shift(actor, shift_code, *, action, expected_state, assignm
         )
         return shift
 
-    now = timezone.now()
-    if shift.status == Shift.Status.PUBLISHED and not any(published_assignment_issues(shift, row, now=now) for row in roster):
-        raise AssignmentRejected(AssignmentIssue("SHIFT_NOT_ADJUSTABLE", "Ca này không có phân công cần xử lý."))
     _check_before_start(shift)
     _record_initial_publication(shift)
     shift.status = Shift.Status.CANCELLED

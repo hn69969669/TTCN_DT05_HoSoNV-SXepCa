@@ -77,6 +77,45 @@ class FederalHolidayTests(SimpleTestCase):
 
 
 class ExpandedComplianceTests(TestCase):
+    def test_self_service_document_link_and_legacy_filter_offer_standard_types(self):
+        employee = Employee.objects.get(code="NV02")
+        employee.user = get_user_model().objects.create_user("document_self_service")
+        employee.save(update_fields=["user"])
+        self.client.force_login(employee.user)
+        url = reverse("lichca:evidence_submit")
+        self.assertContains(self.client.get(reverse("lichca:my_profile")), f'href="{url}"')
+        legacy_url = url + "?category=DOCUMENT"
+        form = self.client.get(legacy_url).context["form"]
+        self.assertSetEqual(set(form.fields["evidence_type"].queryset.values_list("code", flat=True)),
+                            {"IFSG_DAU", "IFSG_NHAC", "LMHV_SCHULUNG"})
+        response = self.client.post(legacy_url, {
+            "expected_state": form.initial["expected_state"],
+            "evidence_type": EvidenceType.objects.get(code="LMHV_SCHULUNG").pk,
+            "reference": "NV02-LMHV-TU-KHAI", "issuer_name": "Đơn vị mẫu",
+            "issued_on": "2026-11-20", "valid_from": "2026-11-20",
+        })
+        self.assertRedirects(response, reverse("lichca:my_profile"))
+        self.assertTrue(employee.evidence_submissions.filter(
+            reference="NV02-LMHV-TU-KHAI", status="PENDING",
+        ).exists())
+        self.assertEqual(self.client.get("/doi-ca/").context["selected_status"], "")
+
+    def test_branch_policy_index_and_evidence_edit_link_keep_hr_scope(self):
+        index = "/nhan-su/chinh-sach/"
+        employee = Employee.objects.get(code="NV02")
+        evidence = employee.evidence_set.first()
+        details = reverse("lichca:employee_detail", args=[employee.pk])
+        edit = reverse("lichca:evidence_edit", args=[employee.pk, evidence.pk])
+        self.client.force_login(self.hr)
+        response = self.client.get(index)
+        self.assertEqual(response.context["branches"], [self.branch])
+        self.assertContains(response, reverse("lichca:branch_policy", args=[self.branch.pk]))
+        self.assertContains(self.client.get(details), f'aria-label="Sửa minh chứng {evidence.reference}"')
+        self.assertEqual(self.client.get(edit).status_code, 200)
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.get(index).status_code, 403)
+        self.assertNotContains(self.client.get(details), edit)
+
     @classmethod
     def setUpTestData(cls):
         cls.manager = get_user_model().objects.create_user("expanded_manager")

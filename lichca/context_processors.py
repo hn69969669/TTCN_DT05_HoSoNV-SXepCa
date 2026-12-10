@@ -1,9 +1,9 @@
-from .access import hr_branches, managed_branches, review_branches
+from .access import hr_branches, managed_branches
 
 
 def schedule_navigation(request):
     route = (request.resolver_match.url_name or "") if request.resolver_match else ""
-    if route in ("my_profile", "custom_types", "branch_policy") or route.startswith(("employee_", "evidence_")):
+    if route in ("my_profile", "custom_types") or route.startswith(("employee_", "evidence_", "branch_policy")):
         category = "people"
     elif route.startswith(("shift_", "swap_", "assignment_")) or route in ("personal_schedule", "my_swaps", "manage_swaps", "open_shifts", "open_claims"):
         category = "schedule"

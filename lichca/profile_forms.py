@@ -44,7 +44,10 @@ class EvidenceSubmissionForm(forms.ModelForm):
             Q(branch__isnull=True) | Q(branch__in=employee.employeebranch_set.values("branch_id"))
         ).order_by("category", "code")
         if category in EvidenceType.Category.values:
-            queryset = queryset.filter(category=category)
+            filtered = queryset.filter(category=category)
+            # Older profile links requested DOCUMENT even with an all-training catalog.
+            if category != EvidenceType.Category.DOCUMENT or filtered.exists():
+                queryset = filtered
         self.fields["evidence_type"].queryset = queryset
         if previous is not None:
             self.initial.update({field: getattr(previous, field) for field in self.Meta.fields if field != "attachment"})

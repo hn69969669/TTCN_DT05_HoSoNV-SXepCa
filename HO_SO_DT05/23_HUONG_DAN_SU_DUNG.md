@@ -20,7 +20,7 @@ Chủ nhật cần bù trong 2 tuần, lễ ngày thường trong 8 tuần; kho�
 
 ## HR cấu hình chi nhánh và mục riêng
 
-Vào **Chứng từ tùy chọn**, chọn liên kết chi nhánh để mở **Chính sách**. Chọn đúng bang, chỉ bật cờ lễ địa phương khi đúng nơi làm. Mặc định nghỉ giữa ca 11 giờ; bật theo dõi 10–11 giờ khi áp dụng ngoại lệ nhà hàng và có cơ chế bù 12 giờ. Tiệm bánh dùng khung đêm 22:00–05:00. Quỹ Chủ nhật 10 chỉ được lưu khi có căn cứ thỏa ước; hồ sơ nhân viên cũng cần căn cứ tương ứng.
+Vào **Nhân sự → Chính sách chi nhánh**, rồi chọn chi nhánh. Chọn đúng bang, chỉ bật cờ lễ địa phương khi đúng nơi làm. Mặc định nghỉ giữa ca 11 giờ; bật theo dõi 10–11 giờ khi áp dụng ngoại lệ nhà hàng và có cơ chế bù 12 giờ. Tiệm bánh dùng khung đêm 22:00–05:00. Quỹ Chủ nhật 10 chỉ được lưu khi có căn cứ thỏa ước; hồ sơ nhân viên cũng cần căn cứ tương ứng.
 
 Thêm loại riêng bằng mã duy nhất, tên, nhóm, chi nhánh, yêu cầu hạn và các vị trí áp dụng. Không chọn vị trí thì chỉ theo dõi, chưa trở thành bắt buộc. Tắt **Đang áp dụng** để ngừng yêu cầu và giữ lịch sử. Ba mã chuẩn được bảo vệ. GIAY_BEP/PCCC cũ không còn bắt buộc mặc định.
 
@@ -38,7 +38,7 @@ Manager không duyệt hồ sơ tự khai và không giảm/hủy ca đã công 
 
 ## Điều phối vận hành
 
-Chỉ tác nghiệp trong chi nhánh được giao. Tại ca đã công bố, chọn **Giảm định biên** hoặc **Hủy ca**, đọc ảnh hưởng và nhập lý do vận hành. Hệ thống giữ lịch sử và hiển thị thông báo trên lịch cá nhân. Giảm nhu cầu không tự bỏ qua người mất điều kiện; xử lý đủ các bước gỡ/thay và công bố cập nhật.
+Danh sách **Nhân sự** hiển thị thông tin phục vụ điều phối của người được bố trí làm việc tại các chi nhánh được giao. Để hủy ca tương lai đã công bố, mở chi tiết ca, chọn **Hủy ca** và nhập lý do vận hành. Hệ thống lưu lịch sử và hiển thị thông báo trên lịch cá nhân. Để giảm định biên sau khi gỡ phân công không hợp lệ, nhập số người mới và lý do trên ca đang mở, rồi công bố cập nhật.
 
 ## Nhân viên
 

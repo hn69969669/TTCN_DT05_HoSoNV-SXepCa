@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from .access import hr_branches, hr_profiles, managed_branches, managed_shifts
 from .compliance_services import (
@@ -108,6 +108,16 @@ class BranchPolicyForm(forms.ModelForm):
                   "bakery": "Cơ sở bánh mì (khung đêm 22:00–05:00)", "local_corpus_christi": "Địa phương áp dụng Fronleichnam tại SN/TH",
                   "local_assumption": "Địa phương Bayern áp dụng Mariä Himmelfahrt", "augsburg_peace": "Cơ sở tại thành phố Augsburg",
                   "sunday_minimum": "Quỹ Chủ nhật 15 hoặc 10", "tariff_reference": "Căn cứ thỏa ước tập thể"}
+
+
+@never_cache
+@login_required
+@require_safe
+def branch_policy_list(request):
+    branches = list(hr_branches(request.user).order_by("code"))
+    if not branches:
+        raise PermissionDenied
+    return render(request, "lichca/compliance_form.html", {"title": "Chính sách chi nhánh", "branches": branches})
 
 
 @never_cache

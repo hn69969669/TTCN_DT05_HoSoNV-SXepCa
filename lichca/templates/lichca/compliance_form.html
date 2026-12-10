@@ -2,11 +2,13 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>
+{% if form %}
 <section class="panel"><form method="post" class="entry-form">
 {% csrf_token %}<input type="hidden" name="expected_state" value="{{ expected_state }}">
 {% if type_id %}<input type="hidden" name="type_id" value="{{ type_id }}">{% endif %}
 {{ form.as_p }}<button type="submit">Lưu và kiểm lại lịch</button> <a href="{{ request.path }}">Tải lại dữ liệu mới nhất</a>
 </form></section>
+{% endif %}
 {% if custom_types %}<section class="panel"><h2>Chứng từ riêng trong phạm vi HR</h2><ul>{% for item in custom_types %}<li><a href="?type_id={{ item.pk }}">{{ item.code }} · {{ item.name }}</a> · {{ item.branch.code }}{% if not item.active %} · Ngừng áp dụng{% endif %}</li>{% endfor %}</ul></section>{% endif %}
 {% if branches %}<section class="panel"><h2>Cấu hình bang và ngoại lệ</h2><ul>{% for branch in branches %}<li><a href="{% url 'lichca:branch_policy' branch.pk %}">{{ branch.code }} · {{ branch.name }}</a></li>{% endfor %}</ul></section>{% endif %}
 {% endblock %}

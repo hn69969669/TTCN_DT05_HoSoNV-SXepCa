@@ -4,7 +4,10 @@
 
 {% block content %}
     <div class="toolbar page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="people" %}Nhân sự &amp; hồ sơ</p><h1>Nhân sự</h1><p class="muted">Tra cứu nhân viên, phạm vi làm việc và tình trạng chứng từ.</p></div>
-        {% if can_manage_hr %}<a class="button" href="{% url 'lichca:employee_create' %}">Tạo hồ sơ</a>{% endif %}
+        {% if can_manage_hr %}<div class="actions">
+            <a class="button secondary" href="{% url 'lichca:branch_policy_list' %}">Chính sách chi nhánh</a>
+            <a class="button" href="{% url 'lichca:employee_create' %}">Tạo hồ sơ</a>
+        </div>{% endif %}
     </div>
     {% if alerts %}
         <div class="alert-panel alert-panel-danger" role="region" aria-label="Thông báo hết hạn chứng từ">
@@ -27,10 +30,11 @@
                 <tbody>
                     {% for employee in employees %}
                         <tr data-priority="{% if employee.evidence_summary.expired %}danger{% elif employee.evidence_summary.warning %}warning{% else %}quiet{% endif %}">
-                            <th scope="row"><span class="employee-avatar" aria-hidden="true">{{ employee.display_name|first|upper }}</span><a href="{% url 'lichca:employee_detail' employee.pk %}">{{ employee.code }}</a></th>
+                            <th scope="row"><span class="employee-avatar" aria-hidden="true">{{ employee.display_name|first|upper }}</span>{% if employee.can_view_profile %}<a href="{% url 'lichca:employee_detail' employee.pk %}">{{ employee.code }}</a>{% else %}{{ employee.code }}{% endif %}</th>
                             <td data-label="Họ tên">{{ employee.display_name }}</td>
                             <td data-label="Chi nhánh chính"><span class="badge badge-neutral">{{ employee.home_branch.code }}</span></td>
                             <td data-label="Chứng từ">
+                                {% if employee.can_view_profile %}
                                 {% if employee.evidence_summary.expired %}
                                     <span class="badge badge-danger">{{ employee.evidence_summary.expired }} hết hạn</span>
                                 {% endif %}
@@ -39,6 +43,9 @@
                                 {% endif %}
                                 {% if not employee.evidence_summary.expired and not employee.evidence_summary.warning %}
                                     <span class="badge badge-success">Hợp lệ</span>
+                                {% endif %}
+                                {% else %}
+                                    <span class="muted">Do HR quản lý</span>
                                 {% endif %}
                             </td>
                             <td data-label="Trạng thái">

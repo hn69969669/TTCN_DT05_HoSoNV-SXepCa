@@ -9,6 +9,7 @@ app_name = "lichca"
 
 urlpatterns = [
     path("nhan-su/<int:employee_id>/quy-tac/", compliance_views.employee_compliance, name="employee_compliance"),
+    path("nhan-su/chinh-sach/", compliance_views.branch_policy_list, name="branch_policy_list"),
     path("nhan-su/chinh-sach/<int:branch_id>/", compliance_views.branch_policy, name="branch_policy"),
     path("nhan-su/chung-tu-tuy-chon/", compliance_views.custom_types, name="custom_types"),
     path("ca-mo/", compliance_views.open_shifts, name="open_shifts"),
@@ -31,6 +32,7 @@ urlpatterns = [
     path("ho-so/cho-xac-nhan/", profile_views.evidence_queue, name="evidence_queue"),
     path("ho-so/yeu-cau/<int:submission_id>/", profile_views.evidence_review, name="evidence_review"),
     path("ho-so/yeu-cau/<int:submission_id>/tep/", profile_views.evidence_attachment, name="evidence_attachment"),
+    path("doi-ca/", views.swap_list, name="swap_index"),
     path("doi-ca/tao/", views.swap_create_legacy, name="swap_create"),
     path("doi-ca/cua-toi/", views.swap_list, name="my_swaps"),
     path("quan-ly/doi-ca/", views.swap_list, {"manager": True}, name="manage_swaps"),

@@ -20,10 +20,9 @@
 </section>
 <section aria-labelledby="submit-title" class="panel">
     <h2 id="submit-title" class="domain-heading">{% include "lichca/components/icon.html" with icon="document" %}Giấy tờ và đào tạo</h2>
-    <p>Tự nhập thông tin rồi gửi để quản lý chi nhánh hoặc HR xác nhận. Chỉ cần một người có quyền duyệt.</p>
+    <p>Tự nhập thông tin rồi gửi để Nhân sự chi nhánh gốc xác nhận.</p>
     <div class="actions">
-        <a class="button" href="{% url 'lichca:evidence_submit' %}?category=DOCUMENT">Thêm giấy tờ</a>
-        <a class="button secondary" href="{% url 'lichca:evidence_submit' %}?category=TRAINING">Khai kết quả đào tạo</a>
+        <a class="button" href="{% url 'lichca:evidence_submit' %}">Thêm giấy tờ hoặc đào tạo</a>
     </div>
     <p class="muted">Ảnh/PDF là tùy chọn. Trong lúc chờ, lịch chỉ dùng hồ sơ đã xác nhận còn hiệu lực.</p>
 </section>

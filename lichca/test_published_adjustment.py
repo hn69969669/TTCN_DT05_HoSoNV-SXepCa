@@ -11,7 +11,7 @@ from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
-from .models import Assignment, Branch, Employee, Evidence, ManagerBranch, ScheduleGate, Shift, ShiftEvent, SundayBaseline
+from .models import Assignment, Branch, Employee, EmployeeBranch, Evidence, ManagerBranch, ScheduleGate, Shift, ShiftEvent, SundayBaseline
 from .services import adjust_published_shift, assign_employee, current_assignments, publish_shift, save_evidence
 from .state_tokens import evidence_edit_token, shift_adjustment_token
 from .test_assignments import berlin_time, make_hr, seed_ca01
@@ -154,6 +154,52 @@ class PublishedAdjustmentTests(TestCase):
         other = Shift.objects.get(code="CA02")
         self.assertEqual(assign_employee(self.ops, other.code, "NV01")[1], 1)
         self.assertEqual(self.shift.events.filter(kind=ShiftEvent.Kind.CANCELLED).count(), 1)
+
+    def test_operations_can_cancel_a_fully_staffed_future_shift(self):
+        self.assertNotContains(self.client.get(self.detail), "Xác nhận hủy ca")
+        self.client.force_login(self.ops)
+        detail = self.client.get(self.detail)
+        self.assertContains(detail, "Xác nhận hủy ca")
+        self.assertNotContains(detail, "Lưu định biên mới")
+        data = {"action": "cancel", "expected_state": detail.context["adjustment_token"]}
+        self.assertContains(self.client.post(self.adjust, data), "ghi lý do")
+        data["reason"] = "Chi nhánh đóng cửa đột xuất"
+
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.post(self.adjust, data).status_code, 403)
+        self.shift.refresh_from_db()
+        self.assertEqual(self.shift.status, Shift.Status.PUBLISHED)
+        self.assertFalse(self.shift.events.filter(kind=ShiftEvent.Kind.CANCELLED).exists())
+
+        self.client.force_login(self.ops)
+        self.assertRedirects(self.client.post(self.adjust, data), self.detail)
+        self.shift.refresh_from_db()
+        self.assertEqual(self.shift.status, Shift.Status.CANCELLED)
+        self.assertEqual(self.shift.events.get(kind=ShiftEvent.Kind.CANCELLED).reason, data["reason"])
+        self.assertContains(self.personal("NV01"), "Ca đã hủy")
+        self.assertNotContains(self.client.get(self.detail), "Xác nhận hủy ca")
+
+    def test_operations_directory_lists_only_workers_in_assigned_branches_without_proof(self):
+        self.ops.managerbranch_set.filter(branch=self.branch2).delete()
+        employee = Employee.objects.get(code="NV01")
+        outside = Employee.objects.create(
+            code="OUTSIDE-CN02", display_name="Nhân viên ngoài phạm vi", home_branch=self.branch2,
+            started_on=date(2026, 1, 1),
+        )
+        EmployeeBranch.objects.create(employee=outside, branch=self.branch2)
+        expected = set(Employee.objects.filter(
+            employeebranch__branch=self.shift.branch,
+        ).values_list("code", flat=True))
+        self.assertIn(employee.code, expected)
+
+        self.client.force_login(self.ops)
+        response = self.client.get(reverse("lichca:employee_list"))
+        self.assertEqual({row.code for row in response.context["employees"]}, expected)
+        self.assertNotContains(response, outside.code)
+        self.assertNotContains(response, "GIAY_BEP")
+        detail = reverse("lichca:employee_detail", args=[employee.pk])
+        self.assertNotContains(response, detail)
+        self.assertEqual(self.client.get(detail).status_code, 404)
 
     def test_stale_form_cannot_remove_restored_employee_and_late_fix_stays_blocked(self):
         self.block_victim()

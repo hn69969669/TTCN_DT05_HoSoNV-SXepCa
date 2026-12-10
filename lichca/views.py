@@ -14,7 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .access import employees_at, hr_branches, hr_profiles, managed_branches, managed_profiles, managed_shifts, review_branches, reviewable_submissions
+from .access import employees_at, hr_branches, hr_profiles, managed_branches, managed_profiles, managed_shifts, operations_branches, review_branches, reviewable_submissions
 from .forms import (
     WEEK, AssignmentForm, BranchScheduleForm, EmployeeForm, EvidenceForm, RemoveAssignmentForm, ScheduleWeekForm,
     ShiftAdjustmentForm, ShiftBreakFormSet, ShiftCreateForm, ShiftEditForm, ShiftScheduleForm, SundayBaselineForm, SundayYearForm,
@@ -391,9 +391,13 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
     headcount = sum(not row.needs_action for row in assignments) if shift.status != Shift.Status.CANCELLED else 0
     can_fill = shift.status == Shift.Status.DRAFT or (shift.status == Shift.Status.OPEN and shift.start_at > now)
     can_adjust = shift.start_at > now and (shift.status == Shift.Status.OPEN or bool(review_issues))
+    can_reduce_or_cancel = (
+        shift.start_at > now and shift.status in (Shift.Status.OPEN, Shift.Status.PUBLISHED)
+        and operations_branches(request.user).filter(pk=shift.branch_id).exists()
+    )
     events = shift.events.select_related("assignment__employee", "actor").order_by("-pk")
     revision = events.values_list("pk", flat=True).first()
-    token = shift_adjustment_token(shift, assignments, revision) if can_adjust else None
+    token = shift_adjustment_token(shift, assignments, revision) if can_adjust or can_reduce_or_cancel else None
     if form is None and can_fill:
         form = AssignmentForm(branch_id=shift.branch_id)
     assigned_ids = {row.employee_id for row in assignments}
@@ -429,7 +433,7 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
         "headcount": headcount,
         "remaining_count": shift.required_count - headcount,
         "can_fill": can_fill, "can_adjust": can_adjust, "adjustment_token": token,
-        "can_reduce_or_cancel": can_adjust and request.user.managerbranch_set.filter(branch_id=shift.branch_id, role="OPERATIONS").exists(),
+        "can_reduce_or_cancel": can_reduce_or_cancel,
         "adjustment_errors": adjustment_errors, "events": events,
         "roster_count": len(assignments),
         "assignments": assignments,
@@ -616,8 +620,15 @@ def personal_schedule(request):
 @login_required
 @require_safe
 def employee_list(request):
-    employees = list(managed_profiles(request.user).select_related("home_branch").order_by("code"))
-    alerts = collect_evidence_alerts(managed_profiles(request.user))
+    profiles = managed_profiles(request.user)
+    profile_ids = set(profiles.values_list("pk", flat=True))
+    operations_workers = Employee.objects.filter(
+        employeebranch__branch__in=operations_branches(request.user),
+    ).values("pk")
+    employees = Employee.objects.filter(
+        Q(pk__in=profiles.values("pk")) | Q(pk__in=operations_workers),
+    ).select_related("home_branch").order_by("code")
+    alerts = collect_evidence_alerts(profiles)
     alerts_by_emp = {}
     for alert in alerts:
         emp_id = alert["employee"].pk
@@ -626,7 +637,9 @@ def employee_list(request):
             bucket["expired"] += 1
         else:
             bucket["warning"] += 1
+    employees = list(employees)
     for emp in employees:
+        emp.can_view_profile = emp.pk in profile_ids
         emp.evidence_summary = alerts_by_emp.get(emp.pk, {"expired": 0, "warning": 0})
     return render(request, "lichca/employee_list.html", {"employees": employees, "alerts": alerts})
 

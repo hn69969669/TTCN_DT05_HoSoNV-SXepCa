@@ -8,12 +8,16 @@
 {% if previous %}<p class="panel review-warning">Lý do trả lại: {{ previous.reason }}</p>{% endif %}
 {% if previous.attachment %}<p>Tệp của lần trước được giữ lại nếu bạn không chọn tệp mới. <a href="{% url 'lichca:evidence_attachment' previous.pk %}">Tải tệp lần trước</a></p>{% endif %}
 {% if renewal %}<p>Gia hạn {{ renewal.evidence_type.name }} · {{ renewal.reference }}. Hồ sơ cũ được giữ nguyên.</p>{% endif %}
+{% if form.type_metadata %}
 <p>Tự gõ các thông tin bên dưới. Có thể gửi khi không có tệp; người duyệt sẽ đối chiếu bản giấy.</p>
 <form method="post" enctype="multipart/form-data" class="panel entry-form evidence-entry-form" id="submission-form">
     {% csrf_token %}{{ form.as_div }}
     {% if form.errors and request.FILES %}<p class="muted">Các giá trị đã gõ được giữ lại. Hãy chọn lại tệp nếu muốn đính kèm.</p>{% endif %}
     <div class="decision-actions"><button type="submit">Gửi để xác nhận</button><a class="button secondary" href="{% url 'lichca:my_profile' %}">Về hồ sơ của tôi</a></div>
 </form>
+{% else %}
+<p class="panel">Chưa có loại minh chứng áp dụng. Liên hệ Nhân sự để kiểm tra danh mục.</p>
+{% endif %}
 {{ form.type_metadata|json_script:"evidence-types" }}
 <script src="{% static 'lichca/entry.js' %}" defer></script>
 {% endblock %}

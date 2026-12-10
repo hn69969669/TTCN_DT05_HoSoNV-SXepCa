@@ -58,7 +58,10 @@
                 <tbody>
                     {% for record in evidence %}
                         <tr data-priority="{{ record.status_tone }}">
-                            <th scope="row">{{ record.evidence_type.name }}</th>
+                            <th scope="row">{{ record.evidence_type.name }}
+                                {% if can_edit %}<br><a class="button secondary button-sm" href="{% url 'lichca:evidence_edit' employee.pk record.pk %}{% if context_query %}?{{ context_query }}{% endif %}"
+                                   aria-label="Sửa minh chứng {{ record.reference }}">Sửa minh chứng</a>{% endif %}
+                            </th>
                             <td data-label="Ngày cấp">{{ record.issued_on|date:"d/m/Y" }}</td>
                             <td data-label="Hiệu lực từ">{{ record.valid_from|date:"d/m/Y" }}</td>
                             <td data-label="Hết hạn">
@@ -67,8 +70,7 @@
                                 {% else %}Vô thời hạn{% endif %}
                             </td>
                             <td data-label="Tình trạng"><span class="badge badge-{{ record.status_tone }}">{{ record.status_label }}</span></td>
-                            <td data-label="Mã chứng từ">{% if can_edit %}<a href="{% url 'lichca:evidence_edit' employee.pk record.pk %}{% if context_query %}?{{ context_query }}{% endif %}"
-                                   aria-label="Sửa minh chứng {{ record.reference }}">{{ record.reference }}</a>{% else %}{{ record.reference }}{% endif %}</td>
+                            <td data-label="Mã chứng từ">{{ record.reference }}</td>
                             <td data-label="Người xác minh">{{ record.verified_by.get_username }}</td>
                             <td data-label="Nguồn minh chứng">{{ record.issuer_name|default:"Chưa ghi nhận" }}
                                 {% if record.issuer_kind %}<br>{{ record.get_issuer_kind_display }}{% endif %}
