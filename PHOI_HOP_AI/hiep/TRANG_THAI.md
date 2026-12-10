@@ -1,5 +1,11 @@
 # Trạng thái máy Hiệp
 
+## Kiểm lại phản hồi của Chung ngày 10/12/2026
+
+Bản mã `285fd2e389d135860037af02dbde8bc7d99e12d8` sửa hủy ca đã công bố cho Điều phối, phạm vi danh sách nhân sự, danh mục tự khai và các điểm điều hướng. Đã thử trên trình duyệt với dữ liệu hư cấu. Chung kiểm độc lập lại bản mới theo [thư HIEP-001](../trao_doi/20261210-HIEP-001.md).
+
+Lượt cuối máy Hiệp đạt **302/302 Django**, **7/7 import SQL** và **7/7 công cụ phối hợp**. Môi trường, migration, model và phụ thuộc đều đạt, không phát sinh migration. Manifest báo `VERIFIED / DAT`. [Bằng chứng](bang_chung/20261210-133425-32e889/ket_qua.json).
+
 ## Hoàn thiện tài liệu M6 ngày 08/12/2026
 
 [Bộ M6](../../HO_SO_DT05/M6_BAN_GIAO/README.md) bổ sung báo cáo thực tập Word/PDF 13 trang, vận hành/bảo trì, bàn giao/nghiệm thu và mẫu nhật ký/đóng góp cá nhân. Bản xuất Word/PDF đã kiểm bố cục 13 trang, bốn chú thích nguồn; kiểm tài liệu và checksum được ghi trong bộ. Mã ứng dụng giữ nguyên, verify lại manifest M5 đạt VERIFIED/DAT. Theo yêu cầu mới nhất, dừng slide; không cập nhật PowerPoint lịch sử. Thông tin trường/MSSV/đơn vị, nhật ký, Chung/UAT và chữ ký còn chờ dữ liệu thật. [Thư bàn giao M6](../trao_doi/20261208-HIEP-003.md); commit chứa thư là bản M6, đối chiếu SHA remote khi nhận.
