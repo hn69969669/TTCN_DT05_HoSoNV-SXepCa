@@ -1,0 +1,42 @@
+Found 296 test(s).
+Creating test database for alias 'default'...
+
+System check identified no issues (0 silenced).
+..................................................................................................................................................................F....................................................................................No active administrator found. Create a local administrator to seed sample data.
+Using local administrator 'new_local_admin' for sample data.
+...Using local administrator 'seed_test_admin' for sample data.
+..........................................Checking SQL Server and migrations; initializing demo only for an empty database...
+Database ready. Starting Django development server...
+Checking SQL Server and migrations; initializing demo only for an empty database...
+Database ready. Starting Django development server...
+...Checking SQL Server and migrations; initializing demo only for an empty database...
+Web startup stopped: database preparation failed. Fix the SQL/data error above and retry.
+.
+======================================================================
+FAIL: test_publication_rechecks_demo_rules_after_a_schedule_change (lichca.test_publication.PublicationRuleTests.test_publication_rechecks_demo_rules_after_a_schedule_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\DT05_kiem_61cadf0\lichca\test_publication.py", line 264, in test_publication_rechecks_demo_rules_after_a_schedule_change
+    self.assertEqual([(issue.employee, issue.code) for issue in rejected.exception.evaluation.issues], [
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ("NV01", "REST_SHORT"), ("NV01", "HOURS_EXCEEDED"),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ])
+    ^^
+AssertionError: Lists differ: [('NV[18 chars], ('NV01', 'HOURS_EXCEEDED'), ('NV01', 'COMPENSATION_OVERDUE')] != [('NV[18 chars], ('NV01', 'HOURS_EXCEEDED')]
+
+First list contains 1 additional elements.
+First extra element 2:
+('NV01', 'COMPENSATION_OVERDUE')
+
++ [('NV01', 'REST_SHORT'), ('NV01', 'HOURS_EXCEEDED')]
+- [('NV01', 'REST_SHORT'),
+-  ('NV01', 'HOURS_EXCEEDED'),
+-  ('NV01', 'COMPENSATION_OVERDUE')]
+
+----------------------------------------------------------------------
+Ran 296 tests in 1088.541s
+
+FAILED (failures=1)
+Destroying test database for alias 'default'...
+

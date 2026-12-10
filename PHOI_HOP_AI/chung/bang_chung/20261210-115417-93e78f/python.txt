@@ -1,0 +1,6 @@
+Machine: DESKTOP-SNN8Q06
+Python: 3.14.6
+Django: 5.2.19
+Available ODBC: ['SQL Server', 'ODBC Driver 17 for SQL Server', 'ODBC Driver 18 for SQL Server', 'Microsoft Access Driver (*.mdb, *.accdb)', 'Microsoft Excel Driver (*.xls, *.xlsx, *.xlsm, *.xlsb)', 'Microsoft Access Text Driver (*.txt, *.csv)', 'Microsoft Access dBASE Driver (*.dbf, *.ndx, *.mdx)']
+Configured ODBC: ODBC Driver 17 for SQL Server
+SQL server/database/version/edition: ('DESKTOP-SNN8Q06', 'DT05_Kiem_Chung_61cadf0', '17.0.1000.7', 'Enterprise Evaluation Edition (64-bit)')
