@@ -3,7 +3,7 @@
 {% block title %}Đề nghị #{{ swap.pk }}{% endblock %}
 {% block content %}
 <a href="{% if manager %}{% url 'lichca:swap_management' %}{% else %}{% url 'lichca:swap_list' %}{% endif %}">Về danh sách đơn</a>
-<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="swap" %}Đổi ca · Đề nghị #{{ swap.pk }}</p><h1>Đối chiếu hai ca làm</h1><p class="muted">Gửi {{ swap.created_at|branch_datetime }}</p></div>{% include "lichca/components/swap_status.html" %}</div>
+<div class="page-heading"><div><h1 class="domain-heading">{% include "lichca/components/icon.html" with icon="swap" %}Đề nghị đổi ca #{{ swap.pk }}</h1><p class="muted">Gửi {{ swap.created_at|branch_datetime }}</p></div>{% include "lichca/components/swap_status.html" %}</div>
 {% if issues %}<div class="workflow-error-summary" role="alert" data-error-summary tabindex="-1"><strong>Đề nghị cần được kiểm tra lại.</strong><p>Có điều kiện chưa đạt để đổi hai ca.</p><a href="#swap-decision-title">Xem lý do và quyết định →</a></div>{% endif %}
 {% include "lichca/components/swap_progress.html" with status=swap.status %}
 <div class="swap-comparison">
@@ -18,11 +18,11 @@
 </div>
 {% if swap.status == 'APPROVED' %}<p class="workflow-result result-success">Đã đổi hai phân công. Xem lịch cá nhân để kiểm tra lịch hiện tại.</p>{% elif swap.status == 'REJECTED' or swap.status == 'DECLINED' %}<p class="workflow-result result-neutral">Đề nghị này không làm thay đổi phân công.</p>{% endif %}
 {% if can_respond %}
-<form class="panel decision-panel" method="post" action="{% url 'lichca:swap_respond' swap.pk %}">{% csrf_token %}<h2 id="swap-decision-title" class="domain-heading">{% include "lichca/components/icon.html" with icon="swap" %}Phản hồi của bạn</h2><p class="muted">Kiểm tra ca bạn giao và ca sẽ nhận. Sau khi bạn đồng ý, quản lý mới xem xét quyết định.</p><div class="decision-actions"><button type="submit" name="action" value="accept">Đồng ý đổi</button><button type="submit" class="secondary decision-negative" name="action" value="decline">Từ chối đề nghị</button></div></form>
+<form class="panel decision-panel" method="post" action="{% url 'lichca:swap_respond' swap.pk %}">{% csrf_token %}<h2 id="swap-decision-title" class="domain-heading">{% include "lichca/components/icon.html" with icon="swap" %}Phản hồi của bạn</h2><div class="decision-actions"><button type="submit" name="action" value="accept">Đồng ý đổi</button><button type="submit" class="secondary decision-negative" name="action" value="decline">Từ chối đề nghị</button></div></form>
 {% endif %}
 {% if manager and swap.status == 'PENDING' %}
     <form class="panel entry-form decision-panel" method="post" action="{% url 'lichca:swap_decide' swap.pk %}">
-        <h2 id="swap-decision-title" class="domain-heading">{% include "lichca/components/icon.html" with icon="auth" %}Quyết định đổi ca</h2><p class="muted">Đồng nghiệp đã đồng ý. Khi duyệt, hệ thống kiểm lại điều kiện của cả hai người.</p>
+        <h2 id="swap-decision-title" class="domain-heading">{% include "lichca/components/icon.html" with icon="auth" %}Quyết định đổi ca</h2>
         {% if issues %}<ul class="errorlist" role="alert">{% for issue in issues %}<li>{{ issue.message }}</li>{% endfor %}</ul>{% endif %}
         {% csrf_token %}<div class="decision-fields"><label for="swap-reason">Lý do khi từ chối</label><textarea name="reason" id="swap-reason" maxlength="500" rows="3" aria-describedby="swap-reason-help">{{ reason }}</textarea><p id="swap-reason-help" class="helptext">Bắt buộc khi từ chối; có thể bỏ trống khi duyệt. Tối đa 500 ký tự.</p></div>
         <div class="decision-actions">{% if not issues %}<button type="submit" name="action" value="approve">Duyệt đổi hai ca</button>{% endif %}<button type="submit" class="secondary decision-negative" name="action" value="reject">Từ chối</button></div>

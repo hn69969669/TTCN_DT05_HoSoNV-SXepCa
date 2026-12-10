@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{% static 'lichca/categories.css' %}">
     <link rel="stylesheet" href="{% static 'lichca/workspace-accents.css' %}">
     <link rel="stylesheet" href="{% static 'lichca/workflows.css' %}">
+    <link rel="stylesheet" href="{% static 'lichca/pro-max.css' %}?v=15">
     <script src="{% static 'lichca/interface.js' %}" defer></script>
 </head>
 <body{% if user.is_authenticated %} class="workspace"{% endif %} data-category="{{ ui_category|default:'overview' }}">
@@ -20,28 +21,34 @@
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation" hidden>{% include "lichca/components/icon.html" with icon="menu" %}<span>Danh mục</span></button>
         <nav id="main-navigation" aria-label="Điều hướng chính">
             <a class="nav-home" href="{% url 'lichca:home' %}" data-category="overview">{% include "lichca/components/icon.html" with icon="grid" %}<span>Tổng quan</span></a>
-            {% if can_manage_shifts %}
-            <div class="navigation-group" data-category="schedule">
-                <span class="nav-label">{% include "lichca/components/icon.html" with icon="schedule" %}Lịch &amp; điều phối</span>
-                <a href="{% url 'lichca:shift_list' %}" data-shift-navigation>{% include "lichca/components/icon.html" with icon="schedule" %}<span>Ca làm việc</span></a>
-                <a href="{% url 'lichca:swap_management' %}">{% include "lichca/components/icon.html" with icon="swap" %}<span>Duyệt đổi ca</span></a>
-                <a href="{% url 'lichca:open_claims' %}">Đăng ký ca mở</a>
+            <a href="{% url 'lichca:timetable' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="schedule" %}<span>Thời khóa biểu</span></a>
+            {% if is_admin_user %}
+            <div class="navigation-group" data-category="admin">
+                <a href="{% url 'lichca:admin_accounts' %}">{% include "lichca/components/icon.html" with icon="user" %}<span>Quản lý tài khoản</span></a>
+                <a href="{% url 'lichca:branch_policy_list' %}">{% include "lichca/components/icon.html" with icon="catalog" %}<span>Chính sách chi nhánh</span></a>
+                <a href="{% url 'lichca:custom_types' %}">{% include "lichca/components/icon.html" with icon="auth" %}<span>Chứng từ tùy chọn</span></a>
             </div>
             {% endif %}
-            {% if can_manage_hr or can_manage_shifts or can_review_evidence %}
+            {% if can_manage_shifts %}
+            <div class="navigation-group" data-category="schedule">
+                <a href="{% url 'lichca:shift_list' %}" data-shift-navigation>{% include "lichca/components/icon.html" with icon="schedule" %}<span>Ca làm việc</span></a>
+                <a href="{% url 'lichca:shift_batch' %}">{% include "lichca/components/icon.html" with icon="activity" %}<span>Xếp ca theo vị trí</span></a>
+                <a href="{% url 'lichca:manage_availability' %}">{% include "lichca/components/icon.html" with icon="clock" %}<span>Lịch bận nhân viên</span></a>
+                <a href="{% url 'lichca:swap_management' %}">{% include "lichca/components/icon.html" with icon="swap" %}<span>Duyệt đổi ca</span></a>
+                <a href="{% url 'lichca:manage_leaves' %}">{% include "lichca/components/icon.html" with icon="document" %}<span>Duyệt nghỉ ca</span></a>
+            </div>
             <div class="navigation-group" data-category="people">
-                <span class="nav-label">{% include "lichca/components/icon.html" with icon="people" %}Nhân sự &amp; hồ sơ</span>
-                {% if can_manage_hr or can_manage_shifts %}<a href="{% url 'lichca:employee_list' %}">{% include "lichca/components/icon.html" with icon="people" %}<span>Nhân sự</span></a>{% endif %}
-                {% if can_review_evidence %}<a href="{% url 'lichca:evidence_queue' %}" data-evidence-navigation>{% include "lichca/components/icon.html" with icon="document" %}<span>Xác nhận hồ sơ</span></a>{% endif %}
-                {% if can_manage_hr %}<a href="{% url 'lichca:custom_types' %}">Chứng từ &amp; chính sách</a>{% endif %}
+                <a href="{% url 'lichca:employee_list' %}">{% include "lichca/components/icon.html" with icon="people" %}<span>Nhân sự</span></a>
+                <a href="{% url 'lichca:evidence_queue' %}" data-evidence-navigation>{% include "lichca/components/icon.html" with icon="document" %}<span>Xác nhận hồ sơ</span></a>
+                <a href="{% url 'lichca:custom_types' %}">{% include "lichca/components/icon.html" with icon="auth" %}<span>Chứng từ &amp; chính sách</span></a>
             </div>
             {% endif %}
             {% if user.employee_profiles.exists %}
             <div class="navigation-group" data-category="auth">
-                <span class="nav-label">{% include "lichca/components/icon.html" with icon="user" %}Không gian của tôi</span>
                 <a href="{% url 'lichca:personal_schedule' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="schedule" %}<span>Lịch của tôi</span></a>
+                <a href="{% url 'lichca:my_availability' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="clock" %}<span>Báo bận theo tuần{% if unread_availability_notes %} <em class="badge badge-warning">{{ unread_availability_notes }}</em>{% endif %}</span></a>
                 <a href="{% url 'lichca:swap_list' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="swap" %}<span>Đơn đổi ca</span></a>
-                <a href="{% url 'lichca:open_shifts' %}" data-category="schedule">Ca mở &amp; nghỉ bù</a>
+                <a href="{% url 'lichca:my_leaves' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="document" %}<span>Xin nghỉ ca</span></a>
                 <a href="{% url 'lichca:my_profile' %}" data-category="people">{% include "lichca/components/icon.html" with icon="user" %}<span>Hồ sơ của tôi</span></a>
             </div>
             {% endif %}
@@ -52,7 +59,7 @@
         {% endif %}
     </header>
     <div class="workspace-body">
-        {% if user.is_authenticated %}<div class="workspace-bar"><span class="workspace-location"><i aria-hidden="true"></i>{% if ui_category == 'schedule' %}Lịch &amp; điều phối{% elif ui_category == 'people' %}Nhân sự &amp; hồ sơ{% elif ui_category == 'auth' %}Tài khoản{% else %}Không gian làm việc{% endif %}</span><span>Giờ chi nhánh · Europe/Berlin</span></div>{% endif %}
+        {% if user.is_authenticated %}<div class="workspace-bar"><span class="workspace-location"><i aria-hidden="true"></i>{% if ui_category == 'admin' %}Quản trị hệ thống{% elif ui_category == 'schedule' %}Quản lý ca &amp; đơn{% elif ui_category == 'people' %}Hồ sơ &amp; tuân thủ{% elif ui_category == 'auth' %}Tài khoản{% else %}Không gian làm việc{% endif %}</span><span>Giờ chi nhánh · Europe/Berlin</span></div>{% endif %}
         <main id="main-content" tabindex="-1">
             {% for message in messages %}<p class="message message-{{ message.level_tag }}" role="{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}"{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %} data-error-summary tabindex="-1"{% endif %}>{{ message }}</p>{% endfor %}
             {% block content %}{% endblock %}

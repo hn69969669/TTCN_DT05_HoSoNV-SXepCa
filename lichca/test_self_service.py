@@ -198,7 +198,10 @@ class SelfServiceTests(TestCase):
             self.assertEqual(Evidence.objects.filter(reference=item.reference).count(), 1)
         assigned, _ = assign_employee(self.manager, self.shift.code, self.employee.code)
         self.assertEqual(assigned.employee_id, self.employee.pk)
+        # Trong mô hình 3 tác nhân, Quản lý chi nhánh gốc được sửa hồ sơ; Quản lý chi nhánh khác bị chặn.
         self.client.force_login(self.manager)
+        self.assertEqual(self.client.get(reverse("lichca:employee_edit", args=[self.employee.pk])).status_code, 200)
+        self.client.force_login(self.other_hr)
         self.assertEqual(self.client.get(reverse("lichca:employee_edit", args=[self.employee.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse("lichca:evidence_add", args=[self.employee.pk])).status_code, 404)
 
@@ -210,19 +213,22 @@ class SelfServiceTests(TestCase):
         self.assertIn("attachment;", own["Content-Disposition"])
         self.assertIn("no-store", own["Cache-Control"])
         self.assertEqual(b"".join(own.streaming_content), PDF_BYTES)
-        for actor in (self.other, get_user_model().objects.create_user("stranger_employee")):
+        stranger = get_user_model().objects.create_user("stranger_employee")
+        for actor in (self.other, stranger):
             self.client.force_login(actor)
             self.assertEqual(self.client.get(file_url).status_code, 404)
             self.assertEqual(self.client.get(self.review_url(item)).status_code, 404)
             self.client.get(reverse("lichca:home"))
             self.assertEqual(self.post(self.review_url(item), {"action": "approve", "expected_state": review_token(item)}).status_code, 404)
             self.assertNotContains(self.client.get(reverse("lichca:home")), item.reference)
-            self.assertEqual(self.client.get(reverse("lichca:evidence_queue")).status_code, 403)
+            if actor == stranger:
+                self.assertEqual(self.client.get(reverse("lichca:evidence_queue")).status_code, 403)
+            else:
+                self.assertNotContains(self.client.get(reverse("lichca:evidence_queue")), item.reference)
             with self.assertRaises(PermissionDenied):
                 decide_evidence(actor, item.pk, action="approve", expected_state=review_token(item))
-        operations = get_user_model().objects.create_user("operations_self_service")
-        ManagerBranch.objects.create(user=operations, branch=self.shift.branch, role=ManagerBranch.Role.OPERATIONS)
-        self.client.force_login(operations)
+        other_branch_mgr = self.other_hr
+        self.client.force_login(other_branch_mgr)
         self.assertEqual(self.client.get(file_url).status_code, 404)
         self.assertEqual(self.client.get(self.review_url(item)).status_code, 404)
         with self.assertRaises(ValueError):
@@ -356,9 +362,8 @@ class SelfServiceTests(TestCase):
     def test_combined_role_keeps_personal_and_branch_navigation(self):
         ManagerBranch.objects.create(user=self.user, branch=self.shift.branch, role=ManagerBranch.Role.MANAGER)
         response = self.client.get(reverse("lichca:home"))
-        for key in ("manager_dashboard", "employee_dashboard"):
+        for key in ("manager_dashboard", "review_dashboard", "employee_dashboard"):
             self.assertIn(key, response.context)
-        self.assertNotIn("review_dashboard", response.context)
         for route in ("my_profile", "personal_schedule", "shift_list"):
             self.assertContains(response, reverse(f"lichca:{route}"))
 

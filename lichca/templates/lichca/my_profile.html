@@ -2,61 +2,100 @@
 {% load lichca_time %}
 {% block title %}Hồ sơ của tôi{% endblock %}
 {% block content %}
-<div class="profile-heading"><span class="profile-avatar" aria-hidden="true">{{ employee.display_name|first|upper }}</span><div><p class="eyebrow">Không gian nhân viên · {{ employee.code }}</p><h1>Hồ sơ của tôi</h1><p>{{ employee.display_name }} · {{ employee.home_branch }}</p></div></div>
-<dl class="panel shift-summary">
-    <div><dt>Chi nhánh gốc</dt><dd>{{ employee.home_branch }}</dd></div>
-    <div><dt>Tài khoản</dt><dd>{{ user.get_username }}</dd></div>
-    <div><dt>Ngày vào làm</dt><dd>{{ employee.started_on|date:"d/m/Y" }}</dd></div>
-    <div><dt>Trạng thái</dt><dd>{{ employee.active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</dd></div>
-</dl>
-<div class="profile-columns">
-<section aria-labelledby="contact-title">
-    <h2 id="contact-title" class="domain-heading">{% include "lichca/components/icon.html" with icon="user" %}Thông tin liên hệ</h2>
-    <form method="post" class="panel entry-form">
-        {% csrf_token %}{{ form.as_div }}
-        <button type="submit">Lưu thay đổi</button>
-        {% if form.errors %}<a href="{% url 'lichca:my_profile' %}">Tải lại dữ liệu mới nhất</a>{% endif %}
-    </form>
-</section>
-<section aria-labelledby="submit-title" class="panel">
-    <h2 id="submit-title" class="domain-heading">{% include "lichca/components/icon.html" with icon="document" %}Giấy tờ và đào tạo</h2>
-    <p>Tự nhập thông tin rồi gửi để Nhân sự chi nhánh gốc xác nhận.</p>
-    <div class="actions">
-        <a class="button" href="{% url 'lichca:evidence_submit' %}">Thêm giấy tờ hoặc đào tạo</a>
+<div class="pf-shell">
+    <header class="pf-header">
+        <div class="pf-identity">
+            <span class="pf-avatar" aria-hidden="true">{{ employee.display_name|first|upper }}</span>
+            <div>
+                <h1 class="pf-title">Hồ sơ của tôi</h1>
+                <p class="pf-sub">{{ employee.display_name }} · {{ employee.code }} · {{ employee.home_branch }}</p>
+            </div>
+        </div>
+        <span class="badge {% if employee.active %}badge-success{% else %}badge-neutral{% endif %}">{{ employee.active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</span>
+    </header>
+
+    <dl class="pf-meta">
+        <div><dt>Chi nhánh</dt><dd>{{ employee.home_branch }}</dd></div>
+        <div><dt>Tài khoản</dt><dd>{{ user.get_username }}</dd></div>
+        <div><dt>Ngày vào làm</dt><dd>{{ employee.started_on|date:"d/m/Y" }}</dd></div>
+    </dl>
+
+    <div class="pf-grid">
+        <section aria-labelledby="contact-title" class="pf-card">
+            <h2 id="contact-title" class="pf-card-title">{% include "lichca/components/icon.html" with icon="user" %}Liên hệ</h2>
+            <form method="post" class="pf-form">
+                {% csrf_token %}{{ form.as_div }}
+                <div class="pf-form-actions">
+                    <button type="submit">Lưu thay đổi</button>
+                    {% if form.errors %}<a class="button secondary" href="{% url 'lichca:my_profile' %}">Tải lại</a>{% endif %}
+                </div>
+            </form>
+        </section>
+
+        <section aria-labelledby="submit-title" class="pf-card pf-card-compact">
+            <h2 id="submit-title" class="pf-card-title">{% include "lichca/components/icon.html" with icon="document" %}Giấy tờ &amp; đào tạo</h2>
+            <p class="pf-note">Gửi giấy tờ hoặc kết quả đào tạo để xác nhận hiệu lực xếp ca.</p>
+            <div class="pf-actions">
+                <a class="button" href="{% url 'lichca:evidence_submit' %}">{% include "lichca/components/icon.html" with icon="plus" %}Thêm giấy tờ</a>
+            </div>
+        </section>
     </div>
-    <p class="muted">Ảnh/PDF là tùy chọn. Trong lúc chờ, lịch chỉ dùng hồ sơ đã xác nhận còn hiệu lực.</p>
-</section>
+
+    <section aria-labelledby="pending-title" class="pf-section">
+        <div class="pf-section-head">
+            <h2 id="pending-title">Yêu cầu đã gửi</h2>
+            <span class="pf-count">{{ submissions|length }}</span>
+        </div>
+        <div class="pf-list">
+            {% for item in submissions %}
+            <article class="pf-item">
+                <div class="pf-item-top">
+                    <strong>{{ item.evidence_type.name }}</strong>
+                    <span class="badge {% if item.status == 'APPROVED' %}badge-success{% elif item.status == 'RETURNED' %}badge-danger{% else %}badge-warning{% endif %}">{{ item.get_status_display }}</span>
+                </div>
+                <p class="pf-meta-line">{{ item.reference }} · {{ item.submitted_at|branch_datetime }}</p>
+                {% include "lichca/submission_values.html" with submission=item %}
+                {% if item.reason %}<p class="pf-alert-inline"><strong>Trả lại:</strong> {{ item.reason }}</p>{% endif %}
+                {% if item.decided_at %}<p class="pf-meta-line">{{ item.decided_by.get_username }} · {{ item.decided_at|branch_datetime }}</p>{% endif %}
+                {% if item.status == 'RETURNED' %}
+                    {% if item.resubmission %}<p class="pf-meta-line">Đã gửi lại: {{ item.resubmission.get_status_display }}</p>
+                    {% else %}<div class="pf-item-actions"><a class="button secondary button-sm" href="{% url 'lichca:evidence_submit' %}?previous={{ item.pk }}">Sửa và gửi lại</a></div>{% endif %}
+                {% endif %}
+            </article>
+            {% empty %}<p class="pf-empty">Chưa có yêu cầu.</p>{% endfor %}
+        </div>
+    </section>
+
+    <section aria-labelledby="approved-title" class="pf-section">
+        <div class="pf-section-head">
+            <h2 id="approved-title">Hồ sơ đã xác nhận</h2>
+            <span class="pf-count">{{ evidence|length }}</span>
+        </div>
+        <div class="pf-list">
+            {% for record in evidence %}
+            <article class="pf-item">
+                <div class="pf-item-top">
+                    <strong>{{ record.evidence_type.name }}</strong>
+                    <span class="pf-status-wrap">
+                        {% if record.status_label|length > 28 %}
+                            <span class="badge badge-{{ record.status_tone }}">{% if record.status_tone == 'danger' %}Không hợp lệ{% elif record.status_tone == 'warning' %}Cần chú ý{% else %}Hợp lệ{% endif %}</span>
+                            <span class="tt-help-wrap" tabindex="0" aria-label="Chi tiết tình trạng">
+                                <span class="tt-help-icon" aria-hidden="true">?</span>
+                                <span class="tt-help-tip pf-tip-right" role="tooltip">{{ record.status_label }}</span>
+                            </span>
+                        {% else %}
+                            <span class="badge badge-{{ record.status_tone }}">{{ record.status_label }}</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <p class="pf-meta-line">{{ record.reference }} · Cấp {{ record.issued_on|date:"d/m/Y" }} · Hạn {{ record.valid_until|date:"d/m/Y"|default:"Không hạn" }}</p>
+                {% if record.issuer_name %}<p class="pf-meta-line">{{ record.issuer_name }}</p>{% endif %}
+                <div class="pf-item-actions">
+                    <a class="button secondary button-sm" href="{% url 'lichca:evidence_submit' %}?renewal={{ record.pk }}">Gia hạn</a>
+                </div>
+            </article>
+            {% empty %}<p class="pf-empty">Chưa có hồ sơ.</p>{% endfor %}
+        </div>
+    </section>
 </div>
-<section aria-labelledby="pending-title">
-<h2 id="pending-title">Yêu cầu đã gửi</h2>
-<div class="card-grid">
-{% for item in submissions %}
-<article class="panel evidence-card">
-    <span class="badge {% if item.status == 'APPROVED' %}badge-success{% elif item.status == 'RETURNED' %}badge-danger{% else %}badge-warning{% endif %}">{{ item.get_status_display }}</span>
-    <h3>{{ item.evidence_type.name }}</h3><p>{{ item.reference }} · {{ item.submitted_at|branch_datetime }}</p>
-    {% include "lichca/submission_values.html" with submission=item %}
-    {% if item.reason %}<p class="review-warning panel"><strong>Lý do trả lại:</strong> {{ item.reason }}</p>{% endif %}
-    {% if item.decided_at %}<p class="muted">{{ item.decided_by.get_username }} · {{ item.decided_at|branch_datetime }}</p>{% endif %}
-    {% if item.status == 'RETURNED' %}
-        {% if item.resubmission %}<p>Đã gửi lại: {{ item.resubmission.get_status_display }}</p>
-        {% else %}<a class="button secondary" href="{% url 'lichca:evidence_submit' %}?previous={{ item.pk }}">Sửa và gửi lại</a>{% endif %}
-    {% endif %}
-</article>
-{% empty %}<p class="panel muted">Chưa có yêu cầu tự khai. Bạn có thể thêm giấy tờ hoặc khai kết quả đào tạo ở trên.</p>{% endfor %}
-</div>
-</section>
-<section aria-labelledby="approved-title">
-<h2 id="approved-title">Hồ sơ đã xác nhận</h2>
-<div class="card-grid">
-{% for record in evidence %}
-<article class="panel evidence-card">
-    <span class="badge badge-{{ record.status_tone }}">{{ record.status_label }}</span>
-    <h3>{{ record.evidence_type.name }}</h3><p>{{ record.reference }}</p>
-    <p>Ngày cấp / hoàn thành: {{ record.issued_on|date:"d/m/Y" }}<br>Hiệu lực: {{ record.valid_from|date:"d/m/Y" }} – {{ record.valid_until|date:"d/m/Y"|default:"Không yêu cầu hạn" }}</p>
-    <p>{{ record.issuer_name|default:"Chưa ghi nhận đơn vị" }}</p>
-    <a href="{% url 'lichca:evidence_submit' %}?renewal={{ record.pk }}">Gia hạn</a>
-</article>
-{% empty %}<p class="panel muted">Chưa có hồ sơ đã xác nhận.</p>{% endfor %}
-</div>
-</section>
 {% endblock %}

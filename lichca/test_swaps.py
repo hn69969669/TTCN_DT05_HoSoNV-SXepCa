@@ -360,7 +360,6 @@ class SwapWebViewTests(TestCase):
 
             sched_resp = emp_client.get(reverse("lichca:personal_schedule") + "?tuan=2026-11-23")
             self.assertEqual(a_nv01.public_code, "CA01-NV01")
-            self.assertContains(sched_resp, '<code class="code-pill">CA01-NV01</code>')
             self.assertContains(sched_resp, reverse("lichca:swap_create", args=[a_nv01.public_code]))
 
             self.assertEqual(emp_client.get(reverse("lichca:manage_swaps")).status_code, 403)

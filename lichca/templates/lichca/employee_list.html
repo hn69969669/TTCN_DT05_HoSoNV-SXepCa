@@ -3,7 +3,7 @@
 {% block title %}Nhân sự{% endblock %}
 
 {% block content %}
-    <div class="toolbar page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="people" %}Nhân sự &amp; hồ sơ</p><h1>Nhân sự</h1><p class="muted">Tra cứu nhân viên, phạm vi làm việc và tình trạng chứng từ.</p></div>
+    <div class="toolbar page-heading"><div><h1 class="domain-heading">{% include "lichca/components/icon.html" with icon="people" %}Nhân sự</h1></div>
         {% if can_manage_hr %}<div class="actions">
             <a class="button secondary" href="{% url 'lichca:branch_policy_list' %}">Chính sách chi nhánh</a>
             <a class="button" href="{% url 'lichca:employee_create' %}">Tạo hồ sơ</a>

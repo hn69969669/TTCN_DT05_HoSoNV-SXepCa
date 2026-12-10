@@ -3,85 +3,134 @@
 {% block title %}Hồ sơ {{ employee.code }}{% endblock %}
 
 {% block content %}
-    <a href="{% url 'lichca:employee_list' %}">Về danh sách nhân sự</a>
-    <div class="profile-heading"><span class="profile-avatar" aria-hidden="true">{{ employee.display_name|first|upper }}</span><div><p class="eyebrow">Hồ sơ nhân viên · {{ employee.code }}</p><h1>{{ employee.display_name }}</h1><p>{{ employee.home_branch }} · <span class="badge {% if employee.active %}badge-success{% else %}badge-neutral{% endif %}">{{ employee.active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</span></p></div></div>
-    {% if next %}<p><a href="{{ next }}">Quay lại ca đang xử lý</a></p>{% endif %}
-    {% if can_edit %}
-    <a class="button" href="{% url 'lichca:employee_compliance' employee.pk %}">Giờ nơi khác, bình quân &amp; nghỉ bù</a>
-    <div class="profile-actions">
-        <a class="button" href="{% url 'lichca:employee_edit' employee.pk %}{% if context_query %}?{{ context_query }}{% endif %}">Sửa hồ sơ</a>
-        <a class="button secondary" href="{% url 'lichca:employee_sundays' employee.pk %}?year={{ baseline_year }}{% if context_query %}&{{ context_query }}{% endif %}">Lịch nền Chủ nhật</a>
-    </div>
-    {% endif %}
+<div class="pf-shell">
+    <nav class="pf-crumbs" aria-label="Điều hướng">
+        <a class="pf-back" href="{% url 'lichca:employee_list' %}">← Danh sách nhân sự</a>
+        {% if next %}<a class="pf-back" href="{{ next }}">← Quay lại ca</a>{% endif %}
+    </nav>
+
+    <header class="pf-header">
+        <div class="pf-identity">
+            <span class="pf-avatar" aria-hidden="true">{{ employee.display_name|first|upper }}</span>
+            <div>
+                <div class="pf-title-row">
+                    <h1 class="pf-title">{{ employee.display_name }}</h1>
+                    <span class="badge {% if employee.active %}badge-success{% else %}badge-neutral{% endif %}">{{ employee.active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</span>
+                </div>
+                <p class="pf-sub">{{ employee.code }} · {{ employee.home_branch }}</p>
+            </div>
+        </div>
+        {% if can_edit %}
+        <div class="pf-actions">
+            <a class="button secondary button-sm" href="{% url 'lichca:employee_edit' employee.pk %}{% if context_query %}?{{ context_query }}{% endif %}">Sửa hồ sơ</a>
+            <a class="button secondary button-sm" href="{% url 'lichca:employee_compliance' employee.pk %}">Giờ &amp; nghỉ bù</a>
+            <a class="button secondary button-sm" href="{% url 'lichca:employee_sundays' employee.pk %}?year={{ baseline_year }}{% if context_query %}&{{ context_query }}{% endif %}">Lịch Chủ nhật</a>
+        </div>
+        {% endif %}
+    </header>
+
     {% if alerts %}
         <div class="alert-panel alert-panel-danger" role="alert">
-            <strong>Cảnh báo chứng từ cần cập nhật</strong>
+            <strong>Chứng từ cần cập nhật</strong>
             <ul class="alert-list">
                 {% for item in alerts %}
                     <li class="alert-row">
-                        <span>{{ item.record.evidence_type.name }} ({{ item.record.reference }})</span>
-                        <span class="badge badge-{{ item.tone }}">{{ item.label }}</span>
+                        <span>{{ item.record.evidence_type.name }} · {{ item.record.reference }}</span>
+                        <span class="pf-status-wrap">
+                            {% if item.label|length > 28 %}
+                                <span class="badge badge-{{ item.tone }}">{% if item.tone == 'danger' %}Không hợp lệ{% else %}Cần chú ý{% endif %}</span>
+                                <span class="tt-help-wrap" tabindex="0" aria-label="Chi tiết cảnh báo">
+                                    <span class="tt-help-icon" aria-hidden="true">?</span>
+                                    <span class="tt-help-tip pf-tip-right" role="tooltip">{{ item.label }}</span>
+                                </span>
+                            {% else %}
+                                <span class="badge badge-{{ item.tone }}">{{ item.label }}</span>
+                            {% endif %}
+                        </span>
                     </li>
                 {% endfor %}
             </ul>
         </div>
     {% endif %}
 
-    <dl class="shift-summary panel">
-        <div><dt>Số điện thoại</dt><dd>{{ employee.phone|default:"Chưa nhập" }}</dd></div>
-        <div><dt>Email liên hệ</dt><dd>{{ employee.contact_email|default:"Chưa nhập" }}</dd></div>
+    <dl class="pf-meta">
+        <div><dt>Điện thoại</dt><dd>{{ employee.phone|default:"—" }}</dd></div>
+        <div><dt>Email</dt><dd>{{ employee.contact_email|default:"—" }}</dd></div>
         <div><dt>Ngày vào làm</dt><dd>{{ employee.started_on|date:"d/m/Y" }}</dd></div>
-        <div><dt>Lần đầu làm thực phẩm (IfSG)</dt><dd>{{ employee.first_food_activity_on|date:"d/m/Y"|default:"Chưa xác minh" }}</dd></div>
+        <div><dt>IfSG đầu tiên</dt><dd>{{ employee.first_food_activity_on|date:"d/m/Y"|default:"—" }}</dd></div>
         <div>
-            <dt>Chi nhánh được làm việc</dt>
-            <dd>{% for workplace in workplaces %}<span class="badge badge-neutral">{{ workplace.branch.code }}</span>{% if not forloop.last %} {% endif %}{% empty %}Chưa có{% endfor %}</dd>
+            <dt>Chi nhánh</dt>
+            <dd>{% for workplace in workplaces %}<span class="badge badge-neutral">{{ workplace.branch.code }}</span>{% if not forloop.last %} {% endif %}{% empty %}—{% endfor %}</dd>
         </div>
     </dl>
 
-    <h2 class="domain-heading">{% include "lichca/components/icon.html" with icon="document" %}Giấy tờ và đào tạo</h2>
-    {% if can_edit %}<a class="button" href="{% url 'lichca:evidence_add' employee.pk %}{% if context_query %}?{{ context_query }}{% endif %}">Thêm minh chứng</a>{% endif %}
-    {% if evidence %}
-        <div class="table-wrap">
-            <table class="schedule-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Loại minh chứng</th>
-                        <th scope="col">Ngày cấp</th>
-                        <th scope="col">Hiệu lực từ</th>
-                        <th scope="col">Hết hạn</th>
-                        <th scope="col">Tình trạng</th>
-                        <th scope="col">Mã chứng từ</th>
-                        <th scope="col">Người xác minh</th>
-                        <th scope="col">Nguồn minh chứng</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for record in evidence %}
-                        <tr data-priority="{{ record.status_tone }}">
-                            <th scope="row">{{ record.evidence_type.name }}
-                                {% if can_edit %}<br><a class="button secondary button-sm" href="{% url 'lichca:evidence_edit' employee.pk record.pk %}{% if context_query %}?{{ context_query }}{% endif %}"
-                                   aria-label="Sửa minh chứng {{ record.reference }}">Sửa minh chứng</a>{% endif %}
-                            </th>
-                            <td data-label="Ngày cấp">{{ record.issued_on|date:"d/m/Y" }}</td>
-                            <td data-label="Hiệu lực từ">{{ record.valid_from|date:"d/m/Y" }}</td>
-                            <td data-label="Hết hạn">
-                                {% if record.valid_until %}{{ record.valid_until|date:"d/m/Y" }}
-                                {% elif record.evidence_type.expiry_required %}Thiếu ngày hết hạn
-                                {% else %}Vô thời hạn{% endif %}
-                            </td>
-                            <td data-label="Tình trạng"><span class="badge badge-{{ record.status_tone }}">{{ record.status_label }}</span></td>
-                            <td data-label="Mã chứng từ">{{ record.reference }}</td>
-                            <td data-label="Người xác minh">{{ record.verified_by.get_username }}</td>
-                            <td data-label="Nguồn minh chứng">{{ record.issuer_name|default:"Chưa ghi nhận" }}
-                                {% if record.issuer_kind %}<br>{{ record.get_issuer_kind_display }}{% endif %}
-                                {% if record.evidence_type.code == "IFSG_NHAC" %}<br>Hồ sơ tham gia: {{ record.participation_documented|yesno:"Đã ghi nhận,Chưa ghi nhận" }}{% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <section class="pf-section" aria-labelledby="ev-heading">
+        <div class="pf-section-head">
+            <h2 id="ev-heading" class="pf-card-title">{% include "lichca/components/icon.html" with icon="document" %}Giấy tờ &amp; đào tạo</h2>
+            {% if can_edit %}<a class="button button-sm" href="{% url 'lichca:evidence_add' employee.pk %}{% if context_query %}?{{ context_query }}{% endif %}">{% include "lichca/components/icon.html" with icon="plus" %}Thêm minh chứng</a>{% endif %}
         </div>
-    {% else %}
-        <p class="panel muted">Chưa có minh chứng.</p>
-    {% endif %}
+
+        {% if evidence %}
+            <div class="table-wrap">
+                <table class="schedule-table pf-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Chứng từ</th>
+                            <th scope="col">Hiệu lực</th>
+                            <th scope="col">Tình trạng</th>
+                            <th scope="col">Xác minh</th>
+                            {% if can_edit %}<th scope="col">Thao tác</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in evidence %}
+                            <tr data-priority="{{ record.status_tone }}">
+                                <th scope="row">
+                                    <div>{{ record.evidence_type.name }}</div>
+                                    <div class="pf-sub">{{ record.reference }}</div>
+                                </th>
+                                <td data-label="Hiệu lực">
+                                    <div>{{ record.valid_from|date:"d/m/Y" }} – {% if record.valid_until %}{{ record.valid_until|date:"d/m/Y" }}{% elif record.evidence_type.expiry_required %}Thiếu hạn{% else %}Vô thời hạn{% endif %}</div>
+                                    <div class="pf-sub">Cấp {{ record.issued_on|date:"d/m/Y" }}</div>
+                                </td>
+                                <td data-label="Tình trạng">
+                                    <span class="pf-status-wrap">
+                                        {% if record.status_label|length > 28 %}
+                                            <span class="badge badge-{{ record.status_tone }}">{% if record.status_tone == 'danger' %}Không hợp lệ{% elif record.status_tone == 'warning' %}Cần chú ý{% else %}Hợp lệ{% endif %}</span>
+                                            <span class="tt-help-wrap" tabindex="0" aria-label="Chi tiết tình trạng">
+                                                <span class="tt-help-icon" aria-hidden="true">?</span>
+                                                <span class="tt-help-tip pf-tip-right" role="tooltip">{{ record.status_label }}</span>
+                                            </span>
+                                        {% else %}
+                                            <span class="badge badge-{{ record.status_tone }}">{{ record.status_label }}</span>
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td data-label="Xác minh">
+                                    <span class="pf-verifier">
+                                        <span>{{ record.verified_by.get_username }}</span>
+                                        <span class="tt-help-wrap" tabindex="0" aria-label="Chi tiết nguồn minh chứng">
+                                            <span class="tt-help-icon" aria-hidden="true">?</span>
+                                            <span class="tt-help-tip" role="tooltip">
+                                                {{ record.issuer_name|default:"Chưa ghi đơn vị" }}{% if record.issuer_kind %} · {{ record.get_issuer_kind_display }}{% endif %}{% if record.evidence_type.code == "IFSG_NHAC" %} · Tham gia: {{ record.participation_documented|yesno:"Có,Chưa" }}{% endif %}
+                                            </span>
+                                        </span>
+                                    </span>
+                                </td>
+                                {% if can_edit %}
+                                <td data-label="Thao tác">
+                                    <a class="button secondary button-sm" href="{% url 'lichca:evidence_edit' employee.pk record.pk %}{% if context_query %}?{{ context_query }}{% endif %}"
+                                       aria-label="Sửa minh chứng {{ record.reference }}">Sửa</a>
+                                </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="pf-empty">Chưa có minh chứng.</p>
+        {% endif %}
+    </section>
+</div>
 {% endblock %}

@@ -5,7 +5,7 @@
 
 {% block content %}
     <a href="{{ next }}">Về lịch đang xem</a>
-    <div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="schedule" %}Phân công chi nhánh</p><h1>Ca {{ shift.code }}</h1>
+    <div class="page-heading"><div><h1 class="domain-heading">{% include "lichca/components/icon.html" with icon="schedule" %}Ca {{ shift.code }}</h1>
     <p>{{ shift.position.name }} · {{ shift.branch }} · {{ shift.get_status_display }}</p></div>
     {% if can_fill and remaining_count > 0 %}<a class="button" href="#phan-cong">Xếp người · Thiếu {{ remaining_count }}</a>{% endif %}</div>
     {% if form.errors or removal_form.errors or publication_issues or adjustment_errors %}<div class="workflow-error-summary" role="alert" data-error-summary tabindex="-1"><strong>Chưa thể cập nhật ca.</strong><p>Xem lý do bên dưới và kiểm tra lại dữ liệu trước khi gửi.</p><a href="{% if form.errors and can_fill %}#phan-cong{% elif adjustment_errors %}#options-title{% else %}#roster-title{% endif %}">Đến phần cần kiểm tra →</a></div>{% endif %}
@@ -70,6 +70,17 @@
             {{ form.employee.errors }}
             <h3>Đủ điều kiện cho ca này <span class="muted">({{ eligible_candidates|length }})</span></h3>
             <div class="candidate-search" hidden><label for="candidate-search">Tìm người đủ điều kiện</label><input type="search" id="candidate-search" placeholder="Nhập mã hoặc tên nhân viên…" aria-controls="eligible-candidates" autocomplete="off"><p class="candidate-search-count" role="status" aria-live="polite"></p></div>
+            {% if eligible_candidates and remaining_count > 1 %}
+            <form method="post" action="{% url 'lichca:shift_assign' shift.pk %}?{{ context_query }}#phan-cong" class="panel" style="margin-bottom: 1rem;">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+                <div class="batch-emp-list">
+                    {% for row in eligible_candidates %}
+                    <label class="batch-emp-item"><input type="checkbox" name="employees" value="{{ row.employee.code }}"><span>{{ row.employee.display_name }} <small>({{ row.employee.code }})</small></span></label>
+                    {% endfor %}
+                </div>
+                <button type="submit" style="margin-top: 0.75rem;">Thêm nhân viên đã chọn (tối đa {{ remaining_count }})</button>
+            </form>
+            {% endif %}
             <div class="candidate-list" id="eligible-candidates">
             {% for row in eligible_candidates %}
                 <article class="candidate candidate-eligible" data-candidate-name="{{ row.employee }}">
@@ -88,12 +99,18 @@
             </div>
             <div class="candidate-search-empty" hidden><p>Không tìm thấy người đủ điều kiện khớp với từ khóa.</p><button type="button" class="secondary candidate-search-reset">Xóa tìm kiếm</button></div>
             {% if blocked_candidates %}
-            <details class="blocked-candidates"{% if not eligible_candidates %} open{% endif %}>
+            <details class="blocked-candidates">
                 <summary>Chưa đủ điều kiện · {{ blocked_candidates|length }}</summary>
                 {% for row in blocked_candidates %}
-                <div class="candidate">
-                    <strong>{{ row.employee }}</strong><span class="badge badge-danger">Chưa đủ điều kiện</span>
-                    {% for issue in row.issues %}<p>{{ issue.message }}</p>{% endfor %}
+                <div class="candidate candidate-compact">
+                    <strong>{{ row.employee }}</strong>
+                    <span class="badge badge-danger">Chưa đủ ĐK</span>
+                    <span class="tt-help-wrap" tabindex="0" aria-label="Xem lý do chưa đủ điều kiện">
+                        <span class="tt-help-icon">?</span>
+                        <span class="tt-help-tip">
+                            {% for issue in row.issues %}<span>{{ issue.message }}</span>{% endfor %}
+                        </span>
+                    </span>
                     {% for label, url in row.links %}<a href="{{ url }}">{{ label }}</a>{% endfor %}
                 </div>
                 {% endfor %}

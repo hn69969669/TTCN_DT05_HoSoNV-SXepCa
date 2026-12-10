@@ -9,7 +9,7 @@ from .access import employees_at, hr_branches, managed_branches
 from .legal_rules import sundays_in_employment_year
 from .models import (
     DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS, SHIFT_TIME_FIELDS,
-    Assignment, Branch, Employee, Evidence, Shift,
+    Assignment, Branch, Employee, Evidence, Position, Shift,
 )
 from .state_tokens import employee_edit_token, evidence_edit_token, shift_create_token, shift_edit_token, sunday_edit_token
 
@@ -147,10 +147,14 @@ class EmployeeForm(forms.ModelForm):
         label="Chi nhánh được nhận ca", queryset=Branch.objects.order_by("code"), required=False,
         widget=forms.CheckboxSelectMultiple, help_text="Chi nhánh chính luôn được thêm vào danh sách này.",
     )
+    positions = forms.ModelMultipleChoiceField(
+        label="Vị trí công việc đảm nhận", queryset=Position.objects.order_by("code"), required=False,
+        widget=forms.CheckboxSelectMultiple, help_text="Nhân viên chỉ được xếp vào các vị trí đã chọn (cần đủ chứng từ theo vị trí).",
+    )
 
     class Meta:
         model = Employee
-        fields = ("code", *EMPLOYEE_PROFILE_FIELDS, "workplaces")
+        fields = ("code", *EMPLOYEE_PROFILE_FIELDS, "workplaces", "positions")
         labels = {
             "code": "Mã nhân viên", "display_name": "Họ tên", "home_branch": "Chi nhánh chính",
             "started_on": "Ngày vào làm", "active": "Đang hoạt động",
@@ -173,6 +177,7 @@ class EmployeeForm(forms.ModelForm):
         if self.instance.pk is not None:
             self.fields["code"].disabled = True
             self.initial["workplaces"] = list(self.instance.employeebranch_set.values_list("branch_id", flat=True))
+            self.initial["positions"] = list(self.instance.employee_positions.values_list("position_id", flat=True))
             self.initial["expected_state"] = employee_edit_token(self.instance, self.initial["workplaces"])
         else:
             self.fields.pop("expected_state")

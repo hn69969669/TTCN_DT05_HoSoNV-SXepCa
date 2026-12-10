@@ -1,0 +1,84 @@
+{% extends "lichca/base.html" %}
+{% block title %}Lịch bận nhân viên{% endblock %}
+{% block content %}
+<div class="tt-shell">
+    <header class="tt-header">
+        <div class="tt-title-group">
+            <h1>Lịch bận nhân viên</h1>
+            <span class="tt-range">{{ week_start|date:"d/m" }} – {{ week_end|date:"d/m/Y" }}</span>
+        </div>
+        <form class="tt-controls" method="get" action="{% url 'lichca:manage_availability' %}">
+            <select name="chi_nhanh" aria-label="Chi nhánh" onchange="this.form.submit()">
+                {% for b in branches %}
+                <option value="{{ b.pk }}"{% if b.pk == selected_branch.pk %} selected{% endif %}>{{ b.code }} · {{ b.name }}</option>
+                {% endfor %}
+            </select>
+            <div class="tt-nav-group">
+                <a href="?tuan={{ prev_week }}&chi_nhanh={{ selected_branch.pk }}">&lsaquo;</a>
+                <a href="?tuan={{ next_week }}&chi_nhanh={{ selected_branch.pk }}">&rsaquo;</a>
+            </div>
+        </form>
+    </header>
+
+    <div class="panel filter-bar">
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="tuan" value="{{ week_start|date:'Y-m-d' }}">
+            <input type="hidden" name="chi_nhanh" value="{{ selected_branch.pk }}">
+            <input type="hidden" name="action" value="copy_branch">
+            <button type="submit">Dùng lại tuần trước (cả chi nhánh)</button>
+        </form>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="tuan" value="{{ week_start|date:'Y-m-d' }}">
+            <input type="hidden" name="chi_nhanh" value="{{ selected_branch.pk }}">
+            <input type="hidden" name="action" value="remind">
+            <button type="submit" class="button-secondary">Gửi thông báo nhắc báo bận</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Nhân viên</th>
+                        <th>Vị trí</th>
+                        <th>Trạng thái</th>
+                        <th>Số buổi bận</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in emp_status %}
+                    <tr>
+                        <td data-label="Nhân viên"><strong>{{ row.employee.display_name }}</strong> <small>({{ row.employee.code }})</small></td>
+                        <td data-label="Vị trí">{% if row.positions %}{{ row.positions|join:", " }}{% else %}—{% endif %}</td>
+                        <td data-label="Trạng thái">
+                            {% if row.registered %}
+                            <span class="badge badge-success">{{ row.source }}</span>
+                            {% else %}
+                            <span class="badge badge-warning">Chưa xác nhận</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Số buổi bận">{{ row.busy_slots }}/21</td>
+                        <td data-label="Thao tác">
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="tuan" value="{{ week_start|date:'Y-m-d' }}">
+                                <input type="hidden" name="chi_nhanh" value="{{ selected_branch.pk }}">
+                                <input type="hidden" name="action" value="copy_employee">
+                                <input type="hidden" name="employee_id" value="{{ row.employee.pk }}">
+                                <button type="submit" class="button-secondary">Dùng lại tuần trước</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5">Không có nhân viên đang hoạt động tại chi nhánh này.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

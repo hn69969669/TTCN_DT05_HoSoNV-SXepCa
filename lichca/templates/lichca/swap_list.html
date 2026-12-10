@@ -2,7 +2,7 @@
 {% load lichca_time %}
 {% block title %}Đơn đổi ca{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="swap" %}{% if manager %}Điều phối nhân sự{% else %}Lịch cá nhân{% endif %}</p><h1>{% if manager %}Duyệt đổi ca{% else %}Đơn đổi ca của tôi{% endif %}</h1><p class="muted">Phân biệt đơn đang chờ đồng nghiệp và đơn đã chuyển tới quản lý.</p></div></div>
+<div class="page-heading"><div><h1 class="domain-heading">{% include "lichca/components/icon.html" with icon="swap" %}{% if manager %}Duyệt đổi ca{% else %}Đơn đổi ca của tôi{% endif %}</h1></div></div>
 <form class="entry-form panel filter-bar workflow-filter" method="get"><div><label for="swap-status">Trạng thái</label><select name="status" id="swap-status"><option value="">Tất cả</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><button type="submit" class="secondary">Lọc đơn</button>{% if selected_status %}<a href="{% if manager %}{% url 'lichca:swap_management' %}{% else %}{% url 'lichca:swap_list' %}{% endif %}">Bỏ lọc</a>{% endif %}</form>
 {% for swap in swaps %}
 <section class="swap-card workflow-swap-card" data-state="{{ swap.status }}">

@@ -1,8 +1,9 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.contrib.auth.views import LoginView as DjangoLoginView
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, F, Q
@@ -14,16 +15,16 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .access import employees_at, hr_branches, hr_profiles, managed_branches, managed_profiles, managed_shifts, operations_branches, review_branches, reviewable_submissions
+from .access import employees_at, hr_branches, hr_profiles, is_admin, managed_branches, managed_profiles, managed_shifts, operations_branches, review_branches, reviewable_submissions
 from .forms import (
     WEEK, AssignmentForm, BranchScheduleForm, EmployeeForm, EvidenceForm, RemoveAssignmentForm, ScheduleWeekForm,
     ShiftAdjustmentForm, ShiftBreakFormSet, ShiftCreateForm, ShiftEditForm, ShiftScheduleForm, SundayBaselineForm, SundayYearForm,
     break_start_choices, resolve_branch_time, SwapRequestForm,
 )
-from .models import Assignment, Employee, EvidenceSubmission, Shift, SwapRequest
+from .models import Assignment, Branch, Employee, EmployeeAvailability, EmployeePosition, EvidenceSubmission, EvidenceType, LeaveRequest, Position, Shift, SwapRequest
 from .legal_rules import pause_problems, work_intervals
 from .services import (
-    AssignmentRejected, adjust_published_shift, assign_employee, create_shift, current_assignments,
+    AssignmentRejected, adjust_published_shift, assign_employee, batch_create_and_assign_shifts, create_shift, current_assignments,
     delete_draft_shift, edit_shift, local_midnight_utc, publish_shift, published_assignment_issues, remove_assignment,
     save_employee, save_evidence, save_sunday_baseline, visible_assignment_issues,
     decide_swap, evaluate_assignment, evaluate_swap, request_swap, respond_swap, set_planned_breaks,
@@ -46,6 +47,16 @@ def home(request):
     context = {}
     if request.user.is_authenticated:
         now = timezone.now()
+        today = timezone.localdate()
+        week_start = today - timedelta(days=today.weekday())
+        next_week_start = week_start + WEEK
+        if is_admin(request.user):
+            context["admin_dashboard"] = {
+                "active_users": User.objects.filter(is_active=True).count(),
+                "branch_count": Branch.objects.count(),
+                "active_employees": Employee.objects.filter(active=True).count(),
+                "custom_evidence_count": EvidenceType.objects.filter(is_custom=True).count(),
+            }
         pending_profiles = reviewable_submissions(request.user).filter(status=EvidenceSubmission.Status.PENDING)
         if hr_branches(request.user).exists():
             context["review_dashboard"] = {
@@ -63,22 +74,34 @@ def home(request):
             review_shifts = Shift.objects.filter(branch__in=branches, end_at__gt=now).filter(
                 Q(status=Shift.Status.OPEN) | Q(status=Shift.Status.PUBLISHED, assignment__state=Assignment.State.ACTION_REQUIRED),
             ).distinct().select_related("branch", "position").order_by("start_at", "code")
-            today = timezone.localdate()
-            week_start = today - timedelta(days=today.weekday())
             week_shifts = _shifts_in_week(managed_shifts(request.user), week_start, timezone.get_default_timezone()).select_related("branch", "position").annotate(
                 headcount=Count("assignment", filter=Q(assignment__removed_at__isnull=True, assignment__state__in=(Assignment.State.ACTIVE, Assignment.State.PENDING))),
             ).order_by("start_at", "code")
-            pending_swaps = SwapRequest.objects.filter(
+            pending_swaps_qs = SwapRequest.objects.filter(
                 status=SwapRequest.Status.PENDING,
                 assignment_a__shift__branch__in=branches,
                 assignment_b__shift__branch__in=branches,
+            ).select_related("original_a_employee", "original_b_employee", "assignment_a__shift", "assignment_b__shift").order_by("-created_at")
+            pending_leaves_qs = LeaveRequest.objects.filter(
+                status=LeaveRequest.Status.PENDING,
+                assignment__shift__branch__in=branches,
+            ).select_related("employee", "assignment__shift__branch", "assignment__shift__position").order_by("assignment__shift__start_at")
+            availability_note_count = EmployeeAvailability.objects.filter(
+                employee__home_branch__in=branches,
+                work_date__gte=week_start,
+                work_date__lt=next_week_start + WEEK,
+                available=False,
             ).count()
             alerts = collect_evidence_alerts(managed_profiles(request.user))
             context["manager_dashboard"] = {
                 "draft_shortage": shortage_shifts.count(), "shortage_shifts": shortage_shifts[:5],
                 "review_shifts": review_shifts[:5], "review_count": review_shifts.count(),
                 "week_shifts": week_shifts, "week_start": week_start,
-                "pending_swaps": pending_swaps,
+                "pending_swaps": pending_swaps_qs.count(),
+                "pending_swap_items": pending_swaps_qs[:5],
+                "pending_leaves": pending_leaves_qs.count(),
+                "pending_leave_items": pending_leaves_qs[:5],
+                "availability_note_count": availability_note_count,
                 "alerts": alerts,
                 "alert_count": len(alerts),
             }
@@ -102,12 +125,31 @@ def home(request):
             ).filter(
                 Q(original_a_employee=employee) | Q(original_b_employee=employee)
             ).count()
+            incoming_swaps = SwapRequest.objects.filter(
+                status=SwapRequest.Status.WAITING_PARTNER,
+                original_b_employee=employee,
+            ).select_related("original_a_employee", "assignment_a__shift", "assignment_b__shift").order_by("-created_at")
+            pending_leaves = LeaveRequest.objects.filter(
+                employee=employee,
+                status=LeaveRequest.Status.PENDING,
+            ).count()
+            next_week_busy_count = EmployeeAvailability.objects.filter(
+                employee=employee,
+                work_date__gte=next_week_start,
+                work_date__lt=next_week_start + WEEK,
+                available=False,
+            ).count()
             personal_alerts = collect_evidence_alerts(Employee.objects.filter(pk=employee.pk))
             context["employee_dashboard"] = {
                 "employee": employee,
                 "upcoming_shifts": len(confirmed), "next_shift": confirmed[0].shift if confirmed else None,
                 "pending_profiles": employee.evidence_submissions.filter(status=EvidenceSubmission.Status.PENDING).count(),
                 "pending_swaps": my_pending_swaps,
+                "incoming_swaps": incoming_swaps[:5],
+                "incoming_swap_count": incoming_swaps.count(),
+                "pending_leaves": pending_leaves,
+                "next_week_start": next_week_start,
+                "next_week_busy_count": next_week_busy_count,
                 "alerts": personal_alerts,
             }
     return render(request, "lichca/home.html", context)
@@ -209,6 +251,105 @@ def shift_create(request):
 
     source = _managed_shift(request.user, request.GET["source"]) if request.GET.get("source", "").isdigit() else None
     return _shift_editor(request, source=source)
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def shift_batch_create(request):
+    branches = list(managed_branches(request.user).order_by("code"))
+    if not branches:
+        raise PermissionDenied
+    raw_branch = (request.POST.get("branch") if request.method == "POST" else request.GET.get("chi_nhanh")) or ""
+    selected_branch = next((b for b in branches if str(b.pk) == raw_branch.strip()), branches[0])
+    day_str = (request.POST.get("day") if request.method == "POST" else request.GET.get("ngay")) or timezone.localdate().isoformat()
+    try:
+        day_obj = date.fromisoformat(day_str.strip())
+    except ValueError:
+        day_obj = timezone.localdate()
+        day_str = day_obj.isoformat()
+    start_str = (request.POST.get("start_time") or "08:00").strip()
+    end_str = (request.POST.get("end_time") or "14:00").strip()
+    positions = list(Position.objects.order_by("code"))
+
+    if request.method == "POST":
+        try:
+            st_t = time.fromisoformat(start_str)
+            en_t = time.fromisoformat(end_str)
+            zone = timezone.get_default_timezone()
+            start_at = timezone.make_aware(datetime.combine(day_obj, st_t), zone)
+            end_day = day_obj if en_t > st_t else day_obj + timedelta(days=1)
+            end_at = timezone.make_aware(datetime.combine(end_day, en_t), zone)
+            items = []
+            for pos in positions:
+                raw_cnt = (request.POST.get(f"count_{pos.pk}") or "0").strip()
+                cnt = int(raw_cnt) if raw_cnt.isdigit() else 0
+                emp_codes = request.POST.getlist(f"emps_{pos.pk}")
+                if cnt > 0:
+                    items.append((pos, cnt, emp_codes))
+            created = batch_create_and_assign_shifts(
+                request.user, branch=selected_branch, start_at=start_at, end_at=end_at, items=items,
+            )
+        except (ValueError, ValidationError, AssignmentRejected) as error:
+            if isinstance(error, AssignmentRejected):
+                msg = "; ".join(i.message for i in visible_assignment_issues(request.user, error.evaluation.issues))
+            elif isinstance(error, ValidationError):
+                msg = "; ".join(error.messages)
+            else:
+                msg = "Giờ bắt đầu/kết thúc hoặc số người không hợp lệ."
+            messages.error(request, msg)
+        else:
+            messages.success(request, f"Đã tạo và xếp {len(created)} ca theo vị trí tại {selected_branch.code}.")
+            return redirect(f"{reverse('lichca:shift_list')}?tuan={day_obj.isoformat()}")
+
+    from .availability_services import slot_for_local_dt, week_monday
+    ws = week_monday(day_obj)
+    try:
+        st_t = time.fromisoformat(start_str)
+    except ValueError:
+        st_t = time(8, 0)
+    slot = slot_for_local_dt(timezone.make_aware(datetime.combine(day_obj, st_t), timezone.get_default_timezone()))
+
+    branch_emps = list(
+        employees_at(selected_branch.pk).filter(active=True)
+        .prefetch_related("employee_positions__position")
+        .order_by("code")
+    )
+    avail_by_emp = {}
+    for row in EmployeeAvailability.objects.filter(employee__in=branch_emps, week_start=ws):
+        avail_by_emp.setdefault(row.employee_id, {})[(row.work_date, row.slot)] = row.available
+
+    position_rows = []
+    for pos in positions:
+        pos_emps = []
+        for emp in branch_emps:
+            emp_pos_ids = {ep.position_id for ep in emp.employee_positions.all()}
+            if emp_pos_ids and pos.pk not in emp_pos_ids:
+                continue
+            emp_week = avail_by_emp.get(emp.pk)
+            if emp_week is None:
+                has_any = EmployeeAvailability.objects.filter(employee=emp).exists()
+                is_avail = not has_any
+                note = "Chưa xác nhận lịch báo bận tuần này" if has_any else ""
+            else:
+                is_avail = bool(emp_week.get((day_obj, slot), False))
+                note = "" if is_avail else "Đã báo bận buổi này"
+            pos_emps.append({
+                "code": emp.code,
+                "display_name": emp.display_name,
+                "is_available": is_avail,
+                "avail_note": note,
+            })
+        position_rows.append({"position": pos, "count": 0, "employees": pos_emps})
+
+    return render(request, "lichca/shift_batch.html", {
+        "branches": branches,
+        "selected_branch": selected_branch,
+        "day_str": day_str,
+        "start_time": start_str,
+        "end_time": end_str,
+        "position_rows": position_rows,
+    })
 
 
 def _managed_shift(user, shift_id):
@@ -390,7 +531,7 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
         row.needs_action = bool(reviews[row.pk])
     headcount = sum(not row.needs_action for row in assignments) if shift.status != Shift.Status.CANCELLED else 0
     can_fill = shift.status == Shift.Status.DRAFT or (shift.status == Shift.Status.OPEN and shift.start_at > now)
-    can_adjust = shift.start_at > now and (shift.status == Shift.Status.OPEN or bool(review_issues))
+    can_adjust = shift.start_at > now and shift.status in (Shift.Status.PUBLISHED, Shift.Status.OPEN)
     can_reduce_or_cancel = (
         shift.start_at > now and shift.status in (Shift.Status.OPEN, Shift.Status.PUBLISHED)
         and operations_branches(request.user).filter(pk=shift.branch_id).exists()
@@ -404,7 +545,10 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
     candidates = []
     if can_fill:
         contact_ids = set(managed_profiles(request.user).values_list("pk", flat=True))
-        for employee in employees_at(shift.branch_id).filter(active=True).exclude(pk__in=assigned_ids).order_by("code"):
+        for employee in employees_at(shift.branch_id).filter(active=True).exclude(pk__in=assigned_ids).prefetch_related("employee_positions").order_by("code"):
+            emp_pos_ids = {ep.position_id for ep in employee.employee_positions.all()}
+            if emp_pos_ids and shift.position_id not in emp_pos_ids:
+                continue
             evaluation = evaluate_assignment(employee, shift)
             issues = list(visible_assignment_issues(request.user, evaluation.issues))
             links = []
@@ -485,6 +629,21 @@ def shift_delete(request, shift_id):
 @require_POST
 def shift_assign(request, shift_id):
     shift = _managed_shift(request.user, shift_id)
+    selected_codes = [c.strip() for c in request.POST.getlist("employees") if c.strip()]
+    if selected_codes:
+        added = 0
+        for emp_code in selected_codes:
+            try:
+                assign_employee(request.user, shift.code, emp_code)
+                added += 1
+            except AssignmentRejected as error:
+                for issue in visible_assignment_issues(request.user, error.evaluation.issues):
+                    messages.error(request, issue.message)
+                break
+        if added:
+            messages.success(request, f"Đã phân công {added} nhân viên vào {shift.code}.")
+        return redirect(_shift_destination(request, shift))
+
     form = AssignmentForm(request.POST, branch_id=shift.branch_id)
     eligibility_issues = ()
     if form.is_valid():
@@ -622,12 +781,7 @@ def personal_schedule(request):
 def employee_list(request):
     profiles = managed_profiles(request.user)
     profile_ids = set(profiles.values_list("pk", flat=True))
-    operations_workers = Employee.objects.filter(
-        employeebranch__branch__in=operations_branches(request.user),
-    ).values("pk")
-    employees = Employee.objects.filter(
-        Q(pk__in=profiles.values("pk")) | Q(pk__in=operations_workers),
-    ).select_related("home_branch").order_by("code")
+    employees = profiles.select_related("home_branch").order_by("code")
     alerts = collect_evidence_alerts(profiles)
     alerts_by_emp = {}
     for alert in alerts:
@@ -785,13 +939,28 @@ def swap_create(request, code):
     if (own.shift.status != Shift.Status.PUBLISHED or own.shift.start_at <= timezone.now()
             or own.removed_at is not None or own.state != Assignment.State.ACTIVE):
         raise PermissionDenied("Chỉ đề nghị đổi ca tương lai đã công bố.")
-    targets = shared_assignments().filter(shift__branch=own.shift.branch).exclude(employee=own.employee).exclude(shift=own.shift)
+    local_start = timezone.localtime(own.shift.start_at)
+    week_monday = local_start.date() - timedelta(days=local_start.weekday())
+    zone = timezone.get_default_timezone()
+    week_start_dt = timezone.make_aware(datetime.combine(week_monday, time.min), zone)
+    week_end_dt = week_start_dt + timedelta(days=7)
+    targets = (
+        shared_assignments()
+        .filter(
+            shift__branch=own.shift.branch,
+            shift__position=own.shift.position,
+            shift__start_at__gte=week_start_dt,
+            shift__start_at__lt=week_end_dt,
+        )
+        .exclude(employee=own.employee)
+        .exclude(shift=own.shift)
+    )
     error = None
     selected = None
     if request.method == "POST":
         selected = targets.filter(public_code=request.POST.get("target", "")).first()
         if selected is None:
-            error = "Ca vừa ngừng chia sẻ hoặc đã thay đổi. Hãy chọn một ca đang sẵn sàng đổi."
+            error = "Ca mục tiêu vừa thay đổi hoặc không còn khả dụng."
         elif request.POST.get("action") == "send":
             try:
                 swap = request_swap(request.user, code, selected.public_code)

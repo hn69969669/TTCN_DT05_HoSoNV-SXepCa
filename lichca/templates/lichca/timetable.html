@@ -1,0 +1,98 @@
+{% extends "lichca/base.html" %}
+{% block title %}Thời khóa biểu{% endblock %}
+{% block content %}
+<div class="tt-shell">
+    <header class="tt-header">
+        <div class="tt-title-group">
+            <h1>Thời khóa biểu</h1>
+            <span class="tt-range">{{ week_start|date:"d/m" }} – {{ week_end|date:"d/m/Y" }}</span>
+        </div>
+
+        <form class="tt-controls" method="get" action="{% url 'lichca:timetable' %}">
+            {% if selected_position %}<input type="hidden" name="vi_tri" value="{{ selected_position.pk }}">{% endif %}
+            {% if branches %}
+            <select name="chi_nhanh" aria-label="Chi nhánh" onchange="this.form.submit()">
+                {% for b in branches %}
+                <option value="{{ b.pk }}"{% if selected_branch and b.pk == selected_branch.pk %} selected{% endif %}>{{ b.code }} · {{ b.name }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+            <input name="tuan" type="date" aria-label="Chọn ngày trong tuần" value="{{ week_start|date:'Y-m-d' }}" onchange="this.form.submit()">
+            <div class="tt-nav-group" role="group" aria-label="Chuyển tuần">
+                <a href="?tuan={{ prev_week }}{% if selected_branch %}&chi_nhanh={{ selected_branch.pk }}{% endif %}{% if selected_position %}&vi_tri={{ selected_position.pk }}{% endif %}" aria-label="Tuần trước">&lsaquo;</a>
+                <a href="?tuan={{ current_week }}{% if selected_branch %}&chi_nhanh={{ selected_branch.pk }}{% endif %}{% if selected_position %}&vi_tri={{ selected_position.pk }}{% endif %}">Hôm nay</a>
+                <a href="?tuan={{ next_week }}{% if selected_branch %}&chi_nhanh={{ selected_branch.pk }}{% endif %}{% if selected_position %}&vi_tri={{ selected_position.pk }}{% endif %}" aria-label="Tuần sau">&rsaquo;</a>
+            </div>
+        </form>
+    </header>
+
+    {% if positions %}
+    <nav class="tt-tabs" aria-label="Lọc theo vị trí công việc">
+        <a class="tt-tab{% if not selected_position %} is-active{% endif %}" href="?tuan={{ week_start|date:'Y-m-d' }}{% if selected_branch %}&chi_nhanh={{ selected_branch.pk }}{% endif %}">Tất cả</a>
+        {% for pos in positions %}
+        <a class="tt-tab{% if selected_position and selected_position.pk == pos.pk %} is-active{% endif %}" href="?tuan={{ week_start|date:'Y-m-d' }}{% if selected_branch %}&chi_nhanh={{ selected_branch.pk }}{% endif %}&vi_tri={{ pos.pk }}">{{ pos.name }}</a>
+        {% endfor %}
+    </nav>
+    {% endif %}
+
+    {% if selected_branch %}
+    <div class="tt-board-wrap">
+        <table class="tt-board">
+            <thead>
+                <tr>
+                    <th class="tt-corner">Buổi</th>
+                    {% for h in day_headers %}
+                    <th class="tt-day-col{% if h.is_today %} is-today{% endif %}">
+                        <span class="tt-dow">{{ h.short }}</span>
+                        <span class="tt-dom">{{ h.date|date:"d/m" }}</span>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <th scope="row" class="tt-slot-col">
+                        <span class="tt-slot-name">{{ row.label }}</span>
+                        <span class="tt-slot-hint">{{ row.hint }}</span>
+                    </th>
+                    {% for cell in row.cells %}
+                    <td class="tt-cell" data-label="{{ row.label }} · {{ cell.day|date:'d/m' }}">
+                        {% for item in cell.items %}
+                        <div class="tt-item{% if item.includes_me %} is-mine{% endif %}{% if item.shift.status == 'DRAFT' %} is-draft{% endif %}">
+                            <div class="tt-item-head">
+                                <span class="tt-dot is-{{ item.shift.status|lower }}" title="{{ item.shift.get_status_display }}"></span>
+                                {% if item.can_open_detail %}
+                                <a class="tt-time-link" href="{% url 'lichca:shift_detail' item.shift.pk %}">{{ item.start_str }}–{{ item.end_str }}</a>
+                                {% else %}
+                                <span class="tt-time">{{ item.start_str }}–{{ item.end_str }}</span>
+                                {% endif %}
+                                {% if not selected_position %}<span class="tt-pos">{{ item.shift.position.name }}</span>{% endif %}
+                            </div>
+                            <div class="tt-people">
+                                {% for assign in item.roster %}
+                                <span class="tt-person">{{ assign.employee.display_name }}</span>
+                                {% empty %}
+                                <span class="tt-empty-slot">Trống (cần {{ item.shift.required_count }})</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <footer class="tt-legend">
+        <span><i class="tt-dot is-published"></i> Đã công bố</span>
+        <span><i class="tt-dot is-open"></i> Thiếu người</span>
+        {% if can_see_drafts %}<span><i class="tt-dot is-draft"></i> Nháp</span>{% endif %}
+        <span><i class="tt-swatch-mine"></i> Ca của tôi</span>
+    </footer>
+    {% else %}
+    <div class="panel"><p>Chưa có chi nhánh nào trong phạm vi hiển thị.</p></div>
+    {% endif %}
+</div>
+{% endblock %}

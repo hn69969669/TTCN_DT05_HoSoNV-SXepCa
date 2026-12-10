@@ -112,9 +112,13 @@ class ExpandedComplianceTests(TestCase):
         self.assertContains(response, reverse("lichca:branch_policy", args=[self.branch.pk]))
         self.assertContains(self.client.get(details), f'aria-label="Sửa minh chứng {evidence.reference}"')
         self.assertEqual(self.client.get(edit).status_code, 200)
-        self.client.force_login(self.manager)
+        outsider = get_user_model().objects.create_user("policy_outsider")
+        self.client.force_login(outsider)
         self.assertEqual(self.client.get(index).status_code, 403)
-        self.assertNotContains(self.client.get(details), edit)
+        self.assertEqual(self.client.get(edit).status_code, 404)
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.get(index).status_code, 200)
+        self.assertEqual(self.client.get(edit).status_code, 200)
 
     @classmethod
     def setUpTestData(cls):
@@ -387,17 +391,21 @@ class ExpandedComplianceTests(TestCase):
         custom = save_custom_type(self.hr, values, [Position.objects.get(code="BEP")], expected_state=catalog_token(self.hr))
         self.assertTrue(custom.is_custom)
         self.assertIn("EVIDENCE_MISSING", self.codes(self.shift()))
+        outsider = get_user_model().objects.create_user("custom_outsider")
         with self.assertRaises(PermissionDenied):
-            save_custom_type(self.manager, values | {"code": "CUSTOM-OTHER"}, [], expected_state=catalog_token(self.manager))
+            save_custom_type(outsider, values | {"code": "CUSTOM-OTHER"}, [], expected_state=catalog_token(outsider))
+        custom_mgr = save_custom_type(self.manager, values | {"code": "CUSTOM-MGR"}, [], expected_state=catalog_token(self.manager))
+        self.assertTrue(custom_mgr.is_custom)
         with self.assertRaises(ValidationError):
             save_custom_type(self.hr, values | {"code": "IFSG_DAU"}, [], expected_state=catalog_token(self.hr))
 
     def test_manager_cannot_reduce_or_cancel_but_operations_can(self):
         shift = self.reopened_shift()
         token = shift_adjustment_token(shift, list(shift.assignment_set.filter(removed_at__isnull=True)), shift.events.latest("pk").pk)
+        outsider = get_user_model().objects.create_user("cancel_outsider")
         with self.assertRaises(PermissionDenied):
-            adjust_published_shift(self.manager, shift.code, action="cancel", expected_state=token, reason="Lý do vận hành")
-        result = adjust_published_shift(self.operations, shift.code, action="cancel", expected_state=token, reason="Lý do vận hành")
+            adjust_published_shift(outsider, shift.code, action="cancel", expected_state=token, reason="Lý do vận hành")
+        result = adjust_published_shift(self.manager, shift.code, action="cancel", expected_state=token, reason="Lý do vận hành")
         self.assertEqual(result.status, "CANCELLED")
 
     def test_open_claim_three_role_flow_and_capacity_recheck(self):
@@ -431,16 +439,21 @@ class ExpandedComplianceTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.hr)
         self.assertEqual(client.post(url, {"record_kind": "average"}).status_code, 403)
-        self.client.force_login(self.manager)
+        outsider = get_user_model().objects.create_user("hr_page_outsider")
+        self.client.force_login(outsider)
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(self.client.get(reverse("lichca:custom_types")).status_code, 403)
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.get(reverse("lichca:custom_types")).status_code, 200)
 
     def test_branch_policy_requires_current_snapshot_and_hr_scope(self):
         token = branch_token(self.branch)
         data = dict(federal_state="BY", restaurant_rest_exception=True)
+        outsider = get_user_model().objects.create_user("policy_save_outsider")
         with self.assertRaises(PermissionDenied):
-            save_branch_policy(self.manager, self.branch.pk, data, expected_state=token)
-        save_branch_policy(self.hr, self.branch.pk, data, expected_state=token)
+            save_branch_policy(outsider, self.branch.pk, data, expected_state=token)
+        save_branch_policy(self.manager, self.branch.pk, data, expected_state=token)
         with self.assertRaises(ValidationError):
             save_branch_policy(self.hr, self.branch.pk, dict(federal_state="BE"), expected_state=token)
         self.assertEqual(Branch.objects.get(pk=self.branch.pk).federal_state, "BY")
@@ -453,10 +466,10 @@ class ExpandedComplianceTests(TestCase):
         item = submit_evidence(user, expected_state=submission_token(self.employee), evidence_type=EvidenceType.objects.get(code="LMHV_SCHULUNG"),
             issued_on=date(2026, 11, 19), valid_from=date(2026, 11, 19), valid_until=None, reference="LEGAL-SELF-TRAINING", issuer_name="Đơn vị đào tạo mẫu")
         with self.assertRaises(PermissionDenied):
-            decide_evidence(self.manager, item.pk, action="approve", expected_state=review_token(item))
+            decide_evidence(user, item.pk, action="approve", expected_state=review_token(item))
         self.assertFalse(Evidence.objects.filter(reference=item.reference).exists())
-        decide_evidence(self.hr, item.pk, action="approve", expected_state=review_token(item))
-        self.assertEqual(Evidence.objects.get(reference=item.reference).verified_by_id, self.hr.pk)
+        decide_evidence(self.manager, item.pk, action="approve", expected_state=review_token(item))
+        self.assertEqual(Evidence.objects.get(reference=item.reference).verified_by_id, self.manager.pk)
 
     def test_compensation_write_failure_rolls_back_the_assignment(self):
         shift = self.sunday_shift()

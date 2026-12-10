@@ -1,0 +1,85 @@
+{% extends "lichca/base.html" %}
+{% load lichca_time %}
+{% block title %}Xin nghỉ ca{% endblock %}
+{% block content %}
+<div class="pf-shell">
+    <section class="page-head">
+        <div>
+            <h1 class="domain-heading">{% include "lichca/components/icon.html" with icon="document" %}Xin nghỉ ca</h1>
+        </div>
+    </section>
+
+    <section class="pf-card pf-card-wide" aria-labelledby="leave-form-title">
+        <h2 id="leave-form-title" class="pf-card-title">Đăng ký nghỉ ca</h2>
+        {% if eligible_assignments %}
+        <form method="post" action="{% url 'lichca:my_leaves' %}" class="pf-form">
+            {% csrf_token %}
+            <div class="pf-form-grid">
+                <div class="pf-field">
+                    <label for="leave-assignment">Chọn ca nghỉ</label>
+                    <select id="leave-assignment" name="assignment_code" required>
+                        <option value="">— Chọn ca —</option>
+                        {% for item in eligible_assignments %}
+                        <option value="{{ item.public_code }}">{{ item.shift|branch_shift_range }} · {{ item.shift.position.name }} ({{ item.shift.branch.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="pf-field">
+                    <label for="leave-reason">Lý do xin nghỉ</label>
+                    <input id="leave-reason" name="reason" maxlength="500" required placeholder="Ví dụ: Bận việc gia đình, khám bệnh...">
+                </div>
+            </div>
+            <div class="pf-form-actions">
+                <button type="submit">Gửi đơn xin nghỉ</button>
+            </div>
+        </form>
+        {% else %}
+        <p class="pf-empty">Không có ca sắp tới nào khả dụng để xin nghỉ.</p>
+        {% endif %}
+    </section>
+
+    <section class="pf-card pf-card-wide" aria-labelledby="my-leaves-title">
+        <div class="pf-section-head">
+            <h2 id="my-leaves-title">Đơn đã gửi</h2>
+            <span class="pf-count">{{ leaves|length }}</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Ca làm</th>
+                        <th>Thời gian</th>
+                        <th>Lý do</th>
+                        <th>Trạng thái</th>
+                        <th>Phản hồi</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for leave in leaves %}
+                    <tr>
+                        <td data-label="Ca làm"><strong>{{ leave.assignment.shift.code }}</strong> · {{ leave.assignment.shift.branch.code }}</td>
+                        <td data-label="Thời gian">{{ leave.assignment.shift|branch_shift_range }}</td>
+                        <td data-label="Lý do">{{ leave.reason }}</td>
+                        <td data-label="Trạng thái">
+                            <span class="badge {% if leave.status == 'APPROVED' %}badge-success{% elif leave.status == 'REJECTED' %}badge-danger{% elif leave.status == 'PENDING' %}badge-warning{% else %}badge-neutral{% endif %}">{{ leave.get_status_display }}</span>
+                        </td>
+                        <td data-label="Phản hồi">{{ leave.decision_reason|default:"—" }}</td>
+                        <td data-label="Thao tác">
+                            {% if leave.status == 'PENDING' %}
+                            <form method="post" action="{% url 'lichca:leave_cancel' leave.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="button-secondary button-sm">Hủy đơn</button>
+                            </form>
+                            {% else %}—{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6">Chưa có đơn xin nghỉ ca nào.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

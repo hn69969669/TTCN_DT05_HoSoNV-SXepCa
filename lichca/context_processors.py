@@ -1,11 +1,17 @@
-from .access import hr_branches, managed_branches
+from .access import hr_branches, is_admin, managed_branches
+from .models import EmployeeNotification
 
 
 def schedule_navigation(request):
     route = (request.resolver_match.url_name or "") if request.resolver_match else ""
-    if route in ("my_profile", "custom_types") or route.startswith(("employee_", "evidence_", "branch_policy")):
+    if route.startswith("admin_"):
+        category = "admin"
+    elif route in ("my_profile", "custom_types") or route.startswith(("employee_", "evidence_", "branch_policy")):
         category = "people"
-    elif route.startswith(("shift_", "swap_", "assignment_")) or route in ("personal_schedule", "my_swaps", "manage_swaps", "open_shifts", "open_claims"):
+    elif route.startswith(("shift_", "swap_", "assignment_", "leave_")) or route in (
+        "personal_schedule", "timetable", "my_swaps", "manage_swaps", "my_leaves", "manage_leaves",
+        "my_availability", "manage_availability",
+    ):
         category = "schedule"
     elif route == "login":
         category = "auth"
@@ -14,5 +20,13 @@ def schedule_navigation(request):
     user = request.user
     if not user.is_authenticated:
         return {"ui_category": category}
-    return {"ui_category": category, "can_manage_shifts": managed_branches(user).exists(), "can_manage_hr": hr_branches(user).exists(),
-            "can_review_evidence": hr_branches(user).exists()}
+    can_manage = managed_branches(user).exists()
+    unread_notes = EmployeeNotification.objects.filter(employee__user=user, is_read=False).count()
+    return {
+        "ui_category": category,
+        "is_admin_user": is_admin(user),
+        "can_manage_shifts": can_manage,
+        "can_manage_hr": can_manage,
+        "can_review_evidence": hr_branches(user).exists(),
+        "unread_availability_notes": unread_notes,
+    }

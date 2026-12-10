@@ -1,0 +1,33 @@
+{% extends "lichca/base.html" %}
+{% block title %}{% if target_user %}Sửa tài khoản {{ target_user.username }}{% else %}Tạo tài khoản mới{% endif %}{% endblock %}
+{% block content %}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Quản trị hệ thống · Admin</p>
+        <h1>{% if target_user %}Sửa tài khoản {{ target_user.username }}{% else %}Tạo tài khoản mới{% endif %}</h1>
+    </div>
+    <div class="actions">
+        <a class="button-secondary" href="{% url 'lichca:admin_accounts' %}">Về danh sách tài khoản</a>
+    </div>
+</section>
+
+<section class="panel" aria-labelledby="account-form-title">
+    <h2 id="account-form-title">Thông tin &amp; phân quyền 3 tác nhân</h2>
+    <form class="entry-form" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+        <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<small class="help-text">{{ field.help_text }}</small>{% endif %}
+            {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <div class="actions">
+            <button type="submit">Lưu tài khoản</button>
+            <a class="button-secondary" href="{% url 'lichca:admin_accounts' %}">Hủy</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

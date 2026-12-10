@@ -4,7 +4,7 @@
 {% block title %}Lịch của tôi{% endblock %}
 
 {% block content %}
-    <div class="page-heading"><div><p class="eyebrow">Không gian nhân viên</p><h1>Lịch của tôi</h1>
+    <div class="page-heading"><div><h1>Lịch của tôi</h1>
     <p>{{ employee.code }} · {{ employee.display_name }} · Tài khoản {{ user.get_username }}</p>
     <p>{{ week_start|date:"d/m/Y" }} – {{ week_last_day|date:"d/m/Y" }} · Europe/Berlin</p>
     </div></div>
@@ -58,14 +58,7 @@
                                 <small>Làm thực {{ shift|working_time }}</small>
                             </td>
                             <td data-label="Đổi ca">{% if shift.start_at > now and shift.status == 'PUBLISHED' %}
-                                <code class="code-pill">{{ shift.personal_assignment.public_code }}</code>
-                                <form method="post" action="{% url 'lichca:assignment_share' shift.personal_assignment.public_code %}">
-                                    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                    <input type="hidden" name="available" value="{% if shift.personal_assignment.swap_available %}0{% else %}1{% endif %}">
-                                    <button type="submit" class="secondary">{% if shift.personal_assignment.swap_available %}Dừng chia sẻ{% else %}Sẵn sàng đổi{% endif %}</button>
-                                </form>
-                                <a href="{% url 'lichca:swap_create' shift.personal_assignment.public_code %}">Đề nghị đổi</a>
-                                {% if shift.personal_assignment.swap_available %}<p class="muted">Đang sẵn sàng đổi</p>{% endif %}
+                                <a class="button-secondary" href="{% url 'lichca:swap_create' shift.personal_assignment.public_code %}">Đề nghị đổi</a>
                             {% else %}—{% endif %}</td>
                         </tr>
                     {% endfor %}

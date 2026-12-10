@@ -1,8 +1,7 @@
 {% extends "lichca/base.html" %}{% load lichca_time %}
 {% block title %}Hồ sơ chờ xác nhận{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="document" %}Quản lý chi nhánh và HR</p><h1>Hồ sơ chờ xác nhận</h1><p class="muted">{{ pending_count }} yêu cầu trong chi nhánh gốc được phụ trách. Một người có quyền xác nhận là đủ.</p></div><span class="queue-count badge {% if pending_count %}badge-warning{% else %}badge-neutral{% endif %}">{{ pending_count }} đang chờ</span></div>
-<div class="workflow-guidance"><span class="workflow-guidance-icon" aria-hidden="true">{% include "lichca/components/icon.html" with icon="auth" %}</span><p>Mở từng yêu cầu, đối chiếu thông tin đã khai với hồ sơ và minh chứng, sau đó xác nhận hoặc trả lại kèm lý do.</p></div>
+<div class="page-heading"><div><h1 class="domain-heading">{% include "lichca/components/icon.html" with icon="document" %}Hồ sơ chờ xác nhận</h1></div><span class="queue-count badge {% if pending_count %}badge-warning{% else %}badge-neutral{% endif %}">{{ pending_count }} đang chờ</span></div>
 <div class="request-list">
 {% for item in submissions %}
 <article class="panel request-card">

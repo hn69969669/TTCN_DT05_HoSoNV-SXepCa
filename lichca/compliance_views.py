@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .access import hr_branches, hr_profiles, managed_branches, managed_shifts
+from .access import admin_or_managed_branches, hr_branches, hr_profiles, managed_branches, managed_shifts
 from .compliance_services import (
     RECORDS, branch_token, catalog_token, claim_open_shift, decide_open_claim,
     record_token, save_branch_policy, save_custom_type, save_record,
@@ -114,7 +114,7 @@ class BranchPolicyForm(forms.ModelForm):
 @login_required
 @require_safe
 def branch_policy_list(request):
-    branches = list(hr_branches(request.user).order_by("code"))
+    branches = list(admin_or_managed_branches(request.user).order_by("code"))
     if not branches:
         raise PermissionDenied
     return render(request, "lichca/compliance_form.html", {"title": "Chính sách chi nhánh", "branches": branches})
@@ -124,7 +124,7 @@ def branch_policy_list(request):
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def branch_policy(request, branch_id):
-    branch = get_object_or_404(hr_branches(request.user), pk=branch_id)
+    branch = get_object_or_404(admin_or_managed_branches(request.user), pk=branch_id)
     form = BranchPolicyForm(request.POST if request.method == "POST" else None, instance=branch)
     token = request.POST.get("expected_state") if request.method == "POST" else branch_token(branch)
     if form.is_valid():
@@ -148,7 +148,7 @@ class CustomTypeForm(forms.ModelForm):
 
     def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["branch"].queryset = hr_branches(actor).order_by("code")
+        self.fields["branch"].queryset = admin_or_managed_branches(actor).order_by("code")
         self.fields["branch"].required = True
         if self.instance.pk:
             self.fields["code"].disabled = True
@@ -159,9 +159,10 @@ class CustomTypeForm(forms.ModelForm):
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def custom_types(request):
-    if not hr_branches(request.user).exists():
+    allowed_branches = admin_or_managed_branches(request.user)
+    if not allowed_branches.exists():
         raise PermissionDenied
-    visible = EvidenceType.objects.filter(is_custom=True, branch__in=hr_branches(request.user))
+    visible = EvidenceType.objects.filter(is_custom=True, branch__in=allowed_branches)
     raw_id = request.POST.get("type_id") if request.method == "POST" else request.GET.get("type_id")
     if raw_id and (not raw_id.isdecimal() or len(raw_id) > 18):
         raise PermissionDenied
@@ -179,7 +180,7 @@ def custom_types(request):
             messages.success(request, "Đã lưu chứng từ tùy chọn trong chi nhánh và kiểm lại lịch.")
             return redirect("lichca:custom_types")
     return render(request, "lichca/compliance_form.html", {"title": "Chứng từ tùy chọn", "form": form, "expected_state": token,
-        "type_id": raw_id or "", "custom_types": visible.order_by("code"), "branches": hr_branches(request.user)})
+        "type_id": raw_id or "", "custom_types": visible.order_by("code"), "branches": allowed_branches})
 
 
 @never_cache

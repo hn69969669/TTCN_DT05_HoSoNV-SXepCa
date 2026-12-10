@@ -13,11 +13,11 @@
 {% if selected %}
     <form class="panel decision-panel" id="swap-selection" method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ selected.public_code }}"><h2>Gửi đề nghị tới đồng nghiệp</h2><p class="muted">Đồng nghiệp xác nhận trước, sau đó quản lý kiểm tra và quyết định.</p><div class="decision-actions"><button type="submit" name="action" value="send">Gửi đề nghị</button><a class="button secondary" href="{% url 'lichca:swap_create' own.public_code %}">Chọn ca khác</a></div></form>
 {% else %}
-    <h2 id="swap-selection" class="domain-heading">{% include "lichca/components/icon.html" with icon="schedule" %}Ca đang sẵn sàng đổi tại {{ own.shift.branch }}</h2>
+    <h2 id="swap-selection" class="domain-heading">{% include "lichca/components/icon.html" with icon="schedule" %}Ca của đồng nghiệp tại {{ own.shift.branch }}</h2>
     <div class="card-grid swap-targets">
     {% for target in targets %}
         <section class="panel swap-transfer-card"><p class="eyebrow">{{ target.employee.code }} · Đã chia sẻ ca</p><h3>{{ target.employee.display_name }}</h3>{% include 'lichca/swap_shift.html' with shift=target.shift %}<form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ target.public_code }}"><button type="submit" name="action" value="review" aria-label="Chọn ca {{ target.shift.code }} của {{ target.employee.code }}">Chọn ca này</button></form></section>
-    {% empty %}<div class="panel empty-state"><h3>Chưa có đồng nghiệp chia sẻ ca phù hợp.</h3><p>Đồng nghiệp có thể bật “Sẵn sàng đổi” trong lịch cá nhân.</p></div>{% endfor %}
+    {% empty %}<div class="panel empty-state"><h3>Chưa có ca phù hợp trong tuần này để đổi.</h3><p>Chỉ đổi được với ca đã công bố của đồng nghiệp trong cùng chi nhánh, cùng vị trí và cùng tuần.</p></div>{% endfor %}
     </div>
 {% endif %}
 {% endblock %}

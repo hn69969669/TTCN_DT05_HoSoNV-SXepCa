@@ -77,9 +77,10 @@ class Position(models.Model):
 
 class ManagerBranch(models.Model):
     class Role(models.TextChoices):
+        ADMIN = "ADMIN", "Quản trị hệ thống"
         MANAGER = "MANAGER", "Quản lý chi nhánh"
-        HR = "HR", "Nhân sự"
-        OPERATIONS = "OPERATIONS", "Điều phối vận hành"
+        HR = "HR", "Nhân sự (tương thích cũ)"
+        OPERATIONS = "OPERATIONS", "Điều phối (tương thích cũ)"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT)
@@ -88,7 +89,7 @@ class ManagerBranch(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "branch"], name="uq_manager_branch"),
-            models.CheckConstraint(condition=Q(role__in=["MANAGER", "HR", "OPERATIONS"]), name="ck_manager_branch_role"),
+            models.CheckConstraint(condition=Q(role__in=["ADMIN", "MANAGER", "HR", "OPERATIONS"]), name="ck_manager_branch_role"),
         ]
 
 
@@ -147,6 +148,58 @@ class EmployeeBranch(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["employee", "branch"], name="uq_employee_branch"),
         ]
+
+
+class EmployeePosition(models.Model):
+    """Vị trí công việc mà nhân viên được phép đảm nhận."""
+
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="employee_positions")
+    position = models.ForeignKey(Position, on_delete=models.PROTECT, related_name="position_employees")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["employee", "position"], name="uq_employee_position"),
+        ]
+
+
+class EmployeeAvailability(models.Model):
+    """Lịch rảnh hàng tuần theo Ngày x Buổi do nhân viên đăng ký hoặc sao chép tuần trước."""
+
+    class Slot(models.TextChoices):
+        MORNING = "MORNING", "Sáng"
+        AFTERNOON = "AFTERNOON", "Chiều"
+        EVENING = "EVENING", "Tối"
+
+    class Source(models.TextChoices):
+        SELF = "SELF", "Tự đăng ký"
+        COPIED = "COPIED", "Dùng lại tuần trước"
+
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="availabilities")
+    week_start = models.DateField()
+    work_date = models.DateField()
+    slot = models.CharField(max_length=10, choices=Slot.choices)
+    available = models.BooleanField(default=True)
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.SELF)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["employee", "work_date", "slot"], name="uq_employee_availability_slot"),
+        ]
+        indexes = [
+            models.Index(fields=["employee", "week_start"], name="ix_avail_emp_week"),
+        ]
+
+
+class EmployeeNotification(models.Model):
+    """Thông báo nhắc nhân viên đăng ký lịch rảnh tuần."""
+
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="notifications")
+    kind = models.CharField(max_length=30, default="AVAILABILITY_REMINDER")
+    week_start = models.DateField(null=True, blank=True)
+    message = models.CharField(max_length=300)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class EvidenceType(models.Model):
@@ -753,6 +806,38 @@ class OpenShiftClaim(models.Model):
             models.CheckConstraint(condition=Q(status="PENDING", decided_at__isnull=True, decided_by__isnull=True)
                                    | Q(status__in=["APPROVED", "REJECTED"], decided_at__isnull=False, decided_by__isnull=False), name="ck_open_claim_decision"),
             models.CheckConstraint(condition=~Q(status="REJECTED") | ~Q(reason=""), name="ck_open_claim_reason"),
+        ]
+
+
+class LeaveRequest(models.Model):
+    """Đơn xin nghỉ ca của nhân viên, cần quản lý chi nhánh duyệt."""
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Chờ quản lý duyệt"
+        APPROVED = "APPROVED", "Đã duyệt"
+        REJECTED = "REJECTED", "Đã từ chối"
+        CANCELLED = "CANCELLED", "Đã hủy"
+
+    assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT, related_name="leave_requests")
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="leave_requests")
+    reason = models.CharField(max_length=500)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="decided_leave_requests",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_reason = models.CharField(max_length=500, blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["assignment"], condition=Q(status="PENDING"), name="uq_leave_request_pending"),
+            models.CheckConstraint(
+                condition=Q(status="PENDING", decided_at__isnull=True, decided_by__isnull=True)
+                | Q(status__in=["APPROVED", "REJECTED", "CANCELLED"], decided_at__isnull=False, decided_by__isnull=False),
+                name="ck_leave_request_decision",
+            ),
+            models.CheckConstraint(condition=~Q(status="REJECTED") | ~Q(decision_reason=""), name="ck_leave_request_reject_reason"),
         ]
 
 

@@ -2,7 +2,7 @@
 {% block title %}Xác nhận hồ sơ {{ submission.reference }}{% endblock %}
 {% block content %}
 <a href="{% url 'lichca:evidence_queue' %}">Về hàng chờ</a>
-<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="document" %}Đối chiếu hồ sơ · {{ submission.reference }}</p><h1>Xác nhận hồ sơ</h1><p class="muted">{{ submission.employee }} · {{ submission.employee.home_branch }}</p></div><a class="button secondary" href="#decision-title">{% if can_decide %}Đến phần quyết định{% else %}Xem kết quả{% endif %} ↓</a></div>
+<div class="page-heading"><div><h1 class="domain-heading">{% include "lichca/components/icon.html" with icon="document" %}Xác nhận hồ sơ · {{ submission.reference }}</h1><p class="muted">{{ submission.employee }} · {{ submission.employee.home_branch }}</p></div><a class="button secondary" href="#decision-title">{% if can_decide %}Đến phần quyết định{% else %}Xem kết quả{% endif %} ↓</a></div>
 {% if form.errors %}<div class="workflow-error-summary" role="alert" data-error-summary tabindex="-1"><strong>Chưa thể ghi nhận kết quả đối chiếu.</strong><p>Thông tin đã nhập được giữ lại. Xem lỗi và kiểm tra dữ liệu trước khi gửi.</p><a href="#decision-title">Đến phần cần sửa →</a></div>{% endif %}
 <nav class="workflow-jumps" aria-label="Các phần đối chiếu hồ sơ"><a href="#declared-title">1 · Thông tin đã khai</a><a href="#existing-title">2 · Hồ sơ đang có</a><a href="#decision-title">3 · Kết quả đối chiếu</a></nav>
 <div class="profile-columns review-comparison">
@@ -22,7 +22,7 @@
 </div>
 {% if can_decide %}
 <form class="panel entry-form decision-panel" method="post">
-    <div class="review-section-heading"><span class="workflow-section-number" aria-hidden="true">03</span><h2 id="decision-title">Kết quả đối chiếu</h2></div><p class="muted">Đọc dữ liệu và tệp nếu có, hoặc đối chiếu bản giấy tại chi nhánh trước khi xác nhận.</p>
+    <div class="review-section-heading"><span class="workflow-section-number" aria-hidden="true">03</span><h2 id="decision-title">Kết quả đối chiếu</h2></div>
     {% csrf_token %}{{ form.expected_state }}{{ form.non_field_errors }}{{ form.action.errors }}
     <div class="decision-fields">
     {% if submission.evidence_type.code == "IFSG_DAU" or submission.evidence_type.code == "IFSG_NHAC" %}{{ form.issuer_kind.as_field_group }}{% endif %}

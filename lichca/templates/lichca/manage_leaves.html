@@ -1,0 +1,63 @@
+{% extends "lichca/base.html" %}
+{% load lichca_time %}
+{% block title %}Duyệt đơn xin nghỉ ca{% endblock %}
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1 class="domain-heading">{% include "lichca/components/icon.html" with icon="document" %}Duyệt nghỉ ca</h1>
+    </div>
+</section>
+
+<section class="panel" aria-labelledby="manage-leaves-title">
+    <h2 id="manage-leaves-title">Đơn xin nghỉ ({{ leaves|length }})</h2>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Nhân viên</th>
+                    <th>Ca làm</th>
+                    <th>Thời gian</th>
+                    <th>Lý do xin nghỉ</th>
+                    <th>Trạng thái</th>
+                    <th>Xử lý</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for leave in leaves %}
+                <tr>
+                    <td data-label="Nhân viên"><strong>{{ leave.employee.code }}</strong> · {{ leave.employee.display_name }}</td>
+                    <td data-label="Ca làm"><a href="{% url 'lichca:shift_detail' leave.assignment.shift.pk %}">{{ leave.assignment.shift.code }}</a> ({{ leave.assignment.shift.branch.code }})</td>
+                    <td data-label="Thời gian">{{ leave.assignment.shift.start_at|branch_datetime }}</td>
+                    <td data-label="Lý do xin nghỉ">{{ leave.reason }}</td>
+                    <td data-label="Trạng thái">
+                        <span class="badge {% if leave.status == 'APPROVED' %}badge-success{% elif leave.status == 'REJECTED' %}badge-danger{% elif leave.status == 'PENDING' %}badge-warning{% else %}badge-muted{% endif %}">{{ leave.get_status_display }}</span>
+                    </td>
+                    <td data-label="Xử lý">
+                        {% if leave.status == 'PENDING' %}
+                        <div class="inline-decisions">
+                            <form method="post" action="{% url 'lichca:leave_decide' leave.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="decision" value="approve">
+                                <input type="hidden" name="decision_reason" value="Quản lý duyệt nghỉ ca">
+                                <button type="submit">Duyệt nghỉ &amp; mở ca</button>
+                            </form>
+                            <form class="inline-reject" method="post" action="{% url 'lichca:leave_decide' leave.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="decision" value="reject">
+                                <input name="decision_reason" maxlength="500" required placeholder="Lý do từ chối..." aria-label="Lý do từ chối">
+                                <button type="submit" class="button-danger">Từ chối</button>
+                            </form>
+                        </div>
+                        {% else %}
+                        {{ leave.decision_reason|default:"Đã xử lý" }}{% if leave.decided_by %} · {{ leave.decided_by.username }}{% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6">Chưa có đơn xin nghỉ ca nào trong chi nhánh được giao.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

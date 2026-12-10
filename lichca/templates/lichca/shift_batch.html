@@ -1,0 +1,74 @@
+{% extends "lichca/base.html" %}
+{% block title %}Xếp ca theo vị trí{% endblock %}
+{% block content %}
+<div class="tt-shell">
+    <header class="tt-header">
+        <div class="tt-title-group">
+            <h1>Xếp ca cố định tất cả vị trí</h1>
+        </div>
+        <div class="actions">
+            <a class="button-secondary" href="{% url 'lichca:shift_list' %}">Về Sổ ca</a>
+        </div>
+    </header>
+
+    <form method="post" class="panel entry-form" style="max-width: none;">
+        {% csrf_token %}
+        <div class="filter-bar">
+            <div class="form-field">
+                <label for="batch-branch">Chi nhánh</label>
+                <select id="batch-branch" name="branch" required onchange="window.location='?chi_nhanh='+this.value+'&ngay='+document.getElementById('batch-day').value">
+                    {% for b in branches %}
+                    <option value="{{ b.pk }}"{% if b.pk == selected_branch.pk %} selected{% endif %}>{{ b.code }} · {{ b.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="batch-day">Ngày làm</label>
+                <input id="batch-day" name="day" type="date" value="{{ day_str }}" required onchange="window.location='?chi_nhanh='+document.getElementById('batch-branch').value+'&ngay='+this.value">
+            </div>
+            <div class="form-field">
+                <label for="batch-start">Giờ bắt đầu</label>
+                <input id="batch-start" name="start_time" type="time" value="{{ start_time|default:'08:00' }}" required>
+            </div>
+            <div class="form-field">
+                <label for="batch-end">Giờ kết thúc</label>
+                <input id="batch-end" name="end_time" type="time" value="{{ end_time|default:'14:00' }}" required>
+            </div>
+        </div>
+
+        <div class="card-grid" style="margin-top: 1rem;">
+            {% for row in position_rows %}
+            <section class="detail-card">
+                <div class="tt-top">
+                    <h3>{{ row.position.name }}</h3>
+                    <label>Số người:
+                        <input type="number" name="count_{{ row.position.pk }}" min="0" max="20" value="{{ row.count }}" style="width: 70px; min-height: 34px; padding: 4px 8px;">
+                    </label>
+                </div>
+                <div class="batch-emp-list" style="margin-top: 0.75rem;">
+                    {% for emp in row.employees %}
+                    <label class="batch-emp-item">
+                        <input type="checkbox" name="emps_{{ row.position.pk }}" value="{{ emp.code }}">
+                        <span>{{ emp.display_name }}</span>
+                        {% if not emp.is_available %}
+                        <span class="badge badge-warning">Bận / Chưa chốt</span>
+                        <span class="tt-help-wrap" tabindex="0" aria-label="Xem lý do">
+                            <span class="tt-help-icon">?</span>
+                            <span class="tt-help-tip">{{ emp.avail_note }}</span>
+                        </span>
+                        {% endif %}
+                    </label>
+                    {% empty %}
+                    <p class="help-text">Chưa có nhân viên vị trí {{ row.position.name }} tại {{ selected_branch.code }}.</p>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endfor %}
+        </div>
+
+        <div class="actions" style="margin-top: 1.25rem;">
+            <button type="submit">Tạo &amp; xếp ca một lần</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

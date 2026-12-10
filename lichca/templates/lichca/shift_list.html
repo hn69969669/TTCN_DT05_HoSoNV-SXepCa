@@ -2,8 +2,8 @@
 {% load lichca_time tz l10n %}
 {% block title %}Ca làm việc{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">{% include "lichca/components/icon.html" with icon="schedule" %}Lịch chi nhánh</p><h1>Ca làm việc</h1><p class="muted">Theo dõi lịch, nhận ra ca cần xử lý và mở ca để phân công.</p></div>
-{% if can_manage_shifts %}<a class="button" href="{% url 'lichca:shift_create' %}?{{ create_query }}">+ Tạo ca nháp</a>{% endif %}</div>
+<div class="page-heading"><div><h1 class="domain-heading">{% include "lichca/components/icon.html" with icon="schedule" %}Ca làm việc</h1></div>
+{% if can_manage_shifts %}<div class="actions"><a class="button" href="{% url 'lichca:shift_batch' %}">+ Xếp ca theo vị trí</a><a class="button secondary" href="{% url 'lichca:shift_create' %}?{{ create_query }}">+ Tạo ca đơn</a></div>{% endif %}</div>
 {% if alerts %}<details class="alert-panel"><summary>Ca cần xử lý · {{ alerts|length }}</summary><ul class="staff-list">{% for alert in alerts %}<li><a href="{% url 'lichca:shift_detail' alert.pk %}?{{ return_query }}">{{ alert.code }} · {{ alert.branch.code }}</a> · {{ alert.start_at|branch_datetime }} · {% if alert.status == "OPEN" %}Chờ công bố lại{% else %}Có người không đủ điều kiện{% endif %}</li>{% endfor %}</ul></details>{% endif %}
 {% if can_manage_shifts %}
 <form class="panel entry-form filter-bar" method="get">
