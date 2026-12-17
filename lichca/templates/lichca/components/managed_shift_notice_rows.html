@@ -1,0 +1,29 @@
+{% load lichca_time %}
+{% if rows %}
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr><th scope="col">Ca</th><th scope="col">Bắt đầu</th><th scope="col">Người cần xác nhận đã đọc</th><th scope="col">Thay đổi</th></tr>
+        </thead>
+        <tbody>
+        {% for notice in rows %}
+            {% with event=notice.shift_event employee=notice.employee shift=notice.shift_event.shift %}
+            <tr>
+                <td data-label="Ca"><a href="{% url 'lichca:shift_detail' shift.pk %}">{{ shift.code }}</a> · {{ shift.branch.code }} · {{ shift.position.name }}</td>
+                <td data-label="Bắt đầu">{{ shift.start_at|branch_datetime }}</td>
+                <td data-label="Người cần xác nhận đã đọc">{{ employee.code }} · {{ employee.display_name }}{% if not employee.user.is_active %}<br><small>Chưa có tài khoản hoạt động để xác nhận</small>{% endif %}</td>
+                <td data-label="Thay đổi">
+                    {% if event.kind == "ASSIGNED" %}Đã công bố người thay
+                    {% elif event.kind == "BLOCKED" %}Phân công mất điều kiện
+                    {% elif event.kind == "REMOVED" %}Đã gỡ phân công
+                    {% elif event.kind == "CANCELLED" %}Đã hủy ca{% endif %}
+                </td>
+            </tr>
+            {% endwith %}
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p>Không có thông báo chưa đọc phù hợp.</p>
+{% endif %}

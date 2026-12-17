@@ -11,5 +11,5 @@
     <button type="submit">Lưu cấu hình</button>
 </form>
 <p>Thời gian nghỉ không được tính là đang trực. Nếu nhiều người nghỉ cùng lúc, hãy công bố trước ca trực thay cùng vị trí, phủ đủ khoảng thiếu người.</p>
-<p>Đây là kiểm tra lịch dự kiến, không phải chấm công hay cảnh báo thiếu người sau khi lịch đã công bố.</p>
+<p>Đây là kiểm tra lịch dự kiến, không phải chấm công. <a href="{% url 'lichca:staffing_dashboard' %}?chi_nhanh={{ shift.branch_id }}">Xem thiếu người trên lịch đã công bố</a>.</p>
 {% endblock %}

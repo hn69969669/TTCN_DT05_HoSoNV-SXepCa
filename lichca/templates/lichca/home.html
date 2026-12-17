@@ -65,6 +65,18 @@
         {% if manager_dashboard %}
             <section class="workspace-section" data-category="schedule" aria-labelledby="mgr-overview-heading">
                 <h2 id="mgr-overview-heading" class="domain-heading">{% include "lichca/components/icon.html" with icon="grid" %}Tổng quan quản lý</h2>
+                <section class="pilot-operations" aria-label="Kiểm tra vận hành">
+                    <article class="panel pilot-operation-card">
+                        <h3>Thay đổi ca trong 24 giờ tới</h3>
+                        <p>Xem nhân viên nào chưa đọc thông báo. Nếu gần đến giờ làm, liên hệ trực tiếp.</p>
+                        <a class="button" href="{% url 'lichca:managed_shift_notice_queue' %}">Xem thay đổi ca cần theo dõi</a>
+                    </article>
+                    <article class="panel pilot-operation-card">
+                        <h3>Độ phủ nhân sự</h3>
+                        <p>Kiểm tra theo chi nhánh, ngày và vị trí; phân biệt người đã xác nhận với người còn chờ công bố.</p>
+                        <a class="button secondary" href="{% url 'lichca:staffing_dashboard' %}">Kiểm tra thiếu người trực</a>
+                    </article>
+                </section>
                 <div class="kpi-grid">
                     <a class="kpi-card" data-category="schedule" data-priority="{% if manager_dashboard.draft_shortage %}warning{% else %}quiet{% endif %}" href="{% url 'lichca:shift_list' %}"><span class="kpi-icon" aria-hidden="true">{% include "lichca/components/icon.html" with icon="schedule" %}</span>
                         <span class="kpi-label">Ca nháp thiếu người</span>
@@ -105,7 +117,7 @@
                 <article class="panel task-row"><div><span class="badge badge-neutral">Lịch bận</span><strong> {{ manager_dashboard.availability_note_count }} lượt báo bận</strong><p>Tuần này và tuần tới</p></div><a class="button secondary" href="{% url 'lichca:manage_availability' %}">Xem lịch bận</a></article>
                 {% endif %}
                 {% if not manager_dashboard.review_count and not manager_dashboard.draft_shortage and not manager_dashboard.pending_leaves and not manager_dashboard.pending_swaps %}
-                <p class="panel muted">Không có việc tồn đọng cần xử lý.</p>
+                <p class="panel muted">Không có ca cần rà soát, ca nháp thiếu người hay đơn đổi/nghỉ đang chờ trong danh sách này.</p>
                 {% endif %}
 
                 {% if manager_dashboard.alerts %}
@@ -148,8 +160,9 @@
             <section class="workspace-section" data-category="schedule" aria-labelledby="emp-overview-heading">
                 <h2 id="emp-overview-heading" class="domain-heading">{% include "lichca/components/icon.html" with icon="user" %}Không gian nhân viên ({{ employee_dashboard.employee.code }})</h2>
                 {% if employee_dashboard.unread_shift_change_count %}
-                <section class="panel review-warning" aria-labelledby="home-shift-notices">
+                <section class="panel review-warning home-shift-notice-panel" aria-labelledby="home-shift-notices">
                     <h3 id="home-shift-notices">Thay đổi ca chưa đọc · {{ employee_dashboard.unread_shift_change_count }}</h3>
+                    <p>Xem lịch mới trước khi xác nhận đã đọc. Xác nhận không làm thay đổi phân công.</p>
                     {% include "lichca/components/shift_notice_list.html" with notices=employee_dashboard.unread_shift_changes return_home=True %}
                     <a href="{% url 'lichca:my_shift_notices' %}">Xem tất cả thông báo ca</a>
                 </section>
@@ -160,12 +173,19 @@
                         <h2>{{ employee_dashboard.next_shift.position.name }}</h2>
                         <p>{{ employee_dashboard.next_shift.branch }} · {{ employee_dashboard.next_shift.code }} · Làm thực {{ employee_dashboard.next_shift|working_time }}</p>
                         <a class="button" href="{% url 'lichca:personal_schedule' %}?tuan={{ employee_dashboard.next_shift.start_at|date:'Y-m-d' }}">Xem lịch của tôi</a>
-                    {% else %}<h2>Chưa có ca sắp tới</h2>{% endif %}
+                    {% else %}
+                        <h3>Chưa có ca sắp tới</h3>
+                        <a class="button" href="{% url 'lichca:personal_schedule' %}">Xem lịch của tôi</a>
+                    {% endif %}
                 </article>
-                <div class="actions" data-category="people">
-                    <a class="button secondary" href="{% url 'lichca:timetable' %}">Thời khóa biểu</a>
+                <nav class="pilot-employee-actions" aria-label="Thao tác nhanh cho nhân viên">
+                    <a class="button secondary" href="{% url 'lichca:my_shift_notices' %}">Thông báo ca</a>
+                    <a class="button secondary" href="{% url 'lichca:open_shifts' %}">Đăng ký ca mở</a>
                     <a class="button secondary" href="{% url 'lichca:my_availability' %}?tuan={{ employee_dashboard.next_week_start|date:'Y-m-d' }}">Báo bận tuần tới</a>
                     <a class="button secondary" href="{% url 'lichca:my_leaves' %}">Xin nghỉ ca</a>
+                </nav>
+                <div class="actions" data-category="people">
+                    <a class="button secondary" href="{% url 'lichca:timetable' %}">Xem lịch chi nhánh</a>
                     <a class="button secondary" href="{% url 'lichca:my_profile' %}">Hồ sơ của tôi</a>
                 </div>
                 <div class="kpi-grid">

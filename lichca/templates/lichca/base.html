@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'lichca/categories.css' %}">
     <link rel="stylesheet" href="{% static 'lichca/workspace-accents.css' %}">
     <link rel="stylesheet" href="{% static 'lichca/workflows.css' %}">
-    <link rel="stylesheet" href="{% static 'lichca/pro-max.css' %}?v=15">
+    <link rel="stylesheet" href="{% static 'lichca/pro-max.css' %}?v=16">
     <script src="{% static 'lichca/interface.js' %}" defer></script>
 </head>
 <body{% if user.is_authenticated %} class="workspace"{% endif %} data-category="{{ ui_category|default:'overview' }}">
@@ -35,6 +35,8 @@
             <div class="navigation-group" data-category="schedule">
                 <a href="{% url 'lichca:shift_list' %}" data-shift-navigation>{% include "lichca/components/icon.html" with icon="schedule" %}<span>Ca làm việc</span></a>
                 <a href="{% url 'lichca:shift_batch' %}">{% include "lichca/components/icon.html" with icon="activity" %}<span>Xếp ca theo vị trí</span></a>
+                <a href="{% url 'lichca:staffing_dashboard' %}">{% include "lichca/components/icon.html" with icon="people" %}<span>Độ phủ nhân sự</span></a>
+                <a href="{% url 'lichca:managed_shift_notice_queue' %}">{% include "lichca/components/icon.html" with icon="document" %}<span>Thay đổi ca cần theo dõi</span></a>
                 <a href="{% url 'lichca:manage_availability' %}">{% include "lichca/components/icon.html" with icon="clock" %}<span>Lịch bận nhân viên</span></a>
                 <a href="{% url 'lichca:swap_management' %}">{% include "lichca/components/icon.html" with icon="swap" %}<span>Duyệt đổi ca</span></a>
                 <a href="{% url 'lichca:manage_leaves' %}">{% include "lichca/components/icon.html" with icon="document" %}<span>Duyệt nghỉ ca</span></a>

@@ -35,6 +35,8 @@ Tham khảo: [Django deployment checklist](https://docs.djangoproject.com/en/5.2
 
 ## 4. Bằng chứng tối thiểu trước bàn giao
 
+Khi đạt các cổng kỹ thuật, dùng [bảng kiểm pilot một chi nhánh và mẫu biên bản RPO/RTO](PILOT_CHI_NHANH.md). Buổi đầu chạy song song để đối chiếu, chưa là nguồn lịch chính.
+
 | Cổng | Bằng chứng cần lưu |
 |---|---|
 | Đúng mã | SHA đầy đủ (kèm tag nếu có), máy/instance staging, thời điểm và người xác nhận, log các kiểm tra thuộc đúng SHA. |

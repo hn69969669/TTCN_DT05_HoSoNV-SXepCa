@@ -1,0 +1,42 @@
+{% extends "lichca/base.html" %}
+{% load lichca_time tz %}
+{% block title %}Thiếu người trực theo lịch{% endblock %}
+{% block content %}
+<div class="tt-shell">
+    <h1>Thiếu người trực theo lịch</h1>
+    <p>Chỉ kiểm tra vị trí đã đặt số người trực tối thiểu và khoảng thời gian có ca đã công bố hoặc chờ công bố lại. Kết quả dựa trên phân công trong lịch, không phải chấm công.</p>
+    <form method="get" class="panel">
+        {{ filter_form.as_p }}
+        <button type="submit">Xem độ phủ ca</button>
+    </form>
+    {% if report %}
+        {% if not report.configured_positions %}
+            <p class="panel">Chi nhánh chưa đặt số người trực tối thiểu. Có thể đặt từ mục Thao tác với ca trong chi tiết một ca.</p>
+        {% elif not report.scheduled_positions %}
+            <p class="panel">Không có ca đã công bố trong khoảng này cho các vị trí đã đặt số người trực tối thiểu.</p>
+        {% elif not report.gaps %}
+            <p class="panel">Không thấy khoảng thiếu người trên lịch đã công bố của các vị trí có cấu hình trong thời gian đã chọn.</p>
+        {% else %}
+            <p>Phát hiện {{ report.gaps|length }} khoảng thiếu người. Hãy xem xét bổ sung ca trực thay hoặc khôi phục phân công đủ điều kiện.</p>
+            <div class="tt-board-wrap">
+                <table class="tt-board">
+                    <caption>Khoảng thiếu người trực theo giờ Berlin</caption>
+                    <thead>
+                        <tr><th scope="col">Vị trí</th><th scope="col">Bắt đầu</th><th scope="col">Kết thúc</th><th scope="col">Trực / tối thiểu</th><th scope="col">Còn thiếu</th><th scope="col">Xử lý</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for gap in report.gaps %}
+                            <tr>
+                                <th scope="row">{{ gap.position }}</th>
+                                <td>{{ gap.start_at|branch_datetime }}</td><td>{{ gap.end_at|branch_datetime }}</td>
+                                <td>{{ gap.on_duty }}/{{ gap.minimum }}</td><td>{{ gap.missing }}</td>
+                                <td><a href="{% url 'lichca:shift_list' %}?chi_nhanh={{ selected_branch_code|urlencode }}&amp;tuan={{ gap.start_at|localtime|date:'Y-m-d' }}&amp;view=list">Mở lịch tuần</a></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

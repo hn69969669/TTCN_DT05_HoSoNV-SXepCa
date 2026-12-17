@@ -8,7 +8,7 @@ from django.urls import reverse
 
 from .models import Assignment, Branch, Employee, EmployeeBranch, ManagerBranch, Position, ScheduleGate, Shift, ShiftEvent, StaffingFloor
 from .services import AssignmentRejected, assign_employee, publish_shift, set_planned_breaks
-from .staffing_services import _staffing_gaps, save_staffing_floor, staffing_publication_issues
+from .staffing_services import _staffing_gaps, planned_coverage_report, save_staffing_floor, staffing_publication_issues
 
 
 def local(hour, minute=0):
@@ -28,6 +28,13 @@ class StaffingSweepTests(SimpleTestCase):
         end = datetime(2027, 10, 31, 2, 30, fold=1, tzinfo=berlin).astimezone(UTC)
         self.assertEqual(end - start, timedelta(hours=1))
         self.assertEqual(_staffing_gaps(start, end, [], 1), [(start, end, 0)])
+
+    def test_no_shortage_between_disjoint_planned_windows(self):
+        points = [local(h).astimezone(UTC) for h in (9, 10, 12, 13, 15, 16)]
+        self.assertEqual(_staffing_gaps(
+            points[0], points[-1], [(1, points[1], points[2])], 1,
+            planned_windows=[(points[1], points[2]), (points[3], points[4])],
+        ), [(points[3], points[4], 0)])
 
 
 class StaffingCoverageTests(TestCase):
@@ -115,3 +122,48 @@ class StaffingCoverageTests(TestCase):
         self.assertEqual(StaffingFloor.objects.get(branch=self.branch, position=self.position).minimum_on_duty, 1)
         self.assertEqual(self.client.post(url, {"minimum_on_duty": 0}).status_code, 302)
         self.assertFalse(StaffingFloor.objects.exists())
+
+    @patch("django.utils.timezone.now", return_value=datetime(2027, 1, 25, 10, tzinfo=UTC))
+    def test_dashboard_recalculates_gap_after_relief_is_removed(self, now):
+        main = self.create_main_shift()
+        save_staffing_floor(self.manager, main, 1)
+        relief = self.create_shift("COV-RELIEF", local(12), local(12, 30), 1)
+        relief_assignment, _ = assign_employee(self.manager, relief.code, self.team[2].code)
+        publish_shift(self.manager, relief.code)
+        publish_shift(self.manager, main.code)
+        self.client.force_login(self.manager)
+        url = reverse("lichca:staffing_dashboard")
+        filters = {"chi_nhanh": self.branch.pk, "tu": "2027-02-01", "den": "2027-02-01"}
+        self.assertEqual(self.client.get(url, filters).context["report"].gaps, ())
+        Assignment.objects.filter(pk=relief_assignment.pk).update(state=Assignment.State.REMOVED, removed_at=now.return_value)
+        relief.status = Shift.Status.CANCELLED
+        relief.save(update_fields=["status"])
+        response = self.client.get(url, filters)
+        self.assertContains(response, "01/02/2027 12:00 UTC+01:00")
+        self.assertContains(response, "01/02/2027 12:30 UTC+01:00")
+        self.assertNotContains(response, self.team[2].display_name)
+        report = response.context["report"]
+        self.assertEqual((report.configured_positions, report.scheduled_positions, len(report.gaps)), (1, 1, 1))
+        gap = report.gaps[0]
+        self.assertEqual((gap.on_duty, gap.minimum, gap.missing), (0, 1, 1))
+        self.client.force_login(self.other_manager)
+        self.assertEqual(self.client.get(url, filters).status_code, 404)
+
+    @patch("django.utils.timezone.now", return_value=datetime(2027, 1, 25, 10, tzinfo=UTC))
+    def test_dashboard_can_find_open_shift_with_no_assignments(self, now):
+        main = self.create_shift("COV-EMPTY", local(9), local(15), 1)
+        save_staffing_floor(self.manager, main, 1)
+        Shift.objects.filter(pk=main.pk).update(status=Shift.Status.OPEN, published_at=now.return_value, published_by=self.manager)
+        self.assertFalse(main.assignment_set.exists())
+        with self.assertNumQueries(6):
+            report = planned_coverage_report(self.manager, self.branch.pk, local(0), local(16))
+        self.assertEqual(
+            [(gap.start_at, gap.end_at, gap.on_duty) for gap in report.gaps],
+            [(local(9).astimezone(UTC), local(15).astimezone(UTC), 0)],
+        )
+        Shift.objects.filter(pk=main.pk).update(status=Shift.Status.CANCELLED)
+        report = planned_coverage_report(self.manager, self.branch.pk, local(0), local(16))
+        self.assertEqual((report.configured_positions, report.scheduled_positions, report.gaps), (1, 0, ()))
+        self.client.force_login(self.manager)
+        url = reverse("lichca:staffing_dashboard")
+        self.assertEqual(self.client.get(url, {"tu": "2027-02-01", "den": "2027-02-15"}).status_code, 400)

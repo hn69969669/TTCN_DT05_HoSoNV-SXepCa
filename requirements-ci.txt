@@ -1,0 +1,5 @@
+# Use the same pins as production for the Python dependencies needed by SQLite.
+-c requirements.txt
+Django
+python-dotenv
+tzdata

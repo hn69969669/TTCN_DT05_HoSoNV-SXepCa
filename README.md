@@ -1,6 +1,6 @@
 # DT05 · Hồ sơ nhân viên và xếp ca
 
-**Hướng dẫn hiện hành:** [cài local/demo](scripts/HUONG_DAN_IMPORT.md) · [chuẩn bị staging/production và bàn giao theo SHA](scripts/TRIEN_KHAI_PRODUCTION.md). Các kết quả kèm ngày bên dưới là mốc lịch sử, không đại diện cho phiên bản đang triển khai. Bộ hồ sơ M5 đóng gói giữ nguyên bằng chứng lịch sử; không dùng mốc 0011 hoặc kết quả 7/7 của bộ cài SQL đã ngừng hỗ trợ để nghiệm thu bản mới.
+**Hướng dẫn hiện hành:** [cài local/demo](scripts/HUONG_DAN_IMPORT.md) · [chuẩn bị staging/production](scripts/TRIEN_KHAI_PRODUCTION.md) · [diễn tập phục hồi SQL và tệp](scripts/DIEN_TAP_PHUC_HOI.md) · [pilot một chi nhánh và biên bản bàn giao](scripts/PILOT_CHI_NHANH.md). Các kết quả kèm ngày bên dưới là mốc lịch sử, không đại diện cho phiên bản đang triển khai. Bộ hồ sơ M5 đóng gói giữ nguyên bằng chứng lịch sử; không dùng mốc 0011 hoặc kết quả 7/7 của bộ cài SQL đã ngừng hỗ trợ để nghiệm thu bản mới.
 
 **M6 ngày 08/12/2026:** [bộ tài liệu và báo cáo thực tập Word/PDF](HO_SO_DT05/M6_BAN_GIAO/README.md), cập nhật bằng chứng M5 298/298 + 7/7. Bổ sung vận hành, bàn giao và mẫu nhật ký. Slide tạm dừng theo yêu cầu mới nhất; thông tin trường và xác nhận thực tế còn chờ.
 

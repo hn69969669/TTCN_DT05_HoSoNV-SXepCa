@@ -4,6 +4,7 @@ import argparse
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
+import json
 import os
 from pathlib import Path, PureWindowsPath
 import re
@@ -17,21 +18,19 @@ import pyodbc
 
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from scripts.restore_integrity import (  # noqa: E402
+    attachment_inventory, checkout_state, digest, json_digest, require, verify_pair,
+)
+
+
 LEGACY = ("lichca", "0011_minor_evening_clearance")
 CODE = "DRILL-SHIFT"
-DOCUMENT = b"%PDF-1.4\n% DT05 synthetic restore drill (not personal data)\n%%EOF\n"
-
-
-def require(condition, message):
-    if not condition:
-        raise RuntimeError(message)
-
-
-def digest(path):
-    from hashlib import file_digest
-
-    with path.open("rb") as handle:
-        return file_digest(handle, "sha256").hexdigest()
+DOCUMENTS = {
+    "DRILL-FIRST": b"%PDF-1.4\n% Synthetic training form A\n%%EOF\n",
+    "DRILL-SECOND": b"%PDF-1.4\n% Synthetic training form B\n%%EOF\n",
+}
 
 
 def sql_string(value):
@@ -102,47 +101,97 @@ def migrate_from_legacy(call_command, connection):
     print("PASS: synthetic 0011 assignment migrated, position backfilled once, repeat migration is clean.", flush=True)
 
 
-def seed_attachment():
+def seed_attachments():
     from django.core.files.base import ContentFile
     from lichca.models import Employee, EvidenceSubmission, EvidenceType
 
     employee = Employee.objects.get(code="DRILL-NV")
     category = EvidenceType.objects.create(code="DRILL_DOC", name="Minh chứng giả lập", category="TRAINING")
-    item = EvidenceSubmission(
-        employee=employee, submitted_by=employee.user, evidence_type=category, issued_on=date(2026, 9, 15),
-        valid_from=date(2026, 9, 15), reference="DRILL-DOC", issuer_name="Đơn vị giả lập",
-    )
-    item.attachment.save("synthetic.pdf", ContentFile(DOCUMENT), save=False)
-    item.save()
+    for reference, content in DOCUMENTS.items():
+        item = EvidenceSubmission(
+            employee=employee, submitted_by=employee.user, evidence_type=category, issued_on=date(2026, 9, 15),
+            valid_from=date(2026, 9, 15), reference=reference, issuer_name="Đơn vị giả lập",
+        )
+        item.attachment.save("synthetic.pdf", ContentFile(content), save=False)
+        item.save()
+
+
+def database_snapshot(connection):
+    from django.db.migrations.executor import MigrationExecutor
+    from lichca.models import Assignment, Branch, Employee, EvidenceSubmission, ManagerBranch, Shift
+
+    executor = MigrationExecutor(connection)
+    require(not executor.migration_plan(executor.loader.graph.leaf_nodes()), "Snapshot database is missing migrations.")
+    require(Shift.objects.filter(code=CODE, status="PUBLISHED").count() == 1, "Published shift not found.")
+    require(Assignment.objects.filter(shift__code=CODE, employee__code="DRILL-NV", state="ACTIVE").count() == 1,
+            "Published assignment not found.")
+    items = list(EvidenceSubmission.objects.order_by("pk").values_list(
+        "pk", "attachment", "employee_id", "submitted_by_id", "reference", "status",
+    ))
+    require(len(items) == len(DOCUMENTS) and all(row[1] for row in items), "Incomplete synthetic evidence in SQL.")
+    shifts = []
+    for code, status, branch, position, start, end in Shift.objects.order_by("pk").values_list(
+        "code", "status", "branch_id", "position_id", "start_at", "end_at",
+    ):
+        shifts.append([code, status, branch, position, start.isoformat(), end.isoformat()])
+    snapshot = {
+        "migrations": sorted(executor.loader.applied_migrations),
+        "branches": list(Branch.objects.order_by("pk").values_list("pk", "code")),
+        "employees": list(Employee.objects.order_by("pk").values_list("pk", "code", "home_branch_id", "user_id")),
+        "scopes": list(ManagerBranch.objects.order_by("pk").values_list("user_id", "branch_id", "role")),
+        "assignments": list(Assignment.objects.order_by("pk").values_list(
+            "public_code", "shift_id", "employee_id", "state",
+        )),
+        "shifts": shifts,
+        "evidence": items,
+    }
+    return json_digest(snapshot), [row[1] for row in items]
 
 
 def verify_restored(private_root):
     from django.contrib.auth import get_user_model
     from django.test import Client
     from django.urls import reverse
-    from lichca.models import Assignment, EvidenceSubmission, Shift
+    from lichca.models import EvidenceSubmission
 
-    require(Shift.objects.filter(code=CODE, status="PUBLISHED").count() == 1, "Published shift not restored.")
-    require(Assignment.objects.filter(shift__code=CODE, employee__code="DRILL-NV", state="ACTIVE").count() == 1,
-            "Published assignment not restored.")
-    expected = sha256(DOCUMENT).hexdigest()
-    items = EvidenceSubmission.objects.exclude(attachment="")
-    require(items.count() == 1, "Unexpected number of private attachment references in synthetic database.")
-    item = items.get()
-    require(digest(private_root / item.attachment.name) == expected, "Restored attachment checksum differs.")
-    url = reverse("lichca:evidence_attachment", args=[item.pk])
-    require(Client().get(url).status_code == 302, "Anonymous download was not redirected to login.")
-    for username, expected_status in (("drill_hr", 200), ("drill_employee", 200), ("drill_outside", 404)):
-        client = Client()
-        client.force_login(get_user_model().objects.get(username=username))
-        response = client.get(url)
-        try:
-            require(response.status_code == expected_status, f"Incorrect download permission for {username}.")
-            if expected_status == 200:
-                require(sha256(b"".join(response.streaming_content)).hexdigest() == expected, "Download checksum differs.")
-        finally:
-            response.close()
-    print("PASS: published assignment, 1/1 attachment integrity, HR/owner allowed, other branch/anonymous denied.", flush=True)
+    checks = 0
+    for item in EvidenceSubmission.objects.order_by("pk"):
+        expected = sha256(DOCUMENTS[item.reference]).hexdigest()
+        require(digest(private_root / item.attachment.name) == expected, "Restored attachment checksum differs.")
+        url = reverse("lichca:evidence_attachment", args=[item.pk])
+        require(Client().get(url).status_code == 302, "Anonymous download was not redirected to login.")
+        checks += 1
+        for username, status in (("drill_hr", 200), ("drill_employee", 200), ("drill_outside", 404)):
+            client = Client()
+            client.force_login(get_user_model().objects.get(username=username))
+            response = client.get(url)
+            try:
+                require(response.status_code == status, f"Incorrect download permission for {username}.")
+                if status == 200:
+                    require(sha256(b"".join(response.streaming_content)).hexdigest() == expected, "Download checksum differs.")
+            finally:
+                response.close()
+            checks += 1
+    return checks
+
+
+def reject_broken_pairs(workspace, references, originals, inventory, manifest):
+    broken = workspace / "unmatched-evidence"
+    broken.mkdir()
+    try:
+        verify_pair(references, broken, inventory, manifest)
+    except RuntimeError as error:
+        require("missing=2" in str(error), "SQL-only restore did not fail for missing files.")
+    else:
+        raise RuntimeError("SQL-only restore unexpectedly passed.")
+    shutil.copytree(originals, broken, dirs_exist_ok=True)
+    (broken / references[0]).write_bytes(b"another synthetic snapshot")
+    try:
+        verify_pair(references, broken, inventory, manifest)
+    except RuntimeError as error:
+        require("changed=1" in str(error), "Cross-snapshot copy did not fail for changed bytes.")
+    else:
+        raise RuntimeError("Cross-snapshot copy unexpectedly passed.")
 
 
 def main():
@@ -152,18 +201,26 @@ def main():
                         choices=["ODBC Driver 17 for SQL Server", "ODBC Driver 18 for SQL Server"])
     parser.add_argument("--backup-root", required=True, type=Path,
                         help="Local directory writable by both this user and SQL Server service. Synthetic backups only.")
+    parser.add_argument("--expected-sha", help="Exact clean Git release SHA (40 hex characters).")
+    parser.add_argument("--receipt", type=Path, help="New JSON file containing synthetic evidence summary.")
     args = parser.parse_args()
     if not re.fullmatch(r"(?:\.|localhost|127\.0\.0\.1)(?:\\[A-Za-z0-9_]+)?", args.server, re.IGNORECASE):
         parser.error("Only a local SQL Server instance with integrated authentication is allowed.")
     backup_root = args.backup_root.resolve(strict=True)
     if str(backup_root).startswith("\\\\") or not backup_root.is_dir():
         parser.error("Choose a local directory.")
+    revision = checkout_state(ROOT, args.expected_sha)
+    receipt_file = args.receipt if args.receipt is not None else None
+    if receipt_file is not None:
+        require(receipt_file.suffix.lower() == ".json", "Choose a .json receipt path.")
+        require(receipt_file.parent.is_dir() and not receipt_file.exists(), "Receipt must be a new file in an existing directory.")
     started = monotonic()
-    name = "test_DT05_Drill_" + uuid4().hex[:16]
+    bundle_id = uuid4().hex
+    name = "test_DT05_Drill_" + bundle_id[:16]
     source, restored = name + "_Source", name + "_Restored"
     sname, rname = identifier(source), identifier(restored)
     pyodbc.pooling = False
-    sys.path.insert(0, str(ROOT))
+
     with synthetic_workspace(backup_root, name) as tmp:
         originals, copies = tmp / "evidence-original", tmp / "evidence-restored"
         bak = tmp / "synthetic.bak"
@@ -197,19 +254,27 @@ def main():
             made.append(source)
             use_database(connection, source)
             migrate_from_legacy(call_command, connection)
-            seed_attachment()
+            seed_attachments()
+            source_snapshot, source_refs = database_snapshot(connection)
+            inventory = attachment_inventory(originals)
+            private_checksum = json_digest(inventory)
+            verify_pair(source_refs, originals, inventory, private_checksum)
             connection.close()
-            cursor.execute(f"BACKUP DATABASE {sname} TO DISK={sql_string(bak)} WITH COPY_ONLY, CHECKSUM")
+            captured_at = datetime.now(UTC)
+            cursor.execute(
+                f"BACKUP DATABASE {sname} TO DISK={sql_string(bak)} WITH COPY_ONLY, CHECKSUM, NAME={sql_string(bundle_id)}"
+            )
             while cursor.nextset():
                 pass
             cursor.execute(f"RESTORE VERIFYONLY FROM DISK={sql_string(bak)} WITH CHECKSUM")
             while cursor.nextset():
                 pass
             backup_hash = digest(bak)
-            manifest = {path.relative_to(originals): digest(path) for path in originals.rglob("*") if path.is_file()}
-            require(len(manifest) == 1, "Expected one synthetic private file.")
+            headers = cursor.execute(f"RESTORE HEADERONLY FROM DISK={sql_string(bak)}").fetchall()
+            require(len(headers) == 1 and headers[0].BackupName == bundle_id and headers[0].DatabaseName == source,
+                    "Native SQL backup is not from this rehearsal bundle.")
+            reject_broken_pairs(tmp, source_refs, originals, inventory, private_checksum)
             shutil.copytree(originals, copies)
-            require(all(digest(copies / rel) == value for rel, value in manifest.items()), "Private copy checksum differs.")
             files = cursor.execute(f"RESTORE FILELISTONLY FROM DISK={sql_string(bak)}").fetchall()
             require(len(files) == 2 and {row.Type for row in files} == {"D", "L"}, "Unexpected SQL Server backup layout.")
             moves = ", ".join(
@@ -218,17 +283,26 @@ def main():
                 for row in files
             )
             require(digest(bak) == backup_hash, "Backup checksum changed before restore.")
+            restore_started = monotonic()
             cursor.execute(f"RESTORE DATABASE {rname} FROM DISK={sql_string(bak)} WITH CHECKSUM, {moves}")
             made.append(restored)
             while cursor.nextset():
                 pass
             use_database(connection, restored)
+            restored_snapshot, restored_refs = database_snapshot(connection)
+            require(restored_snapshot == source_snapshot, "Restored database does not match backup snapshot.")
+            file_count = verify_pair(restored_refs, copies, inventory, private_checksum)
             storage = EvidenceSubmission._meta.get_field("attachment").storage
             with patch.object(storage, "_location", str(copies)):
                 for key in ("base_location", "location"):
                     storage.__dict__.pop(key, None)
-                verify_restored(copies)
-            print(f"PASS: native BACKUP/VERIFYONLY/RESTORE (SHA-256 {backup_hash}); {monotonic() - started:.1f}s.", flush=True)
+                access_checks = verify_restored(copies)
+            restore_seconds = round(monotonic() - restore_started, 2)
+            print(
+                f"PASS: matched SQL and private data ({file_count}/{len(DOCUMENTS)} files; {access_checks} access checks); "
+                "SQL-only and mismatched file bundle refused.", flush=True,
+            )
+            print(f"PASS: native BACKUP/VERIFYONLY/RESTORE (SHA-256 {backup_hash}); {restore_seconds:.2f}s to verify restore.", flush=True)
         finally:
             connection.close()
             try:
@@ -240,6 +314,28 @@ def main():
                 print("Removed only the databases created by this drill.", flush=True)
             finally:
                 raw.close()
+
+    require(checkout_state(ROOT, args.expected_sha) == revision, "Checkout changed during the drill; evidence invalid.")
+    receipt = {
+        "status": "PASS",
+        "scope": "synthetic-local-restore-only",
+        "bundle_id": bundle_id,
+        "captured_at_utc": captured_at.isoformat(),
+        "source": revision,
+        "sql_backup_sha256": backup_hash,
+        "sql_snapshot_sha256": source_snapshot,
+        "private_manifest_sha256": private_checksum,
+        "matched_files": file_count,
+        "access_checks": access_checks,
+        "refused_incomplete_pairs": ["SQL-only", "different-file-bytes"],
+        "restore_verification_seconds": restore_seconds,
+        "drill_seconds": round(monotonic() - started, 2),
+    }
+    if receipt_file is not None:
+        with receipt_file.open("x", encoding="utf-8") as handle:
+            json.dump(receipt, handle, indent=2)
+            handle.write("\n")
+    print(json.dumps(receipt, sort_keys=True), flush=True)
 
 
 if __name__ == "__main__":

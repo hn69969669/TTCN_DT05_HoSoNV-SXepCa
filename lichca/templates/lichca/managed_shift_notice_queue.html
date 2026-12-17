@@ -1,0 +1,43 @@
+{% extends "lichca/base.html" %}
+{% block title %}Theo dõi thông báo ca chưa đọc{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h1>Theo dõi thông báo ca chưa đọc</h1>
+        <p>Các thay đổi còn hiệu lực với ca bắt đầu trong {{ follow_up_hours }} giờ tới. Đã đọc không có nghĩa là nhân viên đã đồng ý hoặc đã có mặt.</p>
+    </div>
+</div>
+<form method="get" class="panel filter-bar">
+    <label for="notice-branch">Chi nhánh</label>
+    <select id="notice-branch" name="chi_nhanh">
+        <option value="">Tất cả chi nhánh được giao</option>
+        {% for branch in branches %}
+            <option value="{{ branch.pk }}"{% if selected_branch.pk == branch.pk %} selected{% endif %}>{{ branch.code }} · {{ branch.name }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">Lọc</button>
+</form>
+<section class="panel" aria-labelledby="replacement-queue-title">
+    <h2 id="replacement-queue-title">Người thay chưa đọc ca đã công bố lại ({{ replacement_page.paginator.count }})</h2>
+    {% include "lichca/components/managed_shift_notice_rows.html" with rows=replacement_page %}
+    {% if replacement_page.has_other_pages %}
+        <nav class="week-links" aria-label="Trang thông báo người thay">
+            {% if replacement_page.has_previous %}<a href="{% querystring trang_phan_cong=replacement_page.previous_page_number %}">Trang trước</a>{% endif %}
+            <span>Trang {{ replacement_page.number }}/{{ replacement_page.paginator.num_pages }}</span>
+            {% if replacement_page.has_next %}<a href="{% querystring trang_phan_cong=replacement_page.next_page_number %}">Trang sau</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>
+<section class="panel" aria-labelledby="other-notice-queue-title">
+    <h2 id="other-notice-queue-title">Mất điều kiện, gỡ người và hủy ca chưa đọc ({{ other_page.paginator.count }})</h2>
+    <p>Thông báo của người đã bị gỡ không xác nhận thay cho người mới nhận ca.</p>
+    {% include "lichca/components/managed_shift_notice_rows.html" with rows=other_page %}
+    {% if other_page.has_other_pages %}
+        <nav class="week-links" aria-label="Trang thay đổi khác">
+            {% if other_page.has_previous %}<a href="{% querystring trang_khac=other_page.previous_page_number %}">Trang trước</a>{% endif %}
+            <span>Trang {{ other_page.number }}/{{ other_page.paginator.num_pages }}</span>
+            {% if other_page.has_next %}<a href="{% querystring trang_khac=other_page.next_page_number %}">Trang sau</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

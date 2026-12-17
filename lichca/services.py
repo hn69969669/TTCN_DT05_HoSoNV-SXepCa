@@ -1042,11 +1042,11 @@ def publish_shift(actor, shift_code, *, expected_state=None):
     shift.published_by = actor
     shift.published_at = timezone.now()
     shift.save(update_fields=["status", "published_by", "published_at"])
-    if pending:
-        ShiftEvent.objects.bulk_create([
-            ShiftEvent(shift=shift, assignment=row, kind=ShiftEvent.Kind.ASSIGNED, actor=actor, occurred_at=shift.published_at)
-            for row in pending
-        ])
+    for row in pending:
+        change = ShiftEvent.objects.create(
+            shift=shift, assignment=row, kind=ShiftEvent.Kind.ASSIGNED, actor=actor, occurred_at=shift.published_at,
+        )
+        record_shift_change(change, [row.employee_id])
     kind = ShiftEvent.Kind.REPUBLISHED if reopening else ShiftEvent.Kind.PUBLISHED
     ShiftEvent.objects.create(shift=shift, kind=kind, actor=actor, occurred_at=shift.published_at)
     return shift
