@@ -26,7 +26,7 @@ def seed_ca01(password=None):
 def make_hr(*branches, username="hr_cn01", password=None):
     user = get_user_model().objects.create_user(username=username, password=password)
     for branch in branches:
-        ManagerBranch.objects.create(user=user, branch=branch, role=ManagerBranch.Role.HR)
+        ManagerBranch.objects.create(user=user, branch=branch, role=ManagerBranch.Role.MANAGER)
     return user
 
 

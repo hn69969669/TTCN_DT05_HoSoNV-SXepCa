@@ -93,8 +93,6 @@ class ManagerBranch(models.Model):
     class Role(models.TextChoices):
         ADMIN = "ADMIN", "Quản trị hệ thống"
         MANAGER = "MANAGER", "Quản lý chi nhánh"
-        HR = "HR", "Nhân sự (tương thích cũ)"
-        OPERATIONS = "OPERATIONS", "Điều phối (tương thích cũ)"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT)
@@ -103,7 +101,7 @@ class ManagerBranch(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "branch"], name="uq_manager_branch"),
-            models.CheckConstraint(condition=Q(role__in=["ADMIN", "MANAGER", "HR", "OPERATIONS"]), name="ck_manager_branch_role"),
+            models.CheckConstraint(condition=Q(role__in=["ADMIN", "MANAGER"]), name="ck_manager_branch_role"),
         ]
 
 

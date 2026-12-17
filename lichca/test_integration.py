@@ -125,16 +125,16 @@ class SeedIdentityAndBranchTests(TestCase):
             call_command("add_branch", code=branch.code, name="Tên mới", manager=[manager.username], stdout=StringIO())
         self.assertEqual(ManagerBranch.objects.filter(branch=branch, user=manager, role=ManagerBranch.Role.MANAGER).count(), 1)
 
-    def test_add_branch_rolls_back_on_missing_account_or_existing_hr_role(self):
-        hr = get_user_model().objects.create_user(username="branch_hr")
-        branch = Branch.objects.create(code="CN-HR", name="Tên đang dùng")
-        ManagerBranch.objects.create(user=hr, branch=branch, role=ManagerBranch.Role.HR)
-        for users in ([hr.username], ["missing_user"]):
+    def test_add_branch_rolls_back_on_missing_account_or_existing_admin_role(self):
+        admin = get_user_model().objects.create_user(username="branch_business_admin")
+        branch = Branch.objects.create(code="CN-ADMIN", name="Tên đang dùng")
+        ManagerBranch.objects.create(user=admin, branch=branch, role=ManagerBranch.Role.ADMIN)
+        for users in ([admin.username], ["missing_user"]):
             with self.assertRaises(CommandError):
                 call_command("add_branch", code=branch.code, name="Không ghi", manager=users, stdout=StringIO())
             branch.refresh_from_db()
             self.assertEqual(branch.name, "Tên đang dùng")
-        self.assertEqual(ManagerBranch.objects.get(user=hr, branch=branch).role, ManagerBranch.Role.HR)
+        self.assertEqual(ManagerBranch.objects.get(user=admin, branch=branch).role, ManagerBranch.Role.ADMIN)
 
 
 class BothBranchUpgradeTests(TransactionTestCase):

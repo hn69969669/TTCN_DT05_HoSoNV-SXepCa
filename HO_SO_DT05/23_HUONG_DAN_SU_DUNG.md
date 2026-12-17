@@ -1,61 +1,70 @@
-# Hướng dẫn sử dụng DT05 · chuẩn tài liệu 20
+# Hướng dẫn sử dụng DT05
 
-Dùng sau khi migrate đến 0011 và mở `start_server.cmd`. Mọi màn hình dùng giờ **Europe/Berlin**. Đăng nhập tài khoản nghiệp vụ theo vai trò được cấp. Dữ liệu mẫu tháng 11/2026 dùng để tra cứu; thử phân công, công bố và đổi ca tại ngày hiện tại bằng ca tương lai.
+Dùng bản có đủ migration của đúng SHA đang chạy; xem [cài local/demo](../scripts/HUONG_DAN_IMPORT.md) hoặc [vận hành trên máy chủ](../scripts/TRIEN_KHAI_PRODUCTION.md). Ứng dụng hiển thị giờ theo **Europe/Berlin**. Các ca mẫu trong năm 2026 dùng để tra cứu; khi thử phân công, công bố hay đổi ca cần tạo ca tương lai với hồ sơ và dữ liệu nền phù hợp.
 
-## HR chuẩn bị hồ sơ
+## Ai sử dụng?
 
-1. Vào **Nhân sự**, mở hồ sơ và sửa ngày sinh, ngày vào làm, mốc làm thực phẩm lần đầu, chi nhánh chính và nơi được nhận ca. Thông tin chưa biết cần xác minh trước khi nhập. Đánh dấu lao động đêm khi có căn cứ; nhập căn cứ bằng nghề tương đương nếu được miễn LMHV.
+| Tác nhân | Công việc chính |
+|---|---|
+| **Admin nghiệp vụ** | Quản lý cấu hình toàn hệ thống và tài khoản nghiệp vụ. Không phải superuser và không tự cấp hoặc sửa Admin nghiệp vụ. |
+| **Quản lý chi nhánh** | Trong phạm vi được cấp: xếp ca, duyệt đổi ca/xin nghỉ/đăng ký ca mở, điều chỉnh hoặc hủy ca có lý do. Quản lý chi nhánh chính của nhân viên phụ trách hồ sơ, minh chứng và tuân thủ của người đó. |
+| **Nhân viên** | Xem lịch và hồ sơ của mình, báo bận, gửi minh chứng, xin nghỉ, đổi ca và đăng ký ca mở. |
+
+Superuser là tài khoản **kỹ thuật riêng** để cài đặt và quản trị, không phải tác nhân nghiệp vụ thứ tư. Không có vai trò HR, OPERATIONS hoặc quản lý vùng để cấp mới. Nếu cần một người theo dõi nhiều chi nhánh, chỉ cấp các chi nhánh được giao; không dùng chung tài khoản Admin hay superuser.
+
+## Quản lý chuẩn bị hồ sơ và dữ liệu tuân thủ
+
+1. Vào **Nhân sự**, mở hồ sơ và xác nhận ngày sinh, ngày vào làm, mốc làm thực phẩm lần đầu, chi nhánh chính và nơi được nhận ca. Thông tin chưa biết cần xác minh trước khi nhập. Ghi căn cứ lao động đêm hoặc bằng nghề tương đương khi có.
 2. Nhập **Minh chứng**. IfSG ban đầu cần đúng nguồn và ngày cấp; IfSG nhắc lại cần hồ sơ tham gia, hạn tối đa 24 tháng. LMHV theo căn cứ đào tạo. Gia hạn tạo bản mới để giữ lịch sử; giấy hiệu lực tương lai chưa thay giấy đang dùng.
-3. Vào **Hồ sơ chờ xác nhận**, mở yêu cầu nhân viên tự khai, kiểm dữ liệu/tệp rồi xác nhận hoặc trả lại có lý do. Chỉ HR chi nhánh gốc duyệt. Tệp là tùy chọn; duyệt sẽ kiểm lại các ca đã công bố.
-4. Vào **Lịch nền Chủ nhật**, chọn năm, ghi các ngày có/không làm ngoài ứng dụng đã xác nhận. Chưa biết để trống; thiếu dữ liệu vẫn bị chặn. Cần đủ các Chủ nhật trong kỳ làm việc liên quan.
-5. Từ chi tiết hồ sơ mở **Giờ làm và nghỉ bù**, nhập các mục trong bảng. Sau mỗi lần **Lưu và kiểm lại lịch**, tải lại để kiểm danh sách và tình trạng ca.
+3. Vào **Hồ sơ chờ xác nhận**, xem yêu cầu nhân viên tự khai và tệp (nếu có), rồi xác nhận hoặc trả lại có lý do. Đăng nhập bằng quản lý có quyền với **chi nhánh chính** của nhân viên. Biết nhân viên đang nhận ca ở chi nhánh khác không đồng nghĩa với quyền duyệt hồ sơ của họ.
+4. Vào **Lịch nền Chủ nhật**, chọn năm và ghi các ngày làm ngoài ứng dụng đã xác nhận. Chưa biết để chưa xác minh; không tự suy ra là nghỉ. Đủ dữ liệu cho kỳ liên quan trước khi xem khả năng xếp ca.
+5. Từ hồ sơ mở **Giờ làm và nghỉ bù**. Sau khi lưu, mở lại tình trạng các ca liên quan.
 
 | Mục | Cách nhập | Kết quả cần xem |
 |---|---|---|
-| Kỳ bình quân | Chọn 24 tuần/6 tháng, hoặc 4 tuần/1 tháng cho lao động đêm; đúng ngày đầu/cuối, xác nhận đủ khai báo giờ ngoài toàn kỳ và ghi căn cứ. Ví dụ 24 tuần: 23/11/2026–09/05/2027. | Ca trên 8 giờ chỉ được nhận khi kỳ bao phủ và bình quân đạt. Kỳ thiếu căn cứ/khai báo không mở trần. |
-| Giờ nơi khác | Nhập bắt đầu/kết thúc theo Berlin, nghỉ nội ca, bang nơi làm, có ngoại lệ nhà hàng hay không và nguồn khai báo đã kiểm. | Tham gia kiểm trùng, giờ, nghỉ, bình quân và nghỉ bù; có thể làm ca đã công bố chuyển sang cần xử lý. |
-| Bố trí nghỉ bù | Chọn loại, ngày nguồn, ngày nghỉ, khoảng nghỉ liên tục và căn cứ. Ví dụ Chủ nhật 06/12 → nghỉ 10/12 00:00 đến 11/12 11:00, ngày nghỉ 10/12. | Khoản chuyển **Đã bố trí bù**, lịch cá nhân có mã riêng; ca giao khoảng nghỉ bị chặn. |
+| Kỳ bình quân | Chọn 24 tuần/6 tháng, hoặc 4 tuần/1 tháng với lao động đêm; chọn đúng ngày và ghi căn cứ khai báo giờ ngoài. | Ca trên 8 giờ chỉ được nhận khi bình quân đạt và đủ căn cứ. |
+| Giờ nơi khác | Nhập bắt đầu/kết thúc theo Berlin, giờ nghỉ, bang và ngoại lệ nếu có, kèm nguồn đã kiểm. | Tham gia kiểm trùng, giờ làm, nghỉ và bình quân. Ca đã công bố có thể chuyển sang cần xử lý. |
+| Bố trí nghỉ bù | Chọn loại, ngày nguồn, ngày nghỉ, khoảng nghỉ liên tục và căn cứ. | Lịch cá nhân có mục nghỉ bù; ca xung đột bị chặn. |
 
-Chủ nhật cần bù trong 2 tuần, lễ ngày thường trong 8 tuần; khoảng nghỉ phải đủ 35 giờ và chứa trọn ngày nghỉ Berlin. REST12 cần ít nhất 12 giờ trong 4 tuần. Khoản còn trong hạn vẫn cần HR bố trí; quá hạn chưa đủ căn cứ sẽ chặn xếp lịch. Không dùng cùng một khoảng nghỉ để cấn hai khoản. Mở bản ghi trong danh sách để sửa/gỡ. Khi báo form cũ, tải lại và đối chiếu thay đổi của người khác.
+Chủ nhật cần bù trong 2 tuần, lễ ngày thường trong 8 tuần; khoảng nghỉ liên tục 35 giờ phải chứa trọn ngày nghỉ Berlin. Khoản REST12 cần ít nhất 12 giờ trong 4 tuần. Không dùng một khoảng nghỉ để cấn hai khoản. Khi báo biểu mẫu đã cũ, tải lại và đối chiếu thay đổi trước khi sửa tiếp.
 
-## HR cấu hình chi nhánh và mục riêng
+## Quản lý cấu hình chi nhánh và mục riêng
 
-Vào **Nhân sự → Chính sách chi nhánh**, rồi chọn chi nhánh. Chọn đúng bang, chỉ bật cờ lễ địa phương khi đúng nơi làm. Mặc định nghỉ giữa ca 11 giờ; bật theo dõi 10–11 giờ khi áp dụng ngoại lệ nhà hàng và có cơ chế bù 12 giờ. Tiệm bánh dùng khung đêm 22:00–05:00. Quỹ Chủ nhật 10 chỉ được lưu khi có căn cứ thỏa ước; hồ sơ nhân viên cũng cần căn cứ tương ứng.
+Vào **Nhân sự → Chính sách chi nhánh** và chọn chi nhánh được giao. Chọn đúng bang, chỉ bật cờ lễ địa phương khi đúng nơi làm. Mặc định nghỉ giữa ca 11 giờ; chỉ bật ngoại lệ nhà hàng khi có cơ chế bù 12 giờ. Tiệm bánh dùng khung đêm 22:00–05:00. Quỹ Chủ nhật 10 chỉ lưu khi có căn cứ thỏa ước; hồ sơ nhân viên cần căn cứ tương ứng.
 
-Thêm loại riêng bằng mã duy nhất, tên, nhóm, chi nhánh, yêu cầu hạn và các vị trí áp dụng. Không chọn vị trí thì chỉ theo dõi, chưa trở thành bắt buộc. Tắt **Đang áp dụng** để ngừng yêu cầu và giữ lịch sử. Ba mã chuẩn được bảo vệ. GIAY_BEP/PCCC cũ không còn bắt buộc mặc định.
+Khi thêm loại minh chứng riêng, chọn mã duy nhất, tên, nhóm, chi nhánh, yêu cầu hạn và vị trí áp dụng. Không chọn vị trí thì chỉ theo dõi, chưa là điều kiện bắt buộc. Có thể tắt **Đang áp dụng** để giữ lịch sử. Ba mã chuẩn được bảo vệ; GIAY_BEP/PCCC cũ không còn mặc định bắt buộc.
 
-Người 16–17 tuổi làm nhà hàng tới 22 giờ cần HR ghi căn cứ đã kiểm giới hạn ngày học và khoảng ngày được phép trong form sửa hồ sơ. Thiếu xác nhận hoặc ngoài khoảng đó giữ trần 20 giờ. Dưới 15 tuổi bị chặn trong luồng lao động thông thường.
+Người 16–17 tuổi làm nhà hàng đến 22 giờ chỉ khi quản lý hồ sơ ghi đủ căn cứ về ngày học và khoảng ngày được phép. Thiếu căn cứ hoặc ngoài khoảng đã xác nhận giữ trần 20 giờ. Dưới 15 tuổi không nhận qua luồng lao động thông thường.
 
-## Quản lý lập và công bố
+## Quản lý lập, công bố và điều chỉnh lịch
 
-1. Vào **Ca làm việc**, chọn tuần/chi nhánh. Dùng **Tạo ca** hoặc **Tạo ca tương tự**, nhập vị trí, giờ, nhu cầu và các đoạn nghỉ. Người lớn làm trên 6 giờ cần 30 phút nghỉ; trên 9 giờ cần 45 phút; dưới 18 tuổi dùng ngưỡng riêng.
-2. Mở ca, đọc ứng viên đủ/chưa đủ điều kiện, liên hệ trước khi thêm. Thiếu hồ sơ/ngày sinh/bang/giờ ngoài thì nhờ HR bổ sung. Thêm người rồi tải lại kiểm số đã xếp/cần.
-3. Đủ người chọn **Công bố**. Hệ thống kiểm lại toàn ca; thất bại giữ nháp và trả lý do. Lịch cá nhân chỉ xác nhận ca đã công bố.
-4. Ca tương lai mất điều kiện xuất hiện cần xử lý. HR có thể khôi phục trước khi người đó bị gỡ; hoặc quản lý gỡ người lỗi, chọn người thay và **Công bố cập nhật**. Người mới vẫn chờ tới bước này.
-5. Vào **Đăng ký ca mở**, chọn người hoặc từ chối có lý do. Sau khi chọn, mở ca để công bố cập nhật. Hết chỗ hoặc điều kiện đổi thì bị chặn, lịch được giữ.
+1. Vào **Ca làm việc**, chọn tuần/chi nhánh. Dùng **Tạo ca** hoặc **Tạo ca tương tự**, nhập vị trí, giờ, nhu cầu và các đoạn nghỉ. Người lớn làm trên 6 giờ cần 30 phút nghỉ, trên 9 giờ cần 45 phút; dưới 18 tuổi dùng ngưỡng riêng.
+2. Mở ca, xem ai đủ/chưa đủ điều kiện, liên hệ trước khi thêm. Nếu thiếu hồ sơ của nhân viên thuộc nơi khác, nhờ quản lý **chi nhánh chính** bổ sung. Tải lại để kiểm số người đã xếp và định biên.
+3. Khi đủ người, chọn **Công bố**. Hệ thống kiểm lại toàn ca; nếu chặn, ca không công bố và màn hình nêu lý do.
+4. Ca tương lai mất điều kiện xuất hiện cần xử lý. Yêu cầu cập nhật hồ sơ có căn cứ, hoặc gỡ người không hợp lệ, tìm người thay và **Công bố cập nhật**. Người mới vẫn chờ cho đến bước công bố.
+5. Với ca đã công bố thuộc chi nhánh được giao, dùng thao tác giảm định biên hoặc **Hủy ca** khi cần và nhập lý do. Trước khi xác nhận, kiểm lại người bị ảnh hưởng và nội dung sẽ hiển thị trên lịch cá nhân.
+6. Vào **Đăng ký ca mở**, chọn người hoặc từ chối có lý do. Chọn xong cần **Công bố cập nhật**. Hết chỗ hoặc điều kiện đã đổi thì đăng ký không tự chuyển thành phân công.
+7. Với ca nháp, **Xóa ca nháp** hiển thị người bị ảnh hưởng. Quay lại sẽ giữ nguyên; chỉ xóa khi xác nhận.
 
-Manager không duyệt hồ sơ tự khai và không giảm/hủy ca đã công bố. Với ca nháp, **Xóa ca nháp** hiển thị người bị ảnh hưởng; quay lại giữ nguyên, xác nhận mới xóa trong một giao dịch.
-
-## Điều phối vận hành
-
-Danh sách **Nhân sự** hiển thị thông tin phục vụ điều phối của người được bố trí làm việc tại các chi nhánh được giao. Để hủy ca tương lai đã công bố, mở chi tiết ca, chọn **Hủy ca** và nhập lý do vận hành. Hệ thống lưu lịch sử và hiển thị thông báo trên lịch cá nhân. Để giảm định biên sau khi gỡ phân công không hợp lệ, nhập số người mới và lý do trên ca đang mở, rồi công bố cập nhật.
+Nếu quản lý có hồ sơ nhân viên đồng thời, họ không tự duyệt minh chứng, đơn nghỉ, đổi ca hay đăng ký ca mở của mình. Chuyển cho người có thẩm quyền khác trong phạm vi; không dùng superuser để duyệt thay.
 
 ## Nhân viên
 
-- **Lịch của tôi:** chọn tuần để xem ca đã xác nhận, thông báo bị gỡ/hủy và nghỉ bù. Mục **Nghỉ cần bù** là các khoản cần phối hợp HR bố trí.
-- **Hồ sơ của tôi:** sửa điện thoại/email, gửi giấy tờ/đào tạo hoặc gia hạn. Tệp PDF/JPG/PNG tối đa 5 MB là tùy chọn. Yêu cầu chờ chưa thay minh chứng đã xác minh; HR trả lại thì sửa và gửi lại.
-- **Đổi ca:** bật **Sẵn sàng đổi** cho ca của mình, chọn ca cùng chi nhánh được đối tác chia sẻ. Gửi → chờ đối tác; đồng ý → chờ quản lý; duyệt thành công mới đổi cả hai lịch. Từ chối giữ lịch.
-- **Ca mở:** chọn **Đăng ký nhận ca**. **Chờ quản lý** chưa phải được nhận; **Đã được chọn · Chờ công bố cập nhật** vẫn cần chờ. Sau công bố kiểm lại lịch tuần.
+- **Lịch của tôi:** chọn tuần để xem ca đã xác nhận, ngày nghỉ bù và thông báo gỡ/hủy. Nếu lịch không khớp thông tin quản lý đã báo, xác nhận với quản lý trước khi đi làm.
+- **Hồ sơ của tôi:** sửa điện thoại/email, gửi chứng từ hoặc gia hạn. PDF/JPG/PNG tối đa 5 MB là tùy chọn. Hồ sơ đang chờ không thay minh chứng đã xác minh; nếu bị trả lại, đọc lý do rồi gửi lại.
+- **Báo bận và xin nghỉ:** nộp lịch bận đúng tuần; với ca đã được phân công, gửi đơn xin nghỉ rồi xem trạng thái. Đơn đang chờ chưa thay đổi lịch.
+- **Đổi ca:** bật **Sẵn sàng đổi** với ca của mình, chọn ca cùng chi nhánh được chia sẻ. Gửi để chờ đối tác đồng ý, sau đó chờ quản lý duyệt. Chỉ khi duyệt thành công mới đổi cả hai lịch.
+- **Ca mở:** chọn **Đăng ký nhận ca**. Được chọn vẫn cần chờ **Công bố cập nhật**; sau đó kiểm lại lịch tuần.
 
-## Cấp quyền trên máy mới
+## Cấp tài khoản và nâng cấp từ bản cũ
 
-Quản trị kỹ thuật tạo tài khoản nghiệp vụ không staff/superuser trước, rồi cấp phạm vi. Thay tên mẫu bằng tài khoản local thật; tài khoản `tai_khoan_cai_dat` phải là superuser riêng.
+Tạo tài khoản nghiệp vụ không có quyền staff/superuser. Dùng **Quản lý tài khoản** để gắn hồ sơ nhân viên hoặc thiết lập phạm vi quản lý; superuser cài đặt riêng mới cấp/sửa Admin nghiệp vụ. Không gắn hồ sơ nhân viên hay chi nhánh cho tài khoản kỹ thuật đó.
 
-```powershell
-.\.venv\Scripts\python.exe manage.py configure_account --actor tai_khoan_cai_dat --username dieu_phoi --branches CN01 CN02 --role OPERATIONS
-.\.venv\Scripts\python.exe manage.py configure_account --actor tai_khoan_cai_dat --username nhan_su --branches CN01 --role HR
-.\.venv\Scripts\python.exe manage.py configure_account --actor tai_khoan_cai_dat --username quan_ly --branches CN01 --role MANAGER
-.\.venv\Scripts\python.exe manage.py configure_account --actor tai_khoan_cai_dat --username nhan_vien --employee NV01
-```
+Tại máy quản trị, cũng có thể dùng lệnh sau với tài khoản nghiệp vụ và mã đã tồn tại:
 
-Lệnh `--branches` đặt toàn bộ phạm vi, không cộng thêm vào giá trị cũ. Dùng tài khoản HR và quản lý riêng để kiểm quyền rõ ràng. Mật khẩu, `.env` và tệp hồ sơ giữ trên máy, không đưa vào Git.
+    .\.venv\Scripts\python.exe manage.py configure_account --actor tai_khoan_cai_dat --username quan_ly --branches CN01
+    .\.venv\Scripts\python.exe manage.py configure_account --actor tai_khoan_cai_dat --username nhan_vien --employee NV01
+
+Tham số --branches thay toàn bộ danh sách chi nhánh hiện có, không cộng dồn. Không dùng lệnh tạo vai trò HR hoặc OPERATIONS.
+
+Khi nâng từ bản cũ, các liên kết HR/OPERATIONS chuyển thành **quản lý tại đúng chi nhánh cũ**; không thêm chi nhánh, không đổi Admin, nhân viên hay mật khẩu. Vai trò quản lý gộp cả hồ sơ và lịch, vì vậy cần rà lại từng người còn được giao phạm vi đó trước khi mở hệ thống. Nếu nhà hàng chưa sẵn sàng giao cả hai nhóm trách nhiệm, dừng tại bước duyệt quyền thay vì đưa nâng cấp vào vận hành. Nếu phải quay về mô hình cũ, phục hồi từ bộ sao lưu trước migration; lệnh migrate ngược không suy ra được nhãn HR/OPERATIONS ban đầu. Không sửa tay bảng phân quyền hoặc nạp mẫu để chuyển vai trò.

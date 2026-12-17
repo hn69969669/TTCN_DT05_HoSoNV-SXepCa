@@ -35,9 +35,9 @@ class PublishedAdjustmentTests(TestCase):
         cls.other_hr = make_hr(cls.branch2, username="hr_cn02")
         cls.other_manager = users.create_user("manager_cn02")
         ManagerBranch.objects.create(user=cls.other_manager, branch=cls.branch2)
-        cls.ops = users.create_user("area_ops")
+        cls.area_manager = users.create_user("area_manager")
         for branch in (cls.shift.branch, cls.branch2):
-            ManagerBranch.objects.create(user=cls.ops, branch=branch, role=ManagerBranch.Role.OPERATIONS)
+            ManagerBranch.objects.create(user=cls.area_manager, branch=branch, role=ManagerBranch.Role.MANAGER)
         for code in ("NV01", "NV04", "NV05"):
             Employee.objects.filter(code=code).update(user=users.create_user("worker_" + code.lower()))
 
@@ -115,7 +115,7 @@ class PublishedAdjustmentTests(TestCase):
         self.assertEqual(self.shift.events.get(kind=ShiftEvent.Kind.REPUBLISHED).actor_id, self.manager.pk)
 
     def test_reduce_requires_a_reason_and_republication(self):
-        self.client.force_login(self.ops)
+        self.client.force_login(self.area_manager)
         self.block_victim()
         token = self.token()
         response = self.client.post(self.adjust, {"action": "reduce", "expected_state": token, "required_count": 1, "reason": "Có thể vận hành một người"})
@@ -127,7 +127,7 @@ class PublishedAdjustmentTests(TestCase):
         self.shift.refresh_from_db()
         self.assertEqual((self.shift.required_count, self.shift.status), (1, Shift.Status.OPEN))
         event = self.shift.events.get(kind=ShiftEvent.Kind.REDUCED)
-        self.assertEqual((event.previous_count, event.new_count, event.actor_id), (2, 1, self.ops.pk))
+        self.assertEqual((event.previous_count, event.new_count, event.actor_id), (2, 1, self.area_manager.pk))
         self.assertEqual(self.client.post(self.publish, {"expected_state": self.token()}).status_code, 302)
         self.shift.refresh_from_db()
         self.assertEqual(self.shift.status, Shift.Status.PUBLISHED)
@@ -138,28 +138,28 @@ class PublishedAdjustmentTests(TestCase):
         for actor in (self.other_hr, self.other_manager, Employee.objects.get(code="NV01").user):
             self.client.force_login(actor)
             self.assertEqual(self.client.post(self.adjust, data).status_code, 404)
-        self.client.force_login(self.ops)
+        self.client.force_login(self.area_manager)
         csrf_client = Client(enforce_csrf_checks=True)
-        csrf_client.force_login(self.ops)
+        csrf_client.force_login(self.area_manager)
         self.assertEqual(csrf_client.post(self.adjust, data).status_code, 403)
         self.assertEqual(self.client.post(self.adjust, data).status_code, 302)
         self.shift.refresh_from_db()
         self.assertEqual(self.shift.status, Shift.Status.CANCELLED)
         self.assertEqual(self.shift.assignment_set.count(), 2)
-        self.assertEqual(self.shift.events.get(kind=ShiftEvent.Kind.CANCELLED).actor_id, self.ops.pk)
+        self.assertEqual(self.shift.events.get(kind=ShiftEvent.Kind.CANCELLED).actor_id, self.area_manager.pk)
         self.assertContains(self.personal("NV05"), "Ca đã hủy")
         self.assertContains(self.client.post(self.publish), "Ca đã hủy và không thể công bố lại")
 
         revise_expiry(self.hr, "NV01", date(2026, 12, 31))
         other = Shift.objects.get(code="CA02")
-        self.assertEqual(assign_employee(self.ops, other.code, "NV01")[1], 1)
+        self.assertEqual(assign_employee(self.area_manager, other.code, "NV01")[1], 1)
         self.assertEqual(self.shift.events.filter(kind=ShiftEvent.Kind.CANCELLED).count(), 1)
 
-    def test_operations_can_cancel_a_fully_staffed_future_shift(self):
+    def test_scoped_manager_can_cancel_a_fully_staffed_future_shift(self):
         # Trong mô hình 3 tác nhân, Quản lý chi nhánh có quyền hủy ca đã công bố; Quản lý chi nhánh khác bị chặn.
         self.client.force_login(self.other_manager)
         self.assertEqual(self.client.get(self.detail).status_code, 404)
-        self.client.force_login(self.ops)
+        self.client.force_login(self.area_manager)
         detail = self.client.get(self.detail)
         self.assertContains(detail, "Xác nhận hủy ca")
         self.assertNotContains(detail, "Lưu định biên mới")
@@ -173,7 +173,7 @@ class PublishedAdjustmentTests(TestCase):
         self.assertEqual(self.shift.status, Shift.Status.PUBLISHED)
         self.assertFalse(self.shift.events.filter(kind=ShiftEvent.Kind.CANCELLED).exists())
 
-        self.client.force_login(self.ops)
+        self.client.force_login(self.area_manager)
         self.assertRedirects(self.client.post(self.adjust, data), self.detail)
         self.shift.refresh_from_db()
         self.assertEqual(self.shift.status, Shift.Status.CANCELLED)
@@ -181,8 +181,8 @@ class PublishedAdjustmentTests(TestCase):
         self.assertContains(self.personal("NV01"), "Ca đã hủy")
         self.assertNotContains(self.client.get(self.detail), "Xác nhận hủy ca")
 
-    def test_operations_directory_lists_only_workers_in_assigned_branches_without_proof(self):
-        self.ops.managerbranch_set.filter(branch=self.branch2).delete()
+    def test_manager_directory_does_not_include_workers_outside_assigned_branches(self):
+        self.area_manager.managerbranch_set.filter(branch=self.branch2).delete()
         employee = Employee.objects.get(code="NV01")
         outside = Employee.objects.create(
             code="OUTSIDE-CN02", display_name="Nhân viên ngoài phạm vi", home_branch=self.branch2,
@@ -194,7 +194,7 @@ class PublishedAdjustmentTests(TestCase):
         ).values_list("code", flat=True))
         self.assertIn(employee.code, expected)
 
-        self.client.force_login(self.ops)
+        self.client.force_login(self.area_manager)
         response = self.client.get(reverse("lichca:employee_list"))
         self.assertIn(employee.code, {row.code for row in response.context["employees"]})
         self.assertNotContains(response, outside.code)
@@ -229,7 +229,7 @@ class PublishedAdjustmentTests(TestCase):
         self.client.force_login(self.other_manager)
         self.assertNotContains(self.client.get(list_url), self.shift.code)
 
-    def test_operations_cannot_see_proof_and_only_hr_of_the_home_branch_updates(self):
+    def test_other_branch_managers_cannot_read_or_edit_employee_evidence(self):
         evidence = Evidence.objects.get(reference="NV01-GIAY_BEP")
         evidence_url = reverse("lichca:evidence_edit", args=[evidence.employee_id, evidence.pk])
         for actor in (self.other_hr, self.other_manager):
@@ -239,7 +239,7 @@ class PublishedAdjustmentTests(TestCase):
             with self.assertRaises(PermissionDenied):
                 revise_expiry(actor, "NV01", date(2026, 11, 22))
         self.block_victim()
-        self.client.force_login(self.ops)
+        self.client.force_login(self.area_manager)
         response = self.client.get(self.detail)
         self.assertEqual(response.status_code, 200)
 

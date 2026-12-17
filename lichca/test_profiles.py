@@ -246,7 +246,7 @@ class ProfileRuleTests(TestCase):
         self.assertEqual(original.valid_until, date(2026, 11, 22))
 
     def test_web_startup_keeps_profile_and_evidence_changes_after_home_branch_transfer(self):
-        ManagerBranch.objects.create(user=self.hr, branch=self.cn02, role=ManagerBranch.Role.HR)
+        ManagerBranch.objects.create(user=self.hr, branch=self.cn02, role=ManagerBranch.Role.MANAGER)
         nv01 = Employee.objects.get(code="NV01")
         detail = reverse("lichca:employee_detail", args=[nv01.pk])
         edit = reverse("lichca:employee_edit", args=[nv01.pk])

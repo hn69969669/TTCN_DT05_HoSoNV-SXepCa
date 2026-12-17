@@ -48,18 +48,8 @@ def managed_branches(user):
         return Branch.objects.all()
     return _branches_for(
         user,
-        (ManagerBranch.Role.MANAGER, ManagerBranch.Role.HR, ManagerBranch.Role.OPERATIONS),
+        (ManagerBranch.Role.MANAGER,),
     )
-
-
-def hr_branches(user):
-    """Trong mô hình 3 tác nhân, Quản lý chi nhánh quản lý luôn hồ sơ & tuân thủ của chi nhánh mình."""
-    return managed_branches(user)
-
-
-def operations_branches(user):
-    """Trong mô hình 3 tác nhân, Quản lý chi nhánh có quyền giảm định biên và hủy ca đã công bố."""
-    return managed_branches(user)
 
 
 def admin_or_managed_branches(user):
@@ -73,27 +63,19 @@ def managed_shifts(user):
     return Shift.objects.filter(branch__in=managed_branches(user))
 
 
-def review_branches(user):
-    return managed_branches(user)
-
-
 def managed_profiles(user):
     if is_admin(user):
         return Employee.objects.all()
     return Employee.objects.filter(home_branch__in=managed_branches(user))
 
 
-def hr_profiles(user):
-    return managed_profiles(user)
-
-
 def reviewable_submissions(user):
-    return EvidenceSubmission.objects.filter(employee__in=hr_profiles(user))
+    return EvidenceSubmission.objects.filter(employee__in=managed_profiles(user))
 
 
 def visible_submissions(user):
     return EvidenceSubmission.objects.filter(
-        Q(employee__user_id=user.pk) | Q(employee__in=hr_profiles(user)),
+        Q(employee__user_id=user.pk) | Q(employee__in=managed_profiles(user)),
     ) if user and user.is_active else EvidenceSubmission.objects.none()
 
 

@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .access import admin_or_managed_branches, hr_branches, hr_profiles, managed_branches, managed_shifts
+from .access import admin_or_managed_branches, managed_branches, managed_profiles, managed_shifts
 from .compliance_services import (
     RECORDS, branch_token, catalog_token, claim_open_shift, decide_open_claim,
     record_token, save_branch_policy, save_custom_type, save_record,
@@ -63,7 +63,7 @@ TITLES = {"average": "Kỳ bình quân giờ làm", "external": "Giờ làm ngo�
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def employee_compliance(request, employee_id):
-    employee = get_object_or_404(hr_profiles(request.user), pk=employee_id)
+    employee = get_object_or_404(managed_profiles(request.user), pk=employee_id)
     kind = request.POST.get("record_kind") if request.method == "POST" else request.GET.get("kind", "average")
     if kind not in RECORDS:
         raise PermissionDenied

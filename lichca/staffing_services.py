@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Prefetch
 from django.utils import timezone
 
-from .access import operations_branches
+from .access import managed_branches
 from .legal_rules import work_intervals
 from .models import Assignment, Shift, StaffingFloor
 from .schedule_lock import lock_schedule
@@ -16,7 +16,7 @@ from .schedule_lock import lock_schedule
 @transaction.atomic
 def save_staffing_floor(actor, shift, minimum):
     lock_schedule()
-    if not operations_branches(actor).filter(pk=shift.branch_id).exists():
+    if not managed_branches(actor).filter(pk=shift.branch_id).exists():
         raise PermissionDenied
     if type(minimum) is not int or not 0 <= minimum <= 32767:
         raise ValidationError("Số người trực tối thiểu không hợp lệ.")
@@ -93,7 +93,7 @@ def _on_duty_assignments():
 
 def planned_coverage_report(actor, branch_id, start_at, end_at):
     """Read-only projection from recorded assignments within a bounded Berlin date range."""
-    if not operations_branches(actor).filter(pk=branch_id).exists():
+    if not managed_branches(actor).filter(pk=branch_id).exists():
         raise PermissionDenied
     if not timezone.is_aware(start_at) or not timezone.is_aware(end_at):
         raise ValidationError("Khoảng xem cần có múi giờ.")

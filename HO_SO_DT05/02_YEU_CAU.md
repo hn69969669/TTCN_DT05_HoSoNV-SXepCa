@@ -1,5 +1,7 @@
 # Đặc tả yêu cầu DT05 · chuẩn tài liệu 20
 
+> **Lưu ý bản hiện hành:** Phần phân quyền bên dưới ghi lại đặc tả ngày 04/12/2026. Từ migration 0018, HR và OPERATIONS không còn là tài khoản riêng; Quản lý chi nhánh đảm nhiệm các công việc đó trong phạm vi được giao, còn Quản trị hệ thống nghiệp vụ tách khỏi tài khoản cài đặt kỹ thuật. Xem [hướng dẫn phân quyền hiện hành](23_HUONG_DAN_SU_DUNG.md).
+
 Ngày 04/12/2026, chủ dự án yêu cầu lấy [tài liệu 20](20_TRI_THUC_XAC_THUC_VA_CA_HOI_CON_MO.md) làm chuẩn mới và triển khai đầy đủ. Các quyết định Q1–Q6 dưới đây đã chốt về phạm vi; không hỏi lại phạm vi 8 h/11 h hoặc giấy bếp nội bộ của bản cũ. Đánh giá học phần, chữ ký người hướng dẫn và kiểm thử độc lập trên máy Chung vẫn ghi theo minh chứng thực tế tại [phiếu 05](05_XAC_NHAN_M2.md). [Bản triển khai](22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Hướng dẫn sử dụng](23_HUONG_DAN_SU_DUNG.md).
 
 ## Quy trình và quyền

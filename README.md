@@ -135,10 +135,13 @@ Ngày 27/11 bổ sung chặn ghi đè hồ sơ và minh chứng từ form cũ, g
 
 ## Tài khoản nghiệp vụ và lịch Chủ nhật
 
+DT05 có **3 tác nhân nghiệp vụ**: Admin nghiệp vụ, Quản lý chi nhánh và Nhân viên. Không cấp HR, OPERATIONS hay quản lý vùng. Các mô tả phân quyền cũ trong báo cáo ghi ngày tiếp tục được giữ như chứng cứ lịch sử. Xem [hướng dẫn sử dụng theo vai trò](HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md).
+
 - **Tài khoản cài đặt:** dùng superuser riêng do người vận hành thiết lập, không gắn hồ sơ nhân viên hay vai trò chi nhánh. Trong ứng dụng chỉ vào **Quản lý tài khoản** để cấp hoặc sửa Admin nghiệp vụ; quyền kỹ thuật vẫn được quản lý riêng trong Django Admin.
 - **Admin nghiệp vụ:** có phạm vi toàn hệ thống để quản lý cấu hình và tài khoản nhân viên/quản lý, nhưng không có `is_staff` hay `is_superuser` và không thể cấp/sửa Admin nghiệp vụ. Màn quản lý tài khoản không sửa tài khoản kỹ thuật.
-- **Quản lý và nhân viên:** giữ phạm vi theo chi nhánh và hồ sơ. Nếu một quản lý có hồ sơ nhân viên, người có thẩm quyền khác phải xử lý minh chứng, đơn nghỉ, đăng ký ca mở và đổi ca liên quan đến họ. Quy tắc áp dụng cả khi ghi minh chứng xác minh trực tiếp.
-- **Nâng cấp từ bản cũ:** kiểm lại những tài khoản từng được cấp đồng thời quyền Django và vai trò nghiệp vụ. Bản nâng cấp không tự cấp, gỡ quyền hoặc đổi mật khẩu các tài khoản đó. Xác nhận đã có tài khoản cài đặt riêng rồi tách tài khoản nghiệp vụ theo danh sách đã duyệt trước khi đưa vào vận hành.
+- **Quản lý chi nhánh:** quản lý lịch, đơn nghỉ, đổi ca, ca mở và điều chỉnh ca trong phạm vi được giao; xác minh hồ sơ ở chi nhánh chính của nhân viên. Có thể cấp nhiều chi nhánh cụ thể mà không cần thêm vai trò cấp vùng.
+- **Nhân viên:** xem và cập nhật hồ sơ/lịch của mình theo quyền. Nếu một quản lý kiêm hồ sơ nhân viên, họ không tự duyệt minh chứng, đơn nghỉ, đăng ký ca mở hoặc đổi ca của mình.
+- **Nâng cấp từ bản cũ:** migration 0018 chuyển HR/OPERATIONS thành MANAGER ngay tại chi nhánh đã gắn, không mở thêm phạm vi hay đổi mật khẩu. Rà lại danh sách được giao cả hai nhóm công việc trước khi chạy thật. Chụp bản sao trước đổi schema và danh sách quyền cũ: chạy migration ngược không tự phục hồi được nhãn HR/OPERATIONS đã gộp. Kiểm và tách tài khoản kỹ thuật từng kiêm vai trò nghiệp vụ; migration không tự thay quyền Django.
 
 Ngoài giao diện, quản trị kỹ thuật có thể tạo tài khoản nhân viên/quản lý trong **Người sử dụng** của Django Admin, để tắt `is_staff` và `is_superuser`, rồi dùng lệnh sau để gắn hồ sơ hoặc đặt toàn bộ phạm vi chi nhánh:
 

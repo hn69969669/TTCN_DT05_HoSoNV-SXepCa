@@ -12,7 +12,7 @@ from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
 from .access import (
-    employees_at, hr_branches, hr_profiles, is_technical_superuser, managed_branches, managed_profiles,
+    employees_at, is_technical_superuser, managed_branches, managed_profiles,
     managed_shifts, require_independent_reviewer,
 )
 from .availability_services import availability_conflicts, slots_for_work_intervals
@@ -351,7 +351,7 @@ def _lock_managed_shift(actor, shift_code):
 
 def _managed_employee_for_write(actor, employee_id):
     try:
-        return hr_profiles(actor).get(pk=employee_id)
+        return managed_profiles(actor).get(pk=employee_id)
     except Employee.DoesNotExist as error:
         raise PermissionDenied from error
 
@@ -385,7 +385,7 @@ def save_employee(actor, *, code, display_name, home_branch, started_on, active,
                   minor_evening_from=_UNSET, minor_evening_until=_UNSET, minor_evening_reference=_UNSET):
     """Save a profile and its eligible branches in one schedule transaction."""
     lock_schedule()
-    if not hr_branches(actor).filter(pk=home_branch.pk).exists():
+    if not managed_branches(actor).filter(pk=home_branch.pk).exists():
         raise PermissionDenied
 
     employee = Employee(code=code) if employee_id is None else _managed_employee_for_write(actor, employee_id)
@@ -955,9 +955,8 @@ def adjust_published_shift(actor, shift_code, *, action, expected_state, assignm
     if action not in {"reduce", "cancel"} or not 1 <= len(reason) <= 500:
         raise ValidationError("Chọn thao tác hợp lệ và ghi lý do từ 1 đến 500 ký tự.")
 
-    from .access import operations_branches
-    if not operations_branches(actor).filter(pk=shift.branch_id).exists():
-        raise PermissionDenied("Chỉ Điều phối có quyền giảm định biên hoặc hủy ca đã công bố.")
+    if not managed_branches(actor).filter(pk=shift.branch_id).exists():
+        raise PermissionDenied("Bạn không có quyền giảm định biên hoặc hủy ca đã công bố tại chi nhánh này.")
     if action == "reduce":
         if (shift.status != Shift.Status.OPEN or type(required_count) is not int
                 or not max(1, len(roster)) <= required_count < shift.required_count):

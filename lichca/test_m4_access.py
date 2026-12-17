@@ -25,18 +25,14 @@ class CombinedRoleSwapAccessTests(TestCase):
         return ManagerBranch.objects.create(user=user, branch=self.other_branch)
 
     def test_sender_can_read_own_request_with_role_at_another_branch(self):
-        membership = self.add_other_role(self.sender)
+        self.add_other_role(self.sender)
         self.client.force_login(self.sender)
-        for role in (ManagerBranch.Role.MANAGER, ManagerBranch.Role.OPERATIONS):
-            with self.subTest(role=role):
-                membership.role = role
-                membership.save(update_fields=["role"])
-                response = self.client.get(self.detail)
-                self.assertEqual(response.status_code, 200)
-                self.assertFalse(response.context["manager"])
-                self.assertFalse(response.context["can_respond"])
-                denied = self.client.post(reverse("lichca:swap_decide", args=[self.swap.pk]), {"action": "approve"})
-                self.assertEqual(denied.status_code, 404)
+        response = self.client.get(self.detail)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["manager"])
+        self.assertFalse(response.context["can_respond"])
+        denied = self.client.post(reverse("lichca:swap_decide", args=[self.swap.pk]), {"action": "approve"})
+        self.assertEqual(denied.status_code, 404)
         self.swap.refresh_from_db()
         self.assertEqual(self.swap.status, SwapRequest.Status.WAITING_PARTNER)
 

@@ -1,4 +1,4 @@
-from .access import hr_branches, is_admin, is_technical_superuser, managed_branches
+from .access import is_admin, is_technical_superuser, managed_branches
 from .models import Employee, EmployeeNotification
 
 
@@ -30,6 +30,6 @@ def schedule_navigation(request):
         "can_manage_shifts": can_manage,
         "can_manage_hr": can_manage,
         "has_employee_profile": has_employee_profile,
-        "can_review_evidence": hr_branches(user).exists(),
+        "can_review_evidence": can_manage,
         "unread_availability_notes": unread_notes,
     }

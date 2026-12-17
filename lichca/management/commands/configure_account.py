@@ -16,7 +16,7 @@ class Command(BaseCommand):
         scope.add_argument("--employee", help="Mã hồ sơ cần gắn. Không thay liên kết đã có của người khác.")
         scope.add_argument("--branches", nargs="*", help="Toàn bộ mã chi nhánh được quản lý; để trống để thu hồi hết.")
         parser.add_argument("--role", choices=ManagerBranch.Role.values, default=ManagerBranch.Role.MANAGER,
-                            help="Vai trò khi cấp phạm vi: quản lý chi nhánh, Nhân sự hoặc điều phối vận hành.")
+                            help="Vai trò: MANAGER (quản lý các chi nhánh được giao) hoặc ADMIN (quản trị nghiệp vụ).")
 
     def handle(self, *args, **options):
         try:

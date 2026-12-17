@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from .access import employees_at, hr_branches, hr_profiles, managed_shifts, require_independent_reviewer
+from .access import employees_at, managed_branches, managed_profiles, managed_shifts, require_independent_reviewer
 from .models import AveragingPeriod, Branch, CompensationDebt, EvidenceType, ExternalWork, OpenShiftClaim, PositionRequirement, ProtectedRest, Shift
 from .schedule_lock import lock_schedule
 
@@ -42,7 +42,7 @@ def verify_state(token, current):
 def save_record(actor, employee_id, kind, data, *, expected_state, record_id=None, delete=False):
     from .services import _refresh_published_assignments
     lock_schedule()
-    employee = hr_profiles(actor).filter(pk=employee_id).first()
+    employee = managed_profiles(actor).filter(pk=employee_id).first()
     if employee is None or kind not in RECORDS:
         raise PermissionDenied
     verify_state(expected_state, snapshot(employee))
@@ -88,7 +88,7 @@ def branch_token(branch):
 def save_branch_policy(actor, branch_id, data, *, expected_state):
     from .services import _refresh_published_assignments
     lock_schedule()
-    branch = hr_branches(actor).filter(pk=branch_id).first()
+    branch = managed_branches(actor).filter(pk=branch_id).first()
     if branch is None:
         raise PermissionDenied
     verify_state(expected_state, branch_state(branch))
@@ -104,8 +104,8 @@ def save_branch_policy(actor, branch_id, data, *, expected_state):
 
 
 def catalog_state(actor):
-    rows = list(EvidenceType.objects.filter(branch__in=hr_branches(actor)).order_by("pk").values())
-    requirements = list(PositionRequirement.objects.filter(evidence_type__branch__in=hr_branches(actor)).order_by("pk").values())
+    rows = list(EvidenceType.objects.filter(branch__in=managed_branches(actor)).order_by("pk").values())
+    requirements = list(PositionRequirement.objects.filter(evidence_type__branch__in=managed_branches(actor)).order_by("pk").values())
     return json.loads(json.dumps({"rows": rows, "requirements": requirements}, default=str, sort_keys=True))
 
 
@@ -119,12 +119,12 @@ def save_custom_type(actor, data, positions, *, expected_state, type_id=None):
     lock_schedule()
     verify_state(expected_state, catalog_state(actor))
     branch = data.get("branch")
-    if branch is None or not hr_branches(actor).filter(pk=branch.pk).exists():
+    if branch is None or not managed_branches(actor).filter(pk=branch.pk).exists():
         raise PermissionDenied
     if type_id is None:
         record = EvidenceType(is_custom=True)
     else:
-        record = EvidenceType.objects.filter(pk=type_id, is_custom=True, branch__in=hr_branches(actor)).first()
+        record = EvidenceType.objects.filter(pk=type_id, is_custom=True, branch__in=managed_branches(actor)).first()
         if record is None:
             raise PermissionDenied
     if data.get("code") in {"IFSG_DAU", "IFSG_NHAC", "LMHV_SCHULUNG"}:

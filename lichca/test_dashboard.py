@@ -27,7 +27,7 @@ class DashboardAndEvidenceAlertTests(TestCase):
         self.nv02.user = self.user_nv02
         self.nv02.save(update_fields=["user"])
         self.hr = User.objects.create_user(username="hr_cn01_dash")
-        ManagerBranch.objects.create(user=self.hr, branch=Branch.objects.get(code="CN01"), role=ManagerBranch.Role.HR)
+        ManagerBranch.objects.create(user=self.hr, branch=Branch.objects.get(code="CN01"), role=ManagerBranch.Role.MANAGER)
 
     def test_manager_and_employee_see_scoped_evidence_alerts_until_renewed(self):
         mgr_client = Client()

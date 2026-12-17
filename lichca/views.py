@@ -15,7 +15,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .access import employees_at, hr_branches, hr_profiles, is_admin, managed_branches, managed_profiles, managed_shifts, operations_branches, review_branches, reviewable_submissions
+from .access import employees_at, is_admin, managed_branches, managed_profiles, managed_shifts, reviewable_submissions
 from .forms import (
     WEEK, AssignmentForm, BranchScheduleForm, EmployeeForm, EvidenceForm, RemoveAssignmentForm, ScheduleWeekForm,
     ShiftAdjustmentForm, ShiftBreakFormSet, ShiftCreateForm, ShiftEditForm, ShiftScheduleForm, SundayBaselineForm, SundayYearForm,
@@ -59,7 +59,7 @@ def home(request):
                 "custom_evidence_count": EvidenceType.objects.filter(is_custom=True).count(),
             }
         pending_profiles = reviewable_submissions(request.user).filter(status=EvidenceSubmission.Status.PENDING)
-        if hr_branches(request.user).exists():
+        if managed_branches(request.user).exists():
             context["review_dashboard"] = {
                 "pending_count": pending_profiles.count(),
                 "pending": pending_profiles.select_related("employee__home_branch", "evidence_type")[:5],
@@ -555,7 +555,7 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
     can_adjust = shift.start_at > now and shift.status in (Shift.Status.PUBLISHED, Shift.Status.OPEN)
     can_reduce_or_cancel = (
         shift.start_at > now and shift.status in (Shift.Status.OPEN, Shift.Status.PUBLISHED)
-        and operations_branches(request.user).filter(pk=shift.branch_id).exists()
+        and managed_branches(request.user).filter(pk=shift.branch_id).exists()
     )
     events = shift.events.select_related("assignment__employee", "actor").order_by("-pk")
     revision = events.values_list("pk", flat=True).first()
@@ -574,7 +574,7 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
             evaluation = evaluate_assignment(employee, shift)
             issues = list(visible_assignment_issues(request.user, evaluation.issues))
             links = []
-            if hr_profiles(request.user).filter(pk=employee.pk).exists():
+            if managed_profiles(request.user).filter(pk=employee.pk).exists():
                 params = urlencode({"next": detail_url})
                 links.append(("Bổ sung hồ sơ", reverse("lichca:employee_detail", args=[employee.pk]) + "?" + params))
                 for issue in issues:
@@ -592,7 +592,7 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
                       if issue.code == "SUNDAY_DATA_MISSING"}
     baseline_links = [
         {"employee": employee, "year": missing_sundays[employee.code]}
-        for employee in hr_profiles(request.user).filter(code__in=missing_sundays)
+        for employee in managed_profiles(request.user).filter(code__in=missing_sundays)
     ]
     return render(request, "lichca/shift_detail.html", {
         "shift": shift,
@@ -819,9 +819,8 @@ def employee_list(request):
     return render(request, "lichca/employee_list.html", {"employees": employees, "alerts": alerts})
 
 
-def _managed_employee(user, employee_id, *, edit=False):
-    profiles = hr_profiles(user) if edit else managed_profiles(user)
-    profiles = profiles.select_related("home_branch")
+def _managed_employee(user, employee_id):
+    profiles = managed_profiles(user).select_related("home_branch")
     return get_object_or_404(profiles, pk=employee_id)
 
 
@@ -839,7 +838,7 @@ def employee_detail(request, employee_id):
         "employee": employee,
         "evidence": evidence, "alerts": alerts,
         "workplaces": workplaces,
-        "can_edit": hr_profiles(request.user).filter(pk=employee.pk).exists(),
+        "can_edit": managed_profiles(request.user).filter(pk=employee.pk).exists(),
         "baseline_year": timezone.localdate(timezone=timezone.get_default_timezone()).year,
         "next": _return_url(request, ""),
         "context_query": urlencode({"next": _return_url(request, reverse("lichca:employee_detail", args=[employee.pk]))}) if request.GET.get("next") else "",
@@ -850,7 +849,7 @@ def employee_detail(request, employee_id):
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def employee_sundays(request, employee_id):
-    employee = _managed_employee(request.user, employee_id, edit=True)
+    employee = _managed_employee(request.user, employee_id)
     current_year = timezone.localdate(timezone=timezone.get_default_timezone()).year
     year_data = request.POST if request.method == "POST" else (request.GET or {"year": current_year})
     year_form = SundayYearForm(year_data)
@@ -883,11 +882,11 @@ def employee_sundays(request, employee_id):
 @require_http_methods(["GET", "HEAD", "POST"])
 def employee_write(request, employee_id=None):
     if employee_id is None:
-        if not hr_branches(request.user).exists():
+        if not managed_branches(request.user).exists():
             raise PermissionDenied
         employee = None
     else:
-        employee = _managed_employee(request.user, employee_id, edit=True)
+        employee = _managed_employee(request.user, employee_id)
 
     data = request.POST if request.method == "POST" else None
     form = EmployeeForm(data, instance=employee, actor=request.user)
@@ -912,7 +911,7 @@ def employee_write(request, employee_id=None):
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def employee_evidence(request, employee_id, evidence_id=None):
-    employee = _managed_employee(request.user, employee_id, edit=True)
+    employee = _managed_employee(request.user, employee_id)
     evidence = get_object_or_404(employee.evidence_set, pk=evidence_id) if evidence_id is not None else None
     data = request.POST if request.method == "POST" else None
     form = EvidenceForm(data, instance=evidence)

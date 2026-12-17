@@ -5,7 +5,7 @@ from django import forms
 from django.db.models import Q
 from django.utils import timezone
 
-from .access import employees_at, hr_branches, managed_branches
+from .access import employees_at, managed_branches
 from .legal_rules import sundays_in_employment_year
 from .models import (
     DRAFT_SCHEDULE_FIELDS, EMPLOYEE_PROFILE_FIELDS, EVIDENCE_DETAILS_FIELDS, SHIFT_TIME_FIELDS,
@@ -174,7 +174,7 @@ class EmployeeForm(forms.ModelForm):
     def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["date_of_birth"].required = True
-        self.fields["home_branch"].queryset = hr_branches(actor).order_by("code")
+        self.fields["home_branch"].queryset = managed_branches(actor).order_by("code")
         if self.instance.pk is not None:
             self.fields["code"].disabled = True
             self.initial["workplaces"] = list(self.instance.employeebranch_set.values_list("branch_id", flat=True))

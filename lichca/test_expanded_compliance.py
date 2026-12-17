@@ -126,8 +126,6 @@ class ExpandedComplianceTests(TestCase):
         call_command("seed_demo", manager=cls.manager.username, stdout=StringIO())
         cls.branch = Branch.objects.get(code="CN01")
         cls.hr = make_hr(cls.branch, username="expanded_hr")
-        cls.operations = get_user_model().objects.create_user("expanded_operations")
-        ManagerBranch.objects.create(user=cls.operations, branch=cls.branch, role="OPERATIONS")
 
     def setUp(self):
         clock = patch("django.utils.timezone.now", return_value=NOW)
@@ -399,7 +397,7 @@ class ExpandedComplianceTests(TestCase):
         with self.assertRaises(ValidationError):
             save_custom_type(self.hr, values | {"code": "IFSG_DAU"}, [], expected_state=catalog_token(self.hr))
 
-    def test_manager_cannot_reduce_or_cancel_but_operations_can(self):
+    def test_only_scoped_manager_can_cancel_shift(self):
         shift = self.reopened_shift()
         token = shift_adjustment_token(shift, list(shift.assignment_set.filter(removed_at__isnull=True)), shift.events.latest("pk").pk)
         outsider = get_user_model().objects.create_user("cancel_outsider")
@@ -458,7 +456,7 @@ class ExpandedComplianceTests(TestCase):
             save_branch_policy(self.hr, self.branch.pk, dict(federal_state="BE"), expected_state=token)
         self.assertEqual(Branch.objects.get(pk=self.branch.pk).federal_state, "BY")
 
-    def test_manager_cannot_verify_employee_submitted_evidence(self):
+    def test_employee_cannot_verify_own_evidence_but_scoped_manager_can(self):
         from .profile_services import decide_evidence, review_token, submission_token, submit_evidence
         user = get_user_model().objects.create_user("legal_submitter")
         self.employee.user = user

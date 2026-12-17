@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from .access import operations_branches
+from .access import managed_branches
 from .models import Shift, StaffingFloor
 from .staffing_services import planned_coverage_report, save_staffing_floor
 
@@ -43,7 +43,7 @@ class CoverageFilterForm(forms.Form):
 @login_required
 @require_http_methods(["GET", "HEAD"])
 def staffing_dashboard(request):
-    branches = operations_branches(request.user).order_by("code")
+    branches = managed_branches(request.user).order_by("code")
     default = branches.first()
     if not default:
         raise PermissionDenied
@@ -77,7 +77,7 @@ def staffing_dashboard(request):
 @require_http_methods(["GET", "HEAD", "POST"])
 def staffing_floor(request, shift_id):
     shift = get_object_or_404(
-        Shift.objects.filter(branch__in=operations_branches(request.user)).select_related("branch", "position"),
+        Shift.objects.filter(branch__in=managed_branches(request.user)).select_related("branch", "position"),
         pk=shift_id,
     )
     if request.method == "POST":

@@ -2,6 +2,8 @@
 
 Áp dụng cho toàn bộ repo. Nhóm N01 (Nguyễn Hữu Hiệp và Lê Thành Chung) xây ứng dụng **Hồ sơ nhân viên và xếp ca** cho chi nhánh nhà hàng theo luật Đức. Giao tiếp với nhóm bằng tiếng Việt. Giữ tên model, hàm và mã lỗi theo thiết kế để hai người có thể tích hợp phần việc của nhau.
 
+**Phân quyền hiện hành:** Từ migration `0018_consolidate_branch_management_roles`, dùng ba tác nhân nghiệp vụ: Nhân viên, Quản lý chi nhánh và Quản trị hệ thống nghiệp vụ. Quản trị kỹ thuật là tài khoản cài đặt riêng. Các mã HR và OPERATIONS đã gộp vào MANAGER trong đúng chi nhánh được giao. Những tham chiếu tới HR/OPERATIONS như vai trò tách riêng trong đặc tả hoặc bằng chứng cũ chỉ có giá trị lịch sử; không áp dụng lại cho quyền hiện hành. Xem [hướng dẫn sử dụng](HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md).
+
 ## Quyết định nghiệp vụ đã chốt (KHÔNG hỏi lại)
 
 Người dùng xác nhận áp dụng tài liệu 20 làm chuẩn mới trong cuộc trao đổi ngày 04/12/2026. Bản 248 kiểm thử và các báo cáo trước là mốc nền, không chứng minh phần mở rộng đã hoàn thành. Giữ mọi sửa lỗi trước đó. Các quyết định phạm vi đã được chấp thuận; chỉ ghi kết quả máy Chung hoặc nghiệm thu khi có bằng chứng thực tế. Đối chiếu luật bằng nguồn chính thức; ghi rõ lựa chọn kỹ thuật khi luật có nhiều phương án hoặc ngoại lệ.

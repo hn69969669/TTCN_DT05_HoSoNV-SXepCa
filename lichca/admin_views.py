@@ -69,7 +69,7 @@ class AccountForm(forms.Form):
             self.initial["manager_branches"] = list(
                 Branch.objects.filter(
                     managerbranch__user=instance_user,
-                    managerbranch__role__in=[ManagerBranch.Role.MANAGER, ManagerBranch.Role.HR, ManagerBranch.Role.OPERATIONS],
+                    managerbranch__role=ManagerBranch.Role.MANAGER,
                 ).values_list("pk", flat=True)
             )
             linked = Employee.objects.filter(user=instance_user).first()
@@ -141,7 +141,7 @@ def account_list(request):
         roles = list(ManagerBranch.objects.filter(user=account).select_related("branch").order_by("branch__code"))
         emp = Employee.objects.filter(user=account).select_related("home_branch").first()
         is_adm = any(r.role == ManagerBranch.Role.ADMIN for r in roles)
-        mgr_codes = [r.branch.code for r in roles if r.role in (ManagerBranch.Role.MANAGER, ManagerBranch.Role.HR, ManagerBranch.Role.OPERATIONS)]
+        mgr_codes = [r.branch.code for r in roles if r.role == ManagerBranch.Role.MANAGER]
         rows.append({
             "user": account,
             "is_admin": is_adm,

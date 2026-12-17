@@ -12,6 +12,8 @@
 
 ## 2. Nâng cấp có chủ đích
 
+Với lần nâng có gộp vai trò HR/OPERATIONS, rà danh sách phân quyền từng chi nhánh và giữ bản sao trước migration để có thể khôi phục nhãn cũ nếu cần. Các liên kết cũ trở thành quản lý tại đúng chi nhánh đó; không tự tăng phạm vi. Lệnh migration ngược không tự tái tạo nhãn cũ.
+
 Staging kiểm cài mới và nâng từ mốc trước. Trước đổi schema trên production, chụp SQL Server, tệp minh chứng và SHA mã tại cùng mốc theo [hướng dẫn phục hồi](DIEN_TAP_PHUC_HOI.md). Dừng phục vụ trước migration. Chạy PowerShell từ gốc repo:
 
     .\.venv\Scripts\python.exe -m scripts.manage_production check
