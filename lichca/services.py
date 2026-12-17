@@ -11,7 +11,10 @@ from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
-from .access import employees_at, hr_branches, hr_profiles, managed_branches, managed_profiles, managed_shifts
+from .access import (
+    employees_at, hr_branches, hr_profiles, is_technical_superuser, managed_branches, managed_profiles,
+    managed_shifts, require_independent_reviewer,
+)
 from .availability_services import availability_conflicts, slots_for_work_intervals
 from .legal_rules import (
     IFSG_INITIAL, IFSG_TYPES, calendar_months_after, evidence_expiry, pause_problems,
@@ -22,6 +25,7 @@ from .models import (
     Assignment, Branch, Employee, EmployeeAvailability, EmployeePosition, Evidence, ManagerBranch, PositionRequirement, Shift, ShiftEvent, SundayBaseline, SwapRequest,
 )
 from .schedule_lock import lock_schedule
+from .shift_notices import record_shift_change
 from .state_tokens import (
     EMPLOYEE_STATE_SALT, EVIDENCE_STATE_SALT, SHIFT_ADJUSTMENT_SALT, SHIFT_CREATE_SALT, SHIFT_STATE_SALT, SUNDAY_STATE_SALT,
     SHIFT_DELETE_SALT, shift_delete_state,
@@ -430,16 +434,28 @@ def save_employee(actor, *, code, display_name, home_branch, started_on, active,
 
 
 @transaction.atomic
-def batch_create_and_assign_shifts(actor, *, branch, start_at, end_at, breaks=(), items=()):
-    """Tạo các ca theo nhiều vị trí và gán đủ nhân viên trong một giao dịch dưới ScheduleGate."""
+def batch_create_and_assign_shifts(actor, *, branch, start_at, end_at, breaks=(), items=(), creation_key):
+    """Tạo ca nháp theo vị trí, không lặp lại khi cùng yêu cầu đã hoàn tất."""
+    from .shift_batch_receipts import batch_receipt, record_batch_receipt
+
     lock_schedule()
     if not managed_branches(actor).filter(pk=branch.pk).exists():
         raise PermissionDenied("Bạn không có quyền xếp ca tại chi nhánh này.")
+    breaks = tuple(breaks)
+    items = [(position, count, tuple(sorted(codes))) for position, count, codes in items]
+    items.sort(key=lambda row: row[0].pk)
+    if not items or any(type(count) is not int or not 1 <= count <= 20 for _, count, _ in items):
+        raise ValidationError("Hãy chọn ít nhất một vị trí với định biên từ 1 đến 20.")
+    if len({position.pk for position, _, _ in items}) != len(items):
+        raise ValidationError("Mỗi vị trí chỉ được xuất hiện một lần trong một lần xếp ca.")
+    nonce, digest, existing = batch_receipt(actor, creation_key, branch, start_at, end_at, breaks, items)
+    if existing is not None:
+        return existing
+    if start_at <= timezone.now():
+        raise ValidationError("Không thể xếp mới ca đã bắt đầu hoặc đã qua.")
     created_shifts = []
     for position, required_count, emp_codes in items:
-        if required_count <= 0:
-            continue
-        code = f"CA-{timezone.localtime(start_at):%Y%m%d}-{position.code}-{uuid4().hex[:6]}"
+        code = f"CA-{uuid4().hex[:27]}"
         shift = Shift(
             code=code,
             branch=branch,
@@ -457,8 +473,7 @@ def batch_create_and_assign_shifts(actor, *, branch, start_at, end_at, breaks=()
         for emp_code in emp_codes:
             assign_employee(actor, shift.code, emp_code)
         created_shifts.append(shift)
-    if not created_shifts:
-        raise ValidationError("Hãy chọn ít nhất 1 vị trí có số người cần > 0.")
+    record_batch_receipt(nonce, digest, created_shifts)
     return created_shifts
 
 
@@ -480,6 +495,7 @@ def _save_verified_evidence(actor, employee, *, evidence_type, issued_on, valid_
                             evidence_id=None, expected_state=None, issuer_kind=_UNSET, issuer_name=_UNSET,
                             participation_documented=_UNSET):
     """Internal writer. Caller must authorize the operation and hold ScheduleGate."""
+    require_independent_reviewer(actor, employee_ids=(employee.pk,))
     from .models import EvidenceType
     evidence_type = EvidenceType.objects.get(pk=evidence_type.pk)
     if evidence_id is None and not evidence_type.active:
@@ -565,10 +581,8 @@ def configure_account(actor, username, *, employee_code=None, branch_codes=None,
     """Technical setup only: link one employee or replace a manager's branch scope."""
     lock_schedule()
     users = get_user_model().objects
-    if not users.filter(pk=actor.pk, is_active=True, is_superuser=True).exists():
+    if not is_technical_superuser(users.filter(pk=actor.pk).first()):
         raise PermissionDenied("Chỉ quản trị kỹ thuật đang hoạt động được gắn tài khoản.")
-    if Employee.objects.filter(user_id=actor.pk).exists() or ManagerBranch.objects.filter(user_id=actor.pk).exists():
-        raise PermissionDenied("Dùng tài khoản quản trị kỹ thuật riêng, không gắn vai trò nghiệp vụ.")
     if (employee_code is None) == (branch_codes is None):
         raise ValidationError("Chọn gắn hồ sơ hoặc cấp phạm vi chi nhánh.")
     if branch_role not in ManagerBranch.Role.values or (employee_code is not None and branch_role != ManagerBranch.Role.MANAGER):
@@ -725,7 +739,11 @@ def _refresh_published_assignments(*, employee_ids=None, actor=None):
         _record_initial_publication(assignment.shift)
         assignment.state = new_state
         assignment.save(update_fields=["state"])
-        ShiftEvent.objects.create(shift=assignment.shift, assignment=assignment, kind=event, actor=actor, occurred_at=timezone.now())
+        change = ShiftEvent.objects.create(
+            shift=assignment.shift, assignment=assignment, kind=event, actor=actor, occurred_at=timezone.now(),
+        )
+        if event == ShiftEvent.Kind.BLOCKED:
+            record_shift_change(change, [assignment.employee_id])
         changed += 1
     return changed
 
@@ -738,7 +756,7 @@ def recheck_published_shifts():
 
 def _check_before_start(shift):
     if shift.start_at <= timezone.now():
-        raise AssignmentRejected(AssignmentIssue("SHIFT_ALREADY_STARTED", "Ca đã bắt đầu. Không thể thay đổi phân công đã công bố."))
+        raise AssignmentRejected(AssignmentIssue("SHIFT_ALREADY_STARTED", "Ca đã bắt đầu. Không thể công bố hoặc thay đổi phân công."))
 
 
 def _check_adjustment_state(shift, assignments, expected_state):
@@ -926,7 +944,10 @@ def adjust_published_shift(actor, shift_code, *, action, expected_state, assignm
         target.save(update_fields=["state", "removed_at"])
         shift.status = Shift.Status.OPEN
         shift.save(update_fields=["status"])
-        ShiftEvent.objects.create(shift=shift, kind=ShiftEvent.Kind.REMOVED, assignment=target, occurred_at=now, actor=actor)
+        change = ShiftEvent.objects.create(
+            shift=shift, kind=ShiftEvent.Kind.REMOVED, assignment=target, occurred_at=now, actor=actor,
+        )
+        record_shift_change(change, [target.employee_id])
         _refresh_published_assignments(employee_ids=[target.employee_id], actor=actor)
         return shift
 
@@ -956,7 +977,10 @@ def adjust_published_shift(actor, shift_code, *, action, expected_state, assignm
     _record_initial_publication(shift)
     shift.status = Shift.Status.CANCELLED
     shift.save(update_fields=["status"])
-    ShiftEvent.objects.create(shift=shift, kind=ShiftEvent.Kind.CANCELLED, actor=actor, occurred_at=timezone.now(), reason=reason)
+    change = ShiftEvent.objects.create(
+        shift=shift, kind=ShiftEvent.Kind.CANCELLED, actor=actor, occurred_at=timezone.now(), reason=reason,
+    )
+    record_shift_change(change, [row.employee_id for row in roster if row.state != Assignment.State.PENDING])
     _refresh_published_assignments(employee_ids=[row.employee_id for row in roster], actor=actor)
     return shift
 
@@ -975,10 +999,22 @@ def publish_shift(actor, shift_code, *, expected_state=None):
         if issues:
             raise AssignmentRejected(*issues)
         return shift
+    _check_before_start(shift)
     reopening = shift.status == Shift.Status.OPEN
     if reopening:
-        _check_before_start(shift)
         _check_adjustment_state(shift, assignments, expected_state)
+    elif expected_state is not None:
+        from .state_tokens import SHIFT_DRAFT_PUBLISH_SALT, shift_draft_publish_state
+
+        try:
+            snapshot = signing.loads(expected_state, salt=SHIFT_DRAFT_PUBLISH_SALT)
+        except signing.BadSignature:
+            snapshot = None
+        if snapshot != shift_draft_publish_state(shift, assignments):
+            raise AssignmentRejected(AssignmentIssue(
+                "SHIFT_PUBLICATION_STALE",
+                "Ca hoặc phân công đã thay đổi, hoặc biểu mẫu không hợp lệ. Hãy xem lại danh sách trước khi công bố.",
+            ))
 
     headcount = len(assignments)
     if headcount != shift.required_count:
@@ -990,9 +1026,14 @@ def publish_shift(actor, shift_code, *, expected_state=None):
         ))
 
     _recheck_assignments(shift, assignments)
+    from .staffing_services import staffing_publication_issues
+
+    coverage_issues = staffing_publication_issues(shift, assignments)
+    if coverage_issues:
+        raise AssignmentRejected(*coverage_issues)
+    _check_before_start(shift)
     pending = []
     if reopening:
-        _check_before_start(shift)
         _record_initial_publication(shift)
         pending = [row for row in assignments if row.state == Assignment.State.PENDING]
         current_assignments(shift).update(state=Assignment.State.ACTIVE)
@@ -1084,6 +1125,8 @@ def request_swap(actor, assignment_a_code, assignment_b_code):
         raise AssignmentRejected(AssignmentIssue("SWAP_DUPLICATE", "Hai ca này đã có đề nghị đang chờ xử lý."))
     if b.employee.user_id is None or not b.employee.user.is_active:
         raise AssignmentRejected(AssignmentIssue("SWAP_UNAVAILABLE", "Tài khoản đồng nghiệp hiện không hoạt động."))
+    if not b.swap_available:
+        raise AssignmentRejected(AssignmentIssue("SWAP_NOT_SHARED", "Ca vừa ngừng chia sẻ hoặc đã thay đổi."))
     return SwapRequest.objects.create(
         assignment_a=a, assignment_b=b, original_a_employee=a.employee,
         original_b_employee=b.employee, created_by=actor,
@@ -1148,6 +1191,11 @@ def decide_swap(actor, swap_id, decision=None, *, approve=None, reason=""):
     branch_ids = {swap.assignment_a.shift.branch_id, swap.assignment_b.shift.branch_id}
     if not branch_ids.issubset(set(managed_branches(actor).values_list("pk", flat=True))):
         raise PermissionDenied
+    require_independent_reviewer(
+        actor,
+        employee_ids=(swap.original_a_employee_id, swap.original_b_employee_id),
+        participant_user_ids=(swap.created_by_id, swap.partner_responded_by_id),
+    )
     if swap.status in {SwapRequest.Status.APPROVED, SwapRequest.Status.REJECTED, SwapRequest.Status.DECLINED}:
         return swap
     if swap.status != SwapRequest.Status.PENDING or swap.partner_responded_at is None:

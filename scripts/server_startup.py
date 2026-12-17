@@ -14,6 +14,14 @@ def prepare_runserver(argv=None):
         return
     if any(flag in arguments[2:] for flag in ("--help", "-h", "--version")):
         return
+    production_settings = "config.settings_production"
+    if os.environ.get("DJANGO_SETTINGS_MODULE") == production_settings or any(
+        flag == f"--settings={production_settings}" or (
+            flag == "--settings" and arguments[index + 1:index + 2] == [production_settings]
+        )
+        for index, flag in enumerate(arguments[2:], start=2)
+    ):
+        raise SystemExit("Production cannot use runserver. Use python -m scripts.start_production.")
     # Django's autoreloader launches a child process and relaunches it on edits.
     # Only the initial parent should migrate/seed, before any HTTP requests.
     if os.environ.get("RUN_MAIN") == "true":

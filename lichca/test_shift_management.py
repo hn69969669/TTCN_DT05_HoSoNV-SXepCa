@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -7,7 +8,7 @@ from django.urls import reverse
 
 from .models import Assignment, Branch, Employee, ManagerBranch, ScheduleGate, Shift, SundayBaseline, SwapRequest
 from .services import assign_employee
-from .test_assignments import employee_errors, seed_ca01
+from .test_assignments import berlin_time, employee_errors, seed_ca01
 
 
 def draft_data(shift, **changes):
@@ -57,12 +58,15 @@ class DraftShiftRuleTests(TestCase):
                 self.assertEqual(set(response.context["form"].errors), {field})
                 self.assertEqual(Shift.objects.count(), before)
 
-    def test_t12_understaffed_publication_and_over_capacity_assignment_are_blocked(self):
+    @patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 9))
+    def test_t12_understaffed_publication_and_over_capacity_assignment_are_blocked(self, _clock):
         assign = reverse("lichca:shift_assign", args=[self.ca01.pk])
         publish = reverse("lichca:shift_publish", args=[self.ca01.pk])
         self.assertEqual(self.client.post(assign, {"employee": "NV01"}).status_code, 302)
 
-        response = self.client.post(publish)
+        detail = reverse("lichca:shift_detail", args=[self.ca01.pk])
+        expected = self.client.get(detail).context["publication_token"]
+        response = self.client.post(publish, {"expected_state": expected})
         self.assertEqual([issue.code for issue in response.context["publication_issues"]], ["HEADCOUNT_MISMATCH"])
         self.assertContains(response, "1/2 người")
         self.assertContains(response, "Còn thiếu 1 người")
@@ -168,7 +172,8 @@ class DraftShiftRuleTests(TestCase):
 
 
 class DraftShiftFlowTests(TransactionTestCase):
-    def test_new_shift_add_remove_reassign_then_publish(self):
+    @patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 9))
+    def test_new_shift_add_remove_reassign_then_publish(self, _clock):
         ScheduleGate.objects.get_or_create(id=1)
         manager, ca01 = seed_ca01()
         client = Client(enforce_csrf_checks=True)
@@ -215,7 +220,8 @@ class DraftShiftFlowTests(TransactionTestCase):
         self.assertContains(client.get(detail), "1/2 người")
         self.assertEqual(list(shift.assignment_set.values_list("pk", flat=True)), [nv01_id])
 
-        response = client.post(publish, {"csrfmiddlewaretoken": token})
+        expected = client.get(detail).context["publication_token"]
+        response = client.post(publish, {"csrfmiddlewaretoken": token, "expected_state": expected})
         self.assertEqual([issue.code for issue in response.context["publication_issues"]], ["HEADCOUNT_MISMATCH"])
         shift.refresh_from_db()
         self.assertEqual(shift.status, Shift.Status.DRAFT)
@@ -228,7 +234,8 @@ class DraftShiftFlowTests(TransactionTestCase):
         self.assertEqual(removal_errors(response), ["ASSIGNMENT_NOT_FOUND"])
         self.assertContains(response, "2/2 người")
 
-        response = client.post(publish, {"csrfmiddlewaretoken": token})
+        expected = client.get(detail).context["publication_token"]
+        response = client.post(publish, {"csrfmiddlewaretoken": token, "expected_state": expected})
         self.assertRedirects(response, detail, fetch_redirect_response=False)
         connection.close()
         shift.refresh_from_db()

@@ -1,4 +1,5 @@
 from datetime import date, datetime, time, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -127,7 +128,8 @@ class AvailabilityPositionAndScopingTests(TestCase):
         self.assertFalse(self.u1.is_active)
         self.assertTrue(Employee.objects.filter(pk=self.e1.pk).exists())
 
-    def test_manager_branch_scoping_on_employees_and_batch_shift(self):
+    @patch("django.utils.timezone.now", return_value=datetime(2026, 12, 17, 8, tzinfo=timezone.get_default_timezone()))
+    def test_manager_branch_scoping_on_employees_and_batch_shift(self, _now):
         self.client.force_login(self.mgr_a)
         emp_list = self.client.get(reverse("lichca:employee_list"))
         self.assertContains(emp_list, self.e1.code)
@@ -137,7 +139,10 @@ class AvailabilityPositionAndScopingTests(TestCase):
         # Xếp ca gộp cố định nhiều vị trí 1 lần (chỉ báo bận buổi tối, sáng không bận -> xếp được)
         next_tuesday = date(2026, 12, 22)
         save_weekly_availability(self.u1, date(2026, 12, 21), {(next_tuesday, EmployeeAvailability.Slot.EVENING)})
-        resp = self.client.post(reverse("lichca:shift_batch"), {
+        url = reverse("lichca:shift_batch")
+        token = self.client.get(url).context["creation_key"]
+        resp = self.client.post(url, {
+            "creation_key": token,
             "branch": str(self.b1.pk),
             "day": next_tuesday.isoformat(),
             "start_time": "08:00",

@@ -1,22 +1,39 @@
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 
 from .models import Branch, Employee, EvidenceSubmission, ManagerBranch, Shift
 
 
 def is_admin(user):
-    """Kiểm tra quyền Quản trị hệ thống (superuser hoặc vai trò ADMIN)."""
-    if not user or not user.is_authenticated or not user.is_active:
+    """Quản trị nghiệp vụ toàn hệ thống, tách khỏi quyền kỹ thuật Django."""
+    if not user or not user.is_authenticated or not user.is_active or user.is_superuser or user.is_staff:
         return False
-    if user.is_superuser:
-        return True
     return ManagerBranch.objects.filter(
         user_id=user.pk,
         role=ManagerBranch.Role.ADMIN,
     ).exists()
 
 
+def is_technical_superuser(user):
+    """Tài khoản cài đặt riêng, không kiêm quản lý hay nhân viên."""
+    return (
+        bool(user and user.is_authenticated and user.is_active and user.is_superuser)
+        and not ManagerBranch.objects.filter(user_id=user.pk).exists()
+        and not Employee.objects.filter(user_id=user.pk).exists()
+    )
+
+
+def can_manage_accounts(user):
+    return is_admin(user) or is_technical_superuser(user)
+
+
+def require_independent_reviewer(user, *, employee_ids=(), participant_user_ids=()):
+    if user.pk in participant_user_ids or Employee.objects.filter(pk__in=employee_ids, user_id=user.pk).exists():
+        raise PermissionDenied("Cần người có thẩm quyền khác xử lý hồ sơ hoặc yêu cầu của chính bạn.")
+
+
 def _branches_for(user, roles):
-    if not user or not user.is_authenticated or not user.is_active:
+    if not user or not user.is_authenticated or not user.is_active or user.is_superuser or user.is_staff:
         return Branch.objects.none()
     return Branch.objects.filter(
         managerbranch__user_id=user.pk,

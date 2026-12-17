@@ -22,11 +22,13 @@
         <nav id="main-navigation" aria-label="Điều hướng chính">
             <a class="nav-home" href="{% url 'lichca:home' %}" data-category="overview">{% include "lichca/components/icon.html" with icon="grid" %}<span>Tổng quan</span></a>
             <a href="{% url 'lichca:timetable' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="schedule" %}<span>Thời khóa biểu</span></a>
-            {% if is_admin_user %}
+            {% if is_admin_user or is_technical_setup_user %}
             <div class="navigation-group" data-category="admin">
                 <a href="{% url 'lichca:admin_accounts' %}">{% include "lichca/components/icon.html" with icon="user" %}<span>Quản lý tài khoản</span></a>
+                {% if is_admin_user %}
                 <a href="{% url 'lichca:branch_policy_list' %}">{% include "lichca/components/icon.html" with icon="catalog" %}<span>Chính sách chi nhánh</span></a>
                 <a href="{% url 'lichca:custom_types' %}">{% include "lichca/components/icon.html" with icon="auth" %}<span>Chứng từ tùy chọn</span></a>
+                {% endif %}
             </div>
             {% endif %}
             {% if can_manage_shifts %}
@@ -47,6 +49,7 @@
             {% if has_employee_profile %}
             <div class="navigation-group" data-category="auth">
                 <a href="{% url 'lichca:personal_schedule' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="schedule" %}<span>Lịch của tôi</span></a>
+                <a href="{% url 'lichca:my_shift_notices' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="document" %}<span>Thông báo ca</span></a>
                 <a href="{% url 'lichca:open_shifts' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="schedule" %}<span>Ca mở và nghỉ bù</span></a>
                 <a href="{% url 'lichca:my_availability' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="clock" %}<span>Báo bận theo tuần{% if unread_availability_notes %} <em class="badge badge-warning">{{ unread_availability_notes }}</em>{% endif %}</span></a>
                 <a href="{% url 'lichca:swap_list' %}" data-category="schedule">{% include "lichca/components/icon.html" with icon="swap" %}<span>Đơn đổi ca</span></a>

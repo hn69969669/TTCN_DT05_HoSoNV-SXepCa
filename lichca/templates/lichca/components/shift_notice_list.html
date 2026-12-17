@@ -1,0 +1,24 @@
+{% load lichca_time %}
+<ul class="staff-list">
+    {% for notice in notices %}
+    <li>
+        <strong>{{ notice.shift_event.shift.code }} · {{ notice.shift_event.shift.branch.name }}</strong>
+        <small>{{ notice.shift_event.shift|branch_shift_range }}</small>
+        <p>{{ notice.message }}</p>
+        <div class="actions">
+            <a href="{% url 'lichca:personal_schedule' %}?tuan={{ notice.week_start|date:'Y-m-d' }}">Xem lịch tuần của ca</a>
+            {% if notice.is_read %}
+            <span class="badge badge-neutral">Đã đọc</span>
+            {% else %}
+            <form method="post" action="{% url 'lichca:ack_shift_notice' notice.pk %}">
+                {% csrf_token %}
+                {% if return_home %}<input type="hidden" name="return_home" value="1">{% endif %}
+                <button name="ack" aria-label="Xác nhận đã đọc thông báo ca {{ notice.shift_event.shift.code }}">Xác nhận đã đọc</button>
+            </form>
+            {% endif %}
+        </div>
+    </li>
+    {% empty %}
+    <li>Chưa có thông báo thay đổi ca.</li>
+    {% endfor %}
+</ul>

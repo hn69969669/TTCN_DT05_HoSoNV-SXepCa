@@ -1,6 +1,6 @@
 # Hướng dẫn cài đặt, vận hành và bảo trì DT05
 
-Phạm vi: Windows, Python 3.13, Django 5.2 và SQL Server qua ODBC 17/18. Hướng dẫn theo mã hiện hành, chưa phải bằng chứng phục hồi hoặc triển khai production. Tài khoản cài đặt tách khỏi tài khoản nghiệp vụ.
+Phạm vi tài liệu này: Windows, Python 3.13, Django 5.2 và SQL Server qua ODBC 17/18. Để cài, nâng cấp và nghiệm thu staging/production theo mã hiện hành, dùng [quy trình theo SHA](../../scripts/TRIEN_KHAI_PRODUCTION.md). Tài khoản cài đặt tách khỏi tài khoản nghiệp vụ.
 
 ## 1. Chuẩn bị máy mới
 
@@ -27,7 +27,7 @@ Ghi SHA cũ, xác định database đích, sao lưu trước đổi cấu trúc 
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Mong đợi đủ 12 mục `[X]` đến 0011 và không thiếu migration model. Nếu lỗi, giữ log và dừng; không sửa `django_migrations`, xóa bảng hoặc seed đè để vượt lỗi. Không quay mã về bản cũ khi schema đã nâng mà chưa có phương án phục hồi tương thích.
+Mong đợi tất cả migration của đúng SHA có [X] và `migrate --check` thành công. Nếu lỗi, giữ log và dừng; không sửa bảng migration, xóa bảng hay seed đè để vượt lỗi. Không quay mã về bản cũ khi schema đã nâng mà chưa có bản phục hồi tương thích.
 
 ## 3. Cấp tài khoản và khởi động
 

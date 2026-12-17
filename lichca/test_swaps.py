@@ -41,7 +41,8 @@ def setup_published_ca01_and_ca03():
     ca03 = Shift.objects.get(code="CA03")
     a_nv01, _ = assign_employee(manager, ca01.code, "NV01")
     a_nv05, _ = assign_employee(manager, ca01.code, "NV05")
-    publish_shift(manager, ca01.code)
+    with patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 9)):
+        publish_shift(manager, ca01.code)
     a_nv04 = Assignment.objects.get(shift=ca03, employee__code="NV04")
     partner = User.objects.create_user(username="partner_main")
     a_nv04.employee.user = partner

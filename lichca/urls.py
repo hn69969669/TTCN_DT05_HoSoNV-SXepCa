@@ -8,6 +8,8 @@ from . import admin_views
 from . import leave_views
 from . import timetable_views
 from . import availability_views
+from . import shift_notice_views
+from . import staffing_views
 
 app_name = "lichca"
 
@@ -42,8 +44,11 @@ urlpatterns = [
     path("ca/<int:shift_id>/phan-cong/", views.shift_assign, name="shift_assign"),
     path("ca/<int:shift_id>/bo-phan-cong/", views.shift_remove_assignment, name="shift_remove_assignment"),
     path("ca/<int:shift_id>/cong-bo/", views.shift_publish, name="shift_publish"),
+    path("ca/<int:shift_id>/nguoi-truc/", staffing_views.staffing_floor, name="shift_staffing_floor"),
     path("ca/<int:shift_id>/xu-ly/", views.shift_adjust, name="shift_adjust"),
     path("lich-cua-toi/", views.personal_schedule, name="personal_schedule"),
+    path("thong-bao-ca/", shift_notice_views.my_shift_notices, name="my_shift_notices"),
+    path("thong-bao-ca/<int:notice_id>/da-doc/", shift_notice_views.ack_shift_notice, name="ack_shift_notice"),
     path("ho-so-cua-toi/", profile_views.my_profile, name="my_profile"),
     path("ho-so-cua-toi/gui/", profile_views.evidence_submit, name="evidence_submit"),
     path("ho-so/cho-xac-nhan/", profile_views.evidence_queue, name="evidence_queue"),

@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from io import StringIO
 from threading import Barrier
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -12,6 +13,7 @@ from .test_support import call_command
 from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from scripts.setup_database import prepare_demo
 
@@ -43,7 +45,8 @@ class EmploymentStartTests(TestCase):
         self.assertEqual(self.client.post(url, {"employee": employee.code}).status_code, 302)
         self.assertEqual(self.shift.assignment_set.get().employee, employee)
 
-    def test_publication_rechecks_a_changed_start_date(self):
+    @patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 8))
+    def test_publication_rechecks_a_changed_start_date(self, _now):
         for code in ("NV01", "NV05"):
             assign_employee(self.manager, self.shift.code, code)
         Employee.objects.filter(code="NV01").update(started_on=date(2026, 11, 24))
@@ -156,7 +159,9 @@ class ConcurrentShiftEditTests(TransactionTestCase):
 
 
 class StartupPreservationTests(TestCase):
-    def test_empty_database_is_seeded_and_second_start_preserves_business_edits(self):
+    @patch("lichca.compliance_rules.timezone", wraps=timezone)
+    def test_empty_database_is_seeded_and_second_start_preserves_business_edits(self, compliance_clock):
+        compliance_clock.now.return_value = berlin_time(11, 27, 8)
         with StringIO() as output:
             from contextlib import redirect_stdout
             with redirect_stdout(output):
@@ -198,7 +203,8 @@ class AccountSetupTests(TestCase):
         cls.manager, cls.shift = seed_ca01()
         cls.admin = get_user_model().objects.create_superuser(username="setup_admin", password=None)
 
-    def test_new_profile_account_sees_only_its_published_schedule(self):
+    @patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 8))
+    def test_new_profile_account_sees_only_its_published_schedule(self, _now):
         self.client.force_login(make_hr(self.shift.branch))
         response = self.client.post(reverse("lichca:employee_create"), {
             "code": "NV-NEW", "display_name": "Nhân viên mới", "home_branch": self.shift.branch_id,
@@ -287,7 +293,9 @@ class SundayInputTests(TestCase):
         return {"year": 2026, "expected_state": form.initial["expected_state"],
                 **{field: form.fields[field].initial for field in form.day_fields}}
 
-    def test_unknown_sundays_block_then_explicit_annual_data_allows_assignment(self):
+    @patch("lichca.compliance_rules.timezone", wraps=timezone)
+    def test_unknown_sundays_block_then_explicit_annual_data_allows_assignment(self, compliance_clock):
+        compliance_clock.now.return_value = berlin_time(11, 27, 8)
         sunday = Shift.objects.get(code="CA04")
         manager_client = Client()
         manager_client.force_login(self.manager)

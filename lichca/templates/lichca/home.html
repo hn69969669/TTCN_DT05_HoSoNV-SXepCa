@@ -147,6 +147,13 @@
         {% if employee_dashboard %}
             <section class="workspace-section" data-category="schedule" aria-labelledby="emp-overview-heading">
                 <h2 id="emp-overview-heading" class="domain-heading">{% include "lichca/components/icon.html" with icon="user" %}Không gian nhân viên ({{ employee_dashboard.employee.code }})</h2>
+                {% if employee_dashboard.unread_shift_change_count %}
+                <section class="panel review-warning" aria-labelledby="home-shift-notices">
+                    <h3 id="home-shift-notices">Thay đổi ca chưa đọc · {{ employee_dashboard.unread_shift_change_count }}</h3>
+                    {% include "lichca/components/shift_notice_list.html" with notices=employee_dashboard.unread_shift_changes return_home=True %}
+                    <a href="{% url 'lichca:my_shift_notices' %}">Xem tất cả thông báo ca</a>
+                </section>
+                {% endif %}
                 <article class="panel next-shift" data-category="schedule">
                     {% if employee_dashboard.next_shift %}
                         <p class="shift-time">{{ employee_dashboard.next_shift|branch_shift_range }}</p>

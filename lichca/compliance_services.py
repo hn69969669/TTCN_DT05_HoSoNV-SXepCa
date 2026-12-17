@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from .access import employees_at, hr_branches, hr_profiles, managed_shifts
+from .access import employees_at, hr_branches, hr_profiles, managed_shifts, require_independent_reviewer
 from .models import AveragingPeriod, Branch, CompensationDebt, EvidenceType, ExternalWork, OpenShiftClaim, PositionRequirement, ProtectedRest, Shift
 from .schedule_lock import lock_schedule
 
@@ -172,6 +172,7 @@ def decide_open_claim(actor, claim_id, *, approve, reason=""):
     claim = OpenShiftClaim.objects.select_related("shift", "employee").filter(pk=claim_id, shift__in=managed_shifts(actor)).first()
     if claim is None:
         raise PermissionDenied
+    require_independent_reviewer(actor, employee_ids=(claim.employee_id,))
     if type(approve) is not bool:
         raise ValidationError("Hãy chọn đồng ý hoặc từ chối.")
     if claim.status != "PENDING":

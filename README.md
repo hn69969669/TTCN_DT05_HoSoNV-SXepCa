@@ -1,5 +1,7 @@
 # DT05 · Hồ sơ nhân viên và xếp ca
 
+**Hướng dẫn hiện hành:** [cài local/demo](scripts/HUONG_DAN_IMPORT.md) · [chuẩn bị staging/production và bàn giao theo SHA](scripts/TRIEN_KHAI_PRODUCTION.md). Các kết quả kèm ngày bên dưới là mốc lịch sử, không đại diện cho phiên bản đang triển khai. Bộ hồ sơ M5 đóng gói giữ nguyên bằng chứng lịch sử; không dùng mốc 0011 hoặc kết quả 7/7 của bộ cài SQL đã ngừng hỗ trợ để nghiệm thu bản mới.
+
 **M6 ngày 08/12/2026:** [bộ tài liệu và báo cáo thực tập Word/PDF](HO_SO_DT05/M6_BAN_GIAO/README.md), cập nhật bằng chứng M5 298/298 + 7/7. Bổ sung vận hành, bàn giao và mẫu nhật ký. Slide tạm dừng theo yêu cầu mới nhất; thông tin trường và xác nhận thực tế còn chờ.
 
 **M4/M5 ngày 08/12/2026:** [chốt M4](HO_SO_DT05/27_CHOT_PHAM_VI_M4.md), [báo cáo M5](HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md), [bộ bàn giao M5](HO_SO_DT05/M5_BAN_GIAO/README.md). 298/298 Django và 7/7 import SQL đạt trên commit d75d81e; Chung/UAT còn chờ bằng chứng.
@@ -26,7 +28,7 @@ Dự án dùng Django 5.2, Python 3.13 và SQL Server qua mssql-django/pyodbc.
 
 **Bản kỹ thuật 0.5 ngày 27/11/2026:** tiếp nhận phần trả lời pháp lý, bổ sung kiểm chứng nhận IfSG và LMHV, nghỉ nội ca, tổng giờ trong cửa sổ 24 giờ và thông tin tối thiểu liên chi nhánh. Giữ giới hạn mô phỏng 8 giờ/11 giờ; các cơ chế bù và quyết định nội bộ còn mở. [Thay đổi, cách nâng cấp và kết quả kiểm](HO_SO_DT05/16_TIEP_NHAN_PHAN_HOI_PHAP_LY_M1_M3.md).
 
-Khi nâng cấp dữ liệu đang dùng, chạy `manage.py migrate` và kiểm `showmigrations lichca` đủ 12 mục `[X]` đến 0011, gồm cả hai nhánh 0003 và điểm ghép 0006. HR xác minh các trường hồ sơ IfSG qua **Nhân sự**; trường thiếu tiếp tục để chưa biết và chặn thao tác liên quan. Migration giữ dữ liệu hiện có, không tự ghi đè bằng mẫu. Khi cần bộ mẫu đầy đủ hiện hành, tạo database thử mới theo hướng dẫn Windows.
+Khi nâng cấp dữ liệu đang dùng, xem kế hoạch migration, xác định đúng môi trường và sao lưu trước. Sau khi áp dụng, chạy `manage.py migrate --check` ở profile phù hợp để chắc rằng toàn bộ migration của SHA đang chạy đã áp dụng. Với staging/production dùng [lệnh duy trì riêng](scripts/TRIEN_KHAI_PRODUCTION.md), không dùng bộ khởi động demo.
 Khung ban đầu có trang chủ, Django Admin và ứng dụng lichca để phát triển nghiệp vụ.
 
 ## Chạy trên máy Hiệp
@@ -133,7 +135,12 @@ Ngày 27/11 bổ sung chặn ghi đè hồ sơ và minh chứng từ form cũ, g
 
 ## Tài khoản nghiệp vụ và lịch Chủ nhật
 
-Quản trị kỹ thuật tạo tài khoản nhân viên/quản lý trong **Người sử dụng** của Django Admin, để tắt `is_staff` và `is_superuser`. Dùng tài khoản cài đặt riêng đang hoạt động để gắn hồ sơ hoặc đặt toàn bộ phạm vi chi nhánh:
+- **Tài khoản cài đặt:** dùng superuser riêng do người vận hành thiết lập, không gắn hồ sơ nhân viên hay vai trò chi nhánh. Trong ứng dụng chỉ vào **Quản lý tài khoản** để cấp hoặc sửa Admin nghiệp vụ; quyền kỹ thuật vẫn được quản lý riêng trong Django Admin.
+- **Admin nghiệp vụ:** có phạm vi toàn hệ thống để quản lý cấu hình và tài khoản nhân viên/quản lý, nhưng không có `is_staff` hay `is_superuser` và không thể cấp/sửa Admin nghiệp vụ. Màn quản lý tài khoản không sửa tài khoản kỹ thuật.
+- **Quản lý và nhân viên:** giữ phạm vi theo chi nhánh và hồ sơ. Nếu một quản lý có hồ sơ nhân viên, người có thẩm quyền khác phải xử lý minh chứng, đơn nghỉ, đăng ký ca mở và đổi ca liên quan đến họ. Quy tắc áp dụng cả khi ghi minh chứng xác minh trực tiếp.
+- **Nâng cấp từ bản cũ:** kiểm lại những tài khoản từng được cấp đồng thời quyền Django và vai trò nghiệp vụ. Bản nâng cấp không tự cấp, gỡ quyền hoặc đổi mật khẩu các tài khoản đó. Xác nhận đã có tài khoản cài đặt riêng rồi tách tài khoản nghiệp vụ theo danh sách đã duyệt trước khi đưa vào vận hành.
+
+Ngoài giao diện, quản trị kỹ thuật có thể tạo tài khoản nhân viên/quản lý trong **Người sử dụng** của Django Admin, để tắt `is_staff` và `is_superuser`, rồi dùng lệnh sau để gắn hồ sơ hoặc đặt toàn bộ phạm vi chi nhánh:
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py configure_account --actor ADMIN_CAI_DAT --username nhanvien_moi --employee NV-MOI

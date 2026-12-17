@@ -12,7 +12,7 @@ from django.urls import reverse
 from .models import Assignment, Branch, ManagerBranch, ScheduleGate, Shift, ShiftBreak, ShiftEvent, SundayBaseline, SwapRequest
 from .services import AssignmentRejected, assign_employee, delete_draft_shift, publish_shift, remove_assignment
 from .state_tokens import shift_delete_token
-from .test_assignments import seed_ca01
+from .test_assignments import berlin_time, seed_ca01
 
 
 class DraftDeletionTests(TestCase):
@@ -128,7 +128,8 @@ class DraftDeletionTests(TestCase):
 
 
 class DraftDeletionConcurrencyTests(TransactionTestCase):
-    def test_publishing_and_deleting_compete_without_partial_roster(self):
+    @patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 9))
+    def test_publishing_and_deleting_compete_without_partial_roster(self, _clock):
         ScheduleGate.objects.get_or_create(pk=1)
         manager, shift = seed_ca01()
         assign_employee(manager, shift.code, "NV01")

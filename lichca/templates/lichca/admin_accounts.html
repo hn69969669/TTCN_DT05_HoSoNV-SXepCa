@@ -51,7 +51,11 @@
                         {% if row.employee %}{{ row.employee.code }} · {{ row.employee.display_name }} ({{ row.employee.home_branch.code }}){% else %}—{% endif %}
                     </td>
                     <td data-label="Thao tác">
-                        <a class="button-secondary" href="{% url 'lichca:admin_account_edit' row.user.pk %}">Sửa quyền</a>
+                        {% if row.can_edit %}
+                            <a class="button-secondary" href="{% url 'lichca:admin_account_edit' row.user.pk %}">Sửa quyền</a>
+                        {% else %}
+                            <span class="muted">Do tài khoản cài đặt quản lý</span>
+                        {% endif %}
                     </td>
                 </tr>
                 {% empty %}

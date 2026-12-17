@@ -1,4 +1,6 @@
-# Cài và nâng cấp cơ sở dữ liệu DT05
+# Cài và nâng cấp cơ sở dữ liệu DT05 cục bộ
+
+Hướng dẫn này dành cho phát triển/demo. Với staging hoặc nhà hàng, dùng [ứng dụng và quy trình duy trì riêng](TRIEN_KHAI_PRODUCTION.md), không chạy bộ khởi động demo.
 
 Django migration là cách duy nhất được hỗ trợ để tạo và cập nhật schema. Bộ cài SQL độc lập trước đây chỉ tới 0011, thiếu các bảng/luồng mới. [auto_import.sql](auto_import.sql) hiện chỉ báo lỗi và không thay đổi database. Không khôi phục dữ liệu bằng cách chép hoặc chạy lại bản SQL cũ.
 ## Tự kiểm SQL mỗi lần chạy web

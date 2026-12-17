@@ -10,6 +10,8 @@ from .models import DRAFT_SCHEDULE_FIELDS
 
 SHIFT_STATE_SALT = "lichca.shift-edit"
 SHIFT_CREATE_SALT = "lichca.shift-create"
+SHIFT_BATCH_CREATE_SALT = "lichca.shift-batch-create"
+SHIFT_DRAFT_PUBLISH_SALT = "lichca.shift-draft-publish"
 SHIFT_ADJUSTMENT_SALT = "lichca.shift-adjustment"
 SUNDAY_STATE_SALT = "lichca.sunday-baseline"
 EMPLOYEE_STATE_SALT = "lichca.employee-edit"
@@ -19,6 +21,10 @@ SHIFT_DELETE_SALT = "lichca.shift-delete"
 
 def shift_create_token(actor):
     return signing.dumps({"actor": actor.pk, "nonce": uuid4().hex}, salt=SHIFT_CREATE_SALT)
+
+
+def shift_batch_create_token(actor):
+    return signing.dumps({"actor": actor.pk, "nonce": uuid4().hex}, salt=SHIFT_BATCH_CREATE_SALT)
 
 
 def shift_state(shift):
@@ -33,6 +39,18 @@ def shift_state(shift):
 
 def shift_edit_token(shift):
     return signing.dumps(shift_state(shift), salt=SHIFT_STATE_SALT, compress=True)
+
+
+def shift_draft_publish_state(shift, assignments):
+    return shift_state(shift) | {
+        "branch": shift.branch_id,
+        "position": shift.position_id,
+        "roster": [[row.pk, row.employee_id, row.state] for row in sorted(assignments, key=lambda row: row.pk)],
+    }
+
+
+def shift_draft_publish_token(shift, assignments):
+    return signing.dumps(shift_draft_publish_state(shift, assignments), salt=SHIFT_DRAFT_PUBLISH_SALT, compress=True)
 
 
 def shift_delete_state(shift):

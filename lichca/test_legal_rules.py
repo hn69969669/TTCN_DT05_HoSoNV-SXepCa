@@ -1,12 +1,14 @@
 """Verified legal boundaries and explicit limits of the M3 simulation."""
 
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .legal_rules import calendar_months_after, sundays_in_employment_year
 from .models import Assignment, Branch, Employee, Evidence, ManagerBranch, Shift, SundayBaseline
@@ -89,12 +91,22 @@ class LegalEvidenceTests(TestCase):
         self.refresher.refresh_from_db()
         self.assertEqual(self.refresher.issuer_name, "Doanh nghiệp đã đối chiếu")
 
-    def test_incomplete_legacy_records_remain_editable_and_need_verification(self):
+    @patch("lichca.views.timezone", wraps=timezone)
+    def test_incomplete_legacy_records_remain_editable_and_need_verification(self, view_clock):
+        view_clock.localdate.return_value = date(2026, 11, 23)
         Employee.objects.filter(pk=self.employee.pk).update(first_food_activity_on=None)
         Evidence.objects.filter(pk=self.initial.pk).update(issuer_kind="", issuer_name="")
         self.client.force_login(self.manager)
         url = reverse("lichca:employee_detail", args=[self.employee.pk])
-        self.assertContains(self.client.get(url), "Chưa xác minh")
+        response = self.client.get(url)
+        initial = next(record for record in response.context["evidence"] if record.pk == self.initial.pk)
+        self.assertEqual(initial.status_code, "NEED_DATA")
+        self.assertEqual(initial.status_tone, "warning")
+        self.assertContains(response, "Cần bổ sung nguồn cấp / tổ chức hướng dẫn")
+        self.client.force_login(self.hr)
+        edit_url = reverse("lichca:evidence_edit", args=[self.employee.pk, self.initial.pk])
+        self.assertContains(self.client.get(url), f'href="{edit_url}"')
+        self.assertEqual(self.client.get(edit_url).status_code, 200)
         self.employee.refresh_from_db()
         self.assertEqual(evaluate_assignment(self.employee, self.shift).status, "NEED_DATA")
 
@@ -238,7 +250,10 @@ class LegalScheduleTests(TestCase):
                 self.assertFalse(second.assignment_set.exists())
                 transaction.set_rollback(True)
 
-    def test_midyear_sunday_quota_counts_only_dates_on_or_after_start(self):
+    @patch("lichca.compliance_rules.timezone", wraps=timezone)
+    def test_midyear_sunday_quota_counts_only_dates_on_or_after_start(self, compliance_clock):
+        # Assess the future 29 November shift before its potential rest debt is due.
+        compliance_clock.now.return_value = berlin_time(11, 27, 8)
         self.employee.started_on = date(2026, 6, 1)
         self.employee.save()
         shift = Shift.objects.get(code="CA04")

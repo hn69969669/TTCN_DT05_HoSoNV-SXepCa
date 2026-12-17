@@ -32,7 +32,7 @@ Chủ dự án đã chốt 100% các nguyên tắc sau (chi tiết đầy đủ 
 
 ## Năm gói đã chốt và điểm tiếp tục
 
-Bản triển khai hiện hành: [22](HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md), schema 0011. Gói 1–4 đã có mã/kiểm tại máy Hiệp; gói 5 có tài liệu/M5/M6/slide, còn kiểm độc lập máy Chung và đánh giá thực tế. Đọc [06](HO_SO_DT05/06_BUOC_TIEP_THEO.md) để tiếp tục từ phần thiếu thực tế. Số 192/248 trong nguồn cũ là lịch sử.
+Mốc lịch sử của tài liệu [22](HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) là schema 0011. Khi kiểm bản hiện hành, dùng `showmigrations` và `migrate --check` trên đúng SHA. Môi trường staging/production theo [quy trình nghiệm thu](scripts/TRIEN_KHAI_PRODUCTION.md), không dùng bộ khởi động demo. Xem [06](HO_SO_DT05/06_BUOC_TIEP_THEO.md) để biết việc nhóm còn thiếu; số đếm cũ không thay cho bằng chứng mới.
 
 | Gói | Trọng tâm triển khai | Dấu hiệu hoàn thành |
 |---|---|---|

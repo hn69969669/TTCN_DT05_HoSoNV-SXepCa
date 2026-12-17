@@ -13,6 +13,7 @@
 
     <form method="post" class="panel entry-form" style="max-width: none;">
         {% csrf_token %}
+        <input type="hidden" name="creation_key" value="{{ creation_key }}">
         <div class="filter-bar">
             <div class="form-field">
                 <label for="batch-branch">Chi nhánh</label>

@@ -72,7 +72,7 @@ def my_availability(request):
         rows.append({"key": slot_key, "label": slot_label, "cells": cells})
 
     notifications = list(
-        EmployeeNotification.objects.filter(employee=employee, is_read=False).order_by("-created_at")[:5]
+        EmployeeNotification.objects.filter(employee=employee, kind="AVAILABILITY_REMINDER", is_read=False).order_by("-created_at")[:5]
     )
     return render(request, "lichca/availability.html", {
         "employee": employee,

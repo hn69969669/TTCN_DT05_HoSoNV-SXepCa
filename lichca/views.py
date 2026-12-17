@@ -30,8 +30,9 @@ from .services import (
     decide_swap, evaluate_assignment, evaluate_swap, request_swap, respond_swap, set_planned_breaks,
     share_assignment, shared_assignments, classify_evidence_record, collect_evidence_alerts,
 )
-from .state_tokens import shift_adjustment_token, shift_delete_token
+from .state_tokens import shift_adjustment_token, shift_batch_create_token, shift_delete_token, shift_draft_publish_token
 from .schedule_display import calendar_days
+from .shift_notices import shift_change_notices, shift_receipts
 
 
 class LoginView(DjangoLoginView):
@@ -140,8 +141,11 @@ def home(request):
                 available=False,
             ).count()
             personal_alerts = collect_evidence_alerts(Employee.objects.filter(pk=employee.pk))
+            unread_shift_changes = shift_change_notices(employee).filter(is_read=False)
             context["employee_dashboard"] = {
                 "employee": employee,
+                "unread_shift_changes": unread_shift_changes[:5],
+                "unread_shift_change_count": unread_shift_changes.count(),
                 "upcoming_shifts": len(confirmed), "next_shift": confirmed[0].shift if confirmed else None,
                 "pending_profiles": employee.evidence_submissions.filter(status=EvidenceSubmission.Status.PENDING).count(),
                 "pending_swaps": my_pending_swaps,
@@ -260,22 +264,31 @@ def shift_batch_create(request):
     branches = list(managed_branches(request.user).order_by("code"))
     if not branches:
         raise PermissionDenied
-    raw_branch = (request.POST.get("branch") if request.method == "POST" else request.GET.get("chi_nhanh")) or ""
-    selected_branch = next((b for b in branches if str(b.pk) == raw_branch.strip()), branches[0])
-    day_str = (request.POST.get("day") if request.method == "POST" else request.GET.get("ngay")) or timezone.localdate().isoformat()
+    posting = request.method == "POST"
+    raw_branch = (request.POST.get("branch") if posting else request.GET.get("chi_nhanh")) or ""
+    matched_branch = next((b for b in branches if str(b.pk) == raw_branch.strip()), None)
+    selected_branch = matched_branch or branches[0]
+    day_str = (request.POST.get("day", "") if posting else request.GET.get("ngay", "")) or ""
+    creation_key = request.POST.get("creation_key", "") if posting else shift_batch_create_token(request.user)
     try:
         day_obj = date.fromisoformat(day_str.strip())
     except ValueError:
+        day_obj = None
+    if not posting and day_obj is None:
         day_obj = timezone.localdate()
         day_str = day_obj.isoformat()
-    start_str = (request.POST.get("start_time") or "08:00").strip()
-    end_str = (request.POST.get("end_time") or "14:00").strip()
+    start_str = request.POST.get("start_time", "").strip() if posting else "08:00"
+    end_str = request.POST.get("end_time", "").strip() if posting else "14:00"
     positions = list(Position.objects.order_by("code"))
 
     from .availability_services import availability_conflicts, slots_for_work_intervals
 
     required_slots = ()
     try:
+        if posting and matched_branch is None:
+            raise ValidationError("Chi nhánh không hợp lệ hoặc bạn không còn quyền xếp ca tại đây.")
+        if day_obj is None:
+            raise ValidationError("Hãy chọn ngày làm hợp lệ.")
         st_t = time.fromisoformat(start_str)
         en_t = time.fromisoformat(end_str)
         end_day = day_obj if en_t > st_t else day_obj + timedelta(days=1)
@@ -285,24 +298,29 @@ def shift_batch_create(request):
         required_slots = slots_for_work_intervals([(start_at, end_at)])
         if request.method == "POST" and request.POST.get("action") != "preview":
             items = []
+            if len(creation_key) > 1024:
+                raise ValidationError("Biểu mẫu xếp ca không hợp lệ. Hãy mở lại màn hình xếp ca.")
             for pos in positions:
                 raw_cnt = (request.POST.get(f"count_{pos.pk}") or "0").strip()
-                cnt = int(raw_cnt) if raw_cnt.isdigit() else 0
+                if not raw_cnt.isascii() or not raw_cnt.isdecimal() or len(raw_cnt) > 2 or int(raw_cnt) > 20:
+                    raise ValidationError(f"{pos.name}: định biên phải là số nguyên từ 0 đến 20.")
+                cnt = int(raw_cnt)
                 emp_codes = request.POST.getlist(f"emps_{pos.pk}")
+                if len(emp_codes) > cnt:
+                    raise ValidationError(f"{pos.name}: số người đã chọn vượt định biên.")
                 if cnt > 0:
                     items.append((pos, cnt, emp_codes))
             created = batch_create_and_assign_shifts(
                 request.user, branch=selected_branch, start_at=start_at, end_at=end_at, items=items,
+                creation_key=creation_key,
             )
             messages.success(request, f"Đã tạo và xếp {len(created)} ca theo vị trí tại {selected_branch.code}.")
             return redirect(f"{reverse('lichca:shift_list')}?tuan={day_obj.isoformat()}")
-    except (ValueError, ValidationError, AssignmentRejected) as error:
+    except (OverflowError, ValueError, ValidationError, AssignmentRejected) as error:
         if isinstance(error, AssignmentRejected):
             msg = "; ".join(i.message for i in visible_assignment_issues(request.user, error.evaluation.issues))
         elif isinstance(error, ValidationError):
             msg = "; ".join(error.messages)
-            if not required_slots:
-                msg += " Bạn có thể dùng màn Tạo ca để chọn lần xuất hiện của giờ lặp."
         else:
             msg = "Giờ bắt đầu/kết thúc hoặc số người không hợp lệ."
         messages.error(request, msg)
@@ -344,6 +362,7 @@ def shift_batch_create(request):
         position_rows.append({"position": pos, "count": request.POST.get(f"count_{pos.pk}", 0), "employees": pos_emps})
 
     return render(request, "lichca/shift_batch.html", {
+        "creation_key": creation_key,
         "branches": branches,
         "selected_branch": selected_branch,
         "day_str": day_str,
@@ -532,6 +551,7 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
         row.needs_action = bool(reviews[row.pk])
     headcount = sum(not row.needs_action for row in assignments) if shift.status != Shift.Status.CANCELLED else 0
     can_fill = shift.status == Shift.Status.DRAFT or (shift.status == Shift.Status.OPEN and shift.start_at > now)
+    can_publish = can_fill and shift.start_at > now
     can_adjust = shift.start_at > now and shift.status in (Shift.Status.PUBLISHED, Shift.Status.OPEN)
     can_reduce_or_cancel = (
         shift.start_at > now and shift.status in (Shift.Status.OPEN, Shift.Status.PUBLISHED)
@@ -540,6 +560,7 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
     events = shift.events.select_related("assignment__employee", "actor").order_by("-pk")
     revision = events.values_list("pk", flat=True).first()
     token = shift_adjustment_token(shift, assignments, revision) if can_adjust or can_reduce_or_cancel else None
+    publication_token = shift_draft_publish_token(shift, assignments) if can_publish and shift.status == Shift.Status.DRAFT else None
     if form is None and can_fill:
         form = AssignmentForm(branch_id=shift.branch_id)
     assigned_ids = {row.employee_id for row in assignments}
@@ -578,8 +599,10 @@ def _render_shift(request, shift, form=None, *, removal_form=None, publication_i
         "headcount": headcount,
         "remaining_count": shift.required_count - headcount,
         "can_fill": can_fill, "can_adjust": can_adjust, "adjustment_token": token,
+        "publication_token": publication_token, "can_publish": can_publish,
         "can_reduce_or_cancel": can_reduce_or_cancel,
         "adjustment_errors": adjustment_errors, "events": events,
+        "shift_receipts": shift_receipts(shift),
         "roster_count": len(assignments),
         "assignments": assignments,
         "form": form,
@@ -708,10 +731,7 @@ def shift_adjust(request, shift_id):
 def shift_publish(request, shift_id):
     shift = _managed_shift(request.user, shift_id)
     try:
-        if "expected_state" in request.POST:
-            publish_shift(request.user, shift.code, expected_state=request.POST["expected_state"])
-        else:
-            publish_shift(request.user, shift.code)
+        publish_shift(request.user, shift.code, expected_state=request.POST.get("expected_state", ""))
     except AssignmentRejected as error:
         return _render_shift(
             request, _managed_shift(request.user, shift_id), publication_issues=error.evaluation.issues,
@@ -959,10 +979,21 @@ def swap_create(request, code):
     error = None
     selected = None
     if request.method == "POST":
-        selected = targets.filter(public_code=request.POST.get("target", "")).first()
+        target_code = request.POST.get("target", "").strip()
+        send = request.POST.get("action") == "send"
+        if send and target_code:
+            existing = _visible_swaps(request).filter(
+                Q(assignment_a=own, assignment_b__public_code__iexact=target_code)
+                | Q(assignment_b=own, assignment_a__public_code__iexact=target_code),
+                status__in=[SwapRequest.Status.WAITING_PARTNER, SwapRequest.Status.PENDING],
+            ).first()
+            if existing:
+                messages.info(request, "Đề nghị cho hai ca này đang được xử lý.")
+                return redirect("lichca:swap_detail", swap_id=existing.pk)
+        selected = targets.filter(public_code__iexact=target_code).first()
         if selected is None:
-            error = "Ca mục tiêu vừa thay đổi hoặc không còn khả dụng."
-        elif request.POST.get("action") == "send":
+            error = "Ca vừa ngừng chia sẻ hoặc đã thay đổi."
+        elif send:
             try:
                 swap = request_swap(request.user, code, selected.public_code)
             except AssignmentRejected as rejected:
@@ -975,7 +1006,7 @@ def swap_create(request, code):
                         messages.info(request, "Đề nghị cho hai ca này đang được xử lý.")
                         return redirect("lichca:swap_detail", swap_id=existing.pk)
                 error = rejected.evaluation.issues[0].message
-                if rejected.evaluation.issues[0].code == "SWAP_UNAVAILABLE":
+                if rejected.evaluation.issues[0].code in {"SWAP_UNAVAILABLE", "SWAP_NOT_SHARED"}:
                     selected = None
             else:
                 messages.success(request, "Đã gửi đề nghị. Đang chờ đối tác xác nhận.")

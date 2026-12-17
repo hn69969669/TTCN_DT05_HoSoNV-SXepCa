@@ -17,7 +17,9 @@ from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / (os.getenv('DT05_ENV_FILE') or '.env'))
+# Local demo/tooling can read a local .env. Production must only use the service environment.
+if os.environ.get("DJANGO_SETTINGS_MODULE") != "config.settings_production":
+    load_dotenv(BASE_DIR / (os.getenv('DT05_ENV_FILE') or '.env'))
 
 
 # Quick-start development settings - unsuitable for production

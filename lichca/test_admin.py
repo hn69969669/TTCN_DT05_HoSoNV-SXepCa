@@ -1,13 +1,34 @@
 from io import StringIO
 
 from django.apps import apps
+from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from .test_support import call_command
 from django.test import Client, TestCase
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 
 from .models import Employee, Evidence, ScheduleGate, Shift
+
+
+# The technical admin is a read-only catalog, not an alternate business UI.
+TECHNICAL_ADMIN_MODELS = {
+    "assignment", "averagingperiod", "branch", "compensationdebt", "employee",
+    "employeebranch", "evidence", "evidencesubmission", "evidencetype", "externalwork",
+    "managerbranch", "openshiftclaim", "position", "positionrequirement", "protectedrest",
+    "schedulegate", "shift", "shiftbreak", "shiftevent", "sundaybaseline", "swaprequest",
+}
+PRIVATE_WORKFLOW_MODELS = {
+    "employeeavailability", "employeenotification", "employeeposition", "leaverequest",
+    "shiftbatchreceipt", "staffingfloor",
+}
+
+
+def technical_admin_models():
+    return [
+        model for model in apps.get_app_config("lichca").get_models()
+        if model._meta.model_name in TECHNICAL_ADMIN_MODELS
+    ]
 
 
 def admin_url(model, action, obj=None):
@@ -21,9 +42,20 @@ class TechnicalAdminTests(TestCase):
         call_command("seed_demo", full=True, stdout=StringIO())
         cls.technician = get_user_model().objects.create_superuser("technical_admin", password=None)
 
+    def test_technical_registry_exposes_only_the_reviewed_read_only_tables(self):
+        models = {model._meta.model_name: model for model in apps.get_app_config("lichca").get_models()}
+        self.assertSetEqual(set(models), TECHNICAL_ADMIN_MODELS | PRIVATE_WORKFLOW_MODELS)
+        self.assertSetEqual(
+            {name for name, model in models.items() if admin.site.is_registered(model)},
+            TECHNICAL_ADMIN_MODELS,
+        )
+        for name in PRIVATE_WORKFLOW_MODELS:
+            with self.subTest(model=name), self.assertRaises(NoReverseMatch):
+                admin_url(models[name], "changelist")
+
     def test_every_model_has_readable_list_and_detail_and_rejects_writes(self):
         self.client.force_login(self.technician)
-        for model in apps.get_app_config("lichca").get_models():
+        for model in technical_admin_models():
             with self.subTest(model=model.__name__):
                 listing = admin_url(model, "changelist")
                 response = self.client.get(listing)
@@ -112,7 +144,7 @@ class TechnicalAdminTests(TestCase):
     def test_dashboard_keeps_all_registered_tables_and_account_forms(self):
         self.client.force_login(self.technician)
         response = self.client.get(reverse("admin:index"))
-        for model in apps.get_app_config("lichca").get_models():
+        for model in technical_admin_models():
             self.assertContains(response, admin_url(model, "changelist"), count=2)
             self.assertNotContains(response, admin_url(model, "add"))
         self.assertContains(response, reverse("admin:auth_user_changelist"))

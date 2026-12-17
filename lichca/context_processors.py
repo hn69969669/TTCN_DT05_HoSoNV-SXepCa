@@ -1,4 +1,4 @@
-from .access import hr_branches, is_admin, managed_branches
+from .access import hr_branches, is_admin, is_technical_superuser, managed_branches
 from .models import Employee, EmployeeNotification
 
 
@@ -10,7 +10,7 @@ def schedule_navigation(request):
         category = "people"
     elif route.startswith(("shift_", "swap_", "assignment_", "leave_")) or route in (
         "personal_schedule", "timetable", "my_swaps", "manage_swaps", "my_leaves", "manage_leaves",
-        "my_availability", "manage_availability", "open_shifts", "open_claims",
+        "my_availability", "manage_availability", "open_shifts", "open_claims", "my_shift_notices",
     ):
         category = "schedule"
     elif route == "login":
@@ -21,11 +21,12 @@ def schedule_navigation(request):
     if not user.is_authenticated:
         return {"ui_category": category}
     can_manage = managed_branches(user).exists()
-    unread_notes = EmployeeNotification.objects.filter(employee__user=user, is_read=False).count()
+    unread_notes = EmployeeNotification.objects.filter(employee__user=user, kind="AVAILABILITY_REMINDER", is_read=False).count()
     has_employee_profile = Employee.objects.filter(user=user).exists()
     return {
         "ui_category": category,
         "is_admin_user": is_admin(user),
+        "is_technical_setup_user": is_technical_superuser(user),
         "can_manage_shifts": can_manage,
         "can_manage_hr": can_manage,
         "has_employee_profile": has_employee_profile,

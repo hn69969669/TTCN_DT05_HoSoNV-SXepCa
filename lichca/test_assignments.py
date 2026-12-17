@@ -185,7 +185,8 @@ class AssignmentRuleTests(TestCase):
             self.assertContains(response, value)
         self.assertEqual(self.shift.assignment_set.get().employee.code, "NV01")
 
-    def test_cross_branch_manager_can_pick_employee_without_access_to_main_profile(self):
+    @patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 8))
+    def test_cross_branch_manager_can_pick_employee_without_access_to_main_profile(self, _now):
         nv01 = Employee.objects.get(code="NV01")
         nv02 = Employee.objects.get(code="NV02")
         ca02 = Shift.objects.get(code="CA02")
@@ -252,7 +253,8 @@ class AssignmentRuleTests(TestCase):
         self.assertNotContains(published, "Lưu phân công")
         self.assertEqual(Assignment.objects.count(), 2)
 
-    def test_rejected_assignment_shows_publication_from_a_concurrent_request(self):
+    @patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 8))
+    def test_rejected_assignment_shows_publication_from_a_concurrent_request(self, _now):
         self.client.force_login(self.manager)
         assign_employee(self.manager, self.shift.code, "NV01")
         assign_employee(self.manager, self.shift.code, "NV05")

@@ -5,7 +5,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from .access import reviewable_submissions
+from .access import require_independent_reviewer, reviewable_submissions
 from .legal_rules import IFSG_INITIAL, IFSG_REFRESHER
 from .models import Employee, Evidence, EvidenceSubmission, EvidenceType
 from .private_files import validate_attachment
@@ -131,6 +131,9 @@ def decide_evidence(actor, submission_id, *, action, expected_state, reason="", 
         submission = reviewable_submissions(actor).select_related("employee", "evidence_type").get(pk=submission_id)
     except EvidenceSubmission.DoesNotExist as error:
         raise PermissionDenied from error
+    require_independent_reviewer(
+        actor, employee_ids=(submission.employee_id,), participant_user_ids=(submission.submitted_by_id,),
+    )
     if submission.status != EvidenceSubmission.Status.PENDING:
         raise ValidationError("Yêu cầu đã được xử lý. Hãy xem kết quả mới nhất.", code="SUBMISSION_ALREADY_DECIDED")
     _check_profile_edit_state(

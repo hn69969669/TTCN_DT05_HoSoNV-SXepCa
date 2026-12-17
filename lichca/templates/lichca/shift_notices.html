@@ -1,0 +1,16 @@
+{% extends "lichca/base.html" %}
+{% block title %}Thông báo thay đổi ca{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Thông báo thay đổi ca</h1>
+<p>Mở đúng tuần để xem lịch mới nhất, rồi xác nhận bạn đã đọc thông báo.</p></div></div>
+<section class="panel">
+    {% include "lichca/components/shift_notice_list.html" with notices=page_obj %}
+</section>
+{% if page_obj.has_other_pages %}
+<nav class="week-links" aria-label="Chuyển trang thông báo ca">
+    {% if page_obj.has_previous %}<a href="?trang={{ page_obj.previous_page_number }}">Trang trước</a>{% endif %}
+    <span>Trang {{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?trang={{ page_obj.next_page_number }}">Trang sau</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

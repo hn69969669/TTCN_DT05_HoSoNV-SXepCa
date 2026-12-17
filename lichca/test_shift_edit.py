@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime
 from io import StringIO
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError
@@ -124,7 +125,9 @@ class DraftEditRuleTests(TestCase):
         self.shift.refresh_from_db()
         self.assertEqual(self.shift.required_count, 2)
 
-    def test_edit_away_from_sunday_checks_the_original_affected_year(self):
+    @patch("lichca.compliance_rules.timezone", wraps=timezone)
+    def test_edit_away_from_sunday_checks_the_original_affected_year(self, compliance_clock):
+        compliance_clock.now.return_value = berlin_time(11, 27, 8)
         sunday = Shift.objects.get(code="CA04")
         nv01 = Employee.objects.get(code="NV01")
         baseline_day = date(2026, 1, 4)

@@ -199,7 +199,8 @@ class FullSeedTests(TestCase):
             break_start=ca01.break_start, break_end=ca01.break_end, required_count=3,
         )
         assign_employee(manager, "CA01", "NV04")
-        published = publish_shift(manager, "CA01")
+        with patch("django.utils.timezone.now", return_value=ca01.start_at - timedelta(hours=1)):
+            published = publish_shift(manager, "CA01")
         nv01 = Employee.objects.get(code="NV01")
         hr = get_user_model().objects.get(username="nhansu01")
         save_employee(

@@ -40,7 +40,8 @@ class PublicationAcceptanceTests(TransactionTestCase):
         self.assertIsNone(shift.published_by_id)
         self.assertEqual(shift.assignment_set.count(), headcount)
 
-    def test_m3_rehearsal_blocks_ineligible_staff_then_publishes_ca01(self):
+    @patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 9))
+    def test_m3_rehearsal_blocks_ineligible_staff_then_publishes_ca01(self, _clock):
         ScheduleGate.objects.get_or_create(id=1)
         call_command("seed_demo", full=True, stdout=StringIO())
         manager = get_user_model().objects.get(username="quanly01")
@@ -77,7 +78,8 @@ class PublicationAcceptanceTests(TransactionTestCase):
         self.assertContains(manager_client.get(detail), "1/2 người")
         self.assertNotContains(nv01_client.get(personal, week), "CA01")
 
-        response = self.post(manager_client, publish)
+        expected = manager_client.get(detail).context["publication_token"]
+        response = self.post(manager_client, publish, expected_state=expected)
         self.assertContains(response, "CA01 đang có 1/2 người")
         self.assertEqual([issue.code for issue in response.context["publication_issues"]], ["HEADCOUNT_MISMATCH"])
         self.assert_draft(shift, 1)
@@ -97,7 +99,8 @@ class PublicationAcceptanceTests(TransactionTestCase):
         with transaction.atomic():
             lock_schedule()
             evidence.update(valid_until=date(2026, 11, 22))
-        response = self.post(manager_client, publish)
+        expected = manager_client.get(detail).context["publication_token"]
+        response = self.post(manager_client, publish, expected_state=expected)
         issues = response.context["publication_issues"]
         self.assertEqual([(issue.code, issue.employee) for issue in issues], [("DOCUMENT_EXPIRED", "NV05")])
         self.assertContains(response, "GIAY_BEP của NV05 hết hạn ngày 22/11/2026")
@@ -111,7 +114,9 @@ class PublicationAcceptanceTests(TransactionTestCase):
             lock_schedule()
             evidence.update(valid_until=original_expiry)
         started = timezone.now()
-        response = self.post(manager_client, publish)
+        response = self.post(
+            manager_client, publish, expected_state=manager_client.get(detail).context["publication_token"],
+        )
         finished = timezone.now()
         self.assertRedirects(response, detail, fetch_redirect_response=False)
         connection.close()
@@ -134,7 +139,9 @@ class PublicationAcceptanceTests(TransactionTestCase):
                 # The account owns the result even when a different employee ID is supplied.
                 response = client.get(personal, {**week, "employee_id": employees["NV01"].pk})
                 if code in {"NV01", "NV05"}:
-                    self.assertContains(response, "CA01", count=1)
+                    # The same code can also appear in the swap link URL; count assigned rows.
+                    self.assertEqual([row.code for row in response.context["shifts"]], ["CA01"])
+                    self.assertContains(response, '<th scope="row">CA01</th>', count=1, html=True)
                     self.assertContains(response, "23/11/2026 09:00")
                     self.assertNotContains(client.get(personal, {"tuan": "2026-11-30"}), "CA01")
                 else:
@@ -164,7 +171,8 @@ class PublicationAcceptanceTests(TransactionTestCase):
             for code in ("NV01", "NV05"):
                 assign_employee(manager, shift.code, code)
             self.assertNotContains(manager_client.get(detail), warning)
-            self.assertRedirects(self.post(manager_client, publish), detail)
+            expected = manager_client.get(detail).context["publication_token"]
+            self.assertRedirects(self.post(manager_client, publish, expected_state=expected), detail)
             self.assertNotContains(manager_client.get(detail), warning)
             state = Shift.objects.filter(pk=shift.pk).values()
             roster = shift.assignment_set.order_by("pk").values()
@@ -233,6 +241,11 @@ class PublicationRuleTests(TestCase):
         cls.manager, cls.shift = seed_ca01()
         for code in ("NV01", "NV05"):
             assign_employee(cls.manager, cls.shift.code, code)
+
+    def setUp(self):
+        clock = patch("django.utils.timezone.now", return_value=berlin_time(11, 20, 9))
+        clock.start()
+        self.addCleanup(clock.stop)
 
     def test_publication_reports_invalid_evidence_for_both_assigned_employees(self):
         Evidence.objects.filter(reference__in=["NV01-GIAY_BEP", "NV05-GIAY_BEP"]).update(

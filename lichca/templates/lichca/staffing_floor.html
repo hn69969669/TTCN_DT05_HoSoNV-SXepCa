@@ -1,0 +1,15 @@
+{% extends "lichca/base.html" %}
+{% block title %}Số người trực tối thiểu{% endblock %}
+{% block content %}
+<a href="{% url 'lichca:shift_detail' shift.pk %}">Về ca {{ shift.code }}</a>
+<h1>Số người trực tối thiểu</h1>
+<p>{{ shift.branch }} · {{ shift.position }}</p>
+<p>Cài đặt áp dụng cho vị trí này tại chi nhánh khi công bố hoặc công bố lại ca. Không thay đổi số người được phân công cho từng ca.</p>
+<form method="post" class="panel">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Lưu cấu hình</button>
+</form>
+<p>Thời gian nghỉ không được tính là đang trực. Nếu nhiều người nghỉ cùng lúc, hãy công bố trước ca trực thay cùng vị trí, phủ đủ khoảng thiếu người.</p>
+<p>Đây là kiểm tra lịch dự kiến, không phải chấm công hay cảnh báo thiếu người sau khi lịch đã công bố.</p>
+{% endblock %}

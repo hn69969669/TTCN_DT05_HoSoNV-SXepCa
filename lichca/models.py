@@ -75,6 +75,20 @@ class Position(models.Model):
         return f"{self.code} · {self.name}"
 
 
+class StaffingFloor(models.Model):
+    """Opt-in minimum planned workers on duty per branch and position."""
+
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT)
+    position = models.ForeignKey(Position, on_delete=models.PROTECT)
+    minimum_on_duty = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["branch", "position"], name="uq_staffing_floor_branch_position"),
+            models.CheckConstraint(condition=Q(minimum_on_duty__gt=0), name="ck_staffing_floor_positive"),
+        ]
+
+
 class ManagerBranch(models.Model):
     class Role(models.TextChoices):
         ADMIN = "ADMIN", "Quản trị hệ thống"
@@ -192,7 +206,9 @@ class EmployeeAvailability(models.Model):
 
 
 class EmployeeNotification(models.Model):
-    """Thông báo nhắc nhân viên đăng ký lịch rảnh tuần."""
+    """Nhắc báo bận hoặc thông báo thay đổi ca cho một nhân viên."""
+
+    SHIFT_CHANGE = "SHIFT_CHANGE"
 
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="notifications")
     kind = models.CharField(max_length=30, default="AVAILABILITY_REMINDER")
@@ -200,6 +216,16 @@ class EmployeeNotification(models.Model):
     message = models.CharField(max_length=300)
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    shift_event = models.ForeignKey("ShiftEvent", null=True, blank=True, on_delete=models.PROTECT)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee", "shift_event"], condition=Q(shift_event__isnull=False),
+                name="uq_notice_emp_shift_event",
+            ),
+        ]
 
 
 class EvidenceType(models.Model):
@@ -839,6 +865,14 @@ class LeaveRequest(models.Model):
             ),
             models.CheckConstraint(condition=~Q(status="REJECTED") | ~Q(decision_reason=""), name="ck_leave_request_reject_reason"),
         ]
+
+
+class ShiftBatchReceipt(models.Model):
+    """Biên nhận giữ nguyên ngay cả khi các ca nháp đã được sửa hoặc xóa."""
+
+    nonce = models.CharField(max_length=32, primary_key=True, serialize=False)
+    request_digest = models.CharField(max_length=64)
+    shift_codes = models.TextField()
 
 
 class ScheduleGate(models.Model):

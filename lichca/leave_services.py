@@ -3,10 +3,11 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from .access import managed_branches
+from .access import managed_branches, require_independent_reviewer
 from .models import Assignment, LeaveRequest, Shift, ShiftEvent, SwapRequest
 from .schedule_lock import lock_schedule
 from .services import _refresh_published_assignments
+from .shift_notices import record_shift_change
 
 
 def submit_leave_request(actor, assignment_code, reason):
@@ -76,6 +77,7 @@ def decide_leave_request(actor, leave_id, decision, decision_reason=""):
         shift = leave.assignment.shift
         if not managed_branches(actor).filter(pk=shift.branch_id).exists():
             raise PermissionDenied("Bạn không có quyền duyệt đơn nghỉ của chi nhánh này.")
+        require_independent_reviewer(actor, employee_ids=(leave.employee_id,))
         if leave.status != LeaveRequest.Status.PENDING:
             raise ValidationError("Đơn xin nghỉ này đã được xử lý trước đó.")
         if decision == "approve":
@@ -109,7 +111,7 @@ def decide_leave_request(actor, leave_id, decision, decision_reason=""):
             if shift.status == Shift.Status.PUBLISHED:
                 shift.status = Shift.Status.OPEN
                 shift.save(update_fields=["status"])
-            ShiftEvent.objects.create(
+            change = ShiftEvent.objects.create(
                 shift=shift,
                 kind=ShiftEvent.Kind.REMOVED,
                 assignment=assignment,
@@ -117,6 +119,7 @@ def decide_leave_request(actor, leave_id, decision, decision_reason=""):
                 actor=actor,
                 reason="Duyệt đơn nghỉ ca.",
             )
+            record_shift_change(change, [leave.employee_id])
             leave.status = LeaveRequest.Status.APPROVED
             leave.decided_by = actor
             leave.decided_at = now

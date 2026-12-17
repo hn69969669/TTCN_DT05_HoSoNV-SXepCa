@@ -9,13 +9,14 @@
     <p>{{ shift.position.name }} · {{ shift.branch }} · {{ shift.get_status_display }}</p></div>
     {% if can_fill and remaining_count > 0 %}<a class="button" href="#phan-cong">Xếp người · Thiếu {{ remaining_count }}</a>{% endif %}</div>
     {% if form.errors or removal_form.errors or publication_issues or adjustment_errors %}<div class="workflow-error-summary" role="alert" data-error-summary tabindex="-1"><strong>Chưa thể cập nhật ca.</strong><p>Xem lý do bên dưới và kiểm tra lại dữ liệu trước khi gửi.</p><a href="{% if form.errors and can_fill %}#phan-cong{% elif adjustment_errors %}#options-title{% else %}#roster-title{% endif %}">Đến phần cần kiểm tra →</a></div>{% endif %}
-    <nav class="workflow-jumps" aria-label="Các phần của ca">{% if form and can_fill %}<a href="#phan-cong">1 · Chọn người</a>{% endif %}<a href="#roster-title">{% if form and can_fill %}2{% else %}1{% endif %} · Danh sách đã xếp</a>{% if can_fill %}<a href="#publish-title">3 · Công bố lịch</a>{% endif %}</nav>
+    <nav class="workflow-jumps" aria-label="Các phần của ca">{% if form and can_fill %}<a href="#phan-cong">1 · Chọn người</a>{% endif %}<a href="#roster-title">{% if form and can_fill %}2{% else %}1{% endif %} · Danh sách đã xếp</a>{% if can_publish %}<a href="#publish-title">3 · Công bố lịch</a>{% endif %}</nav>
     <details class="shift-tools"><summary>Thao tác với ca</summary><div class="actions">
     {% if shift.status == "DRAFT" %}
         <a class="button" href="{% url 'lichca:shift_edit' shift.pk %}{% if context_query %}?{{ context_query }}{% endif %}">Sửa ca nháp</a>
         <a class="button button-danger" href="{% url 'lichca:shift_delete' shift.pk %}{% if context_query %}?{{ context_query }}{% endif %}">Xóa ca nháp</a>
     {% endif %}
     <a class="button secondary" href="{% url 'lichca:shift_create' %}?source={{ shift.pk }}&{{ context_query }}">Tạo ca tương tự</a>
+    <a class="button secondary" href="{% url 'lichca:shift_staffing_floor' shift.pk %}">Số người trực tối thiểu</a>
     </div></details>
     <dl class="shift-summary panel">
         <div>
@@ -152,7 +153,7 @@
                 <li>Chưa có phân công.</li>
             {% endfor %}
         </ul>
-        {% if can_fill %}<div class="publication-zone"><h3 id="publish-title">Công bố lịch</h3><p class="muted">Điều kiện của cả ca được kiểm lại khi công bố.</p>{% endif %}
+        {% if can_publish %}<div class="publication-zone"><h3 id="publish-title">Công bố lịch</h3><p class="muted">Điều kiện của cả ca được kiểm lại khi công bố.</p>{% endif %}
         {% if publication_issues %}
             <ul class="errorlist" role="alert">
                 {% for issue in publication_issues %}
@@ -160,7 +161,7 @@
                 {% endfor %}
             </ul>
         {% endif %}
-        {% if can_fill %}
+        {% if can_publish %}
             {% if headcount == shift.required_count %}
                 <form class="publication-form" method="post" action="{% url 'lichca:shift_publish' shift.pk %}">
                     {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
@@ -168,6 +169,7 @@
                         <input type="hidden" name="expected_state" value="{{ adjustment_token }}">
                         <button type="submit">Công bố cập nhật</button>
                     {% else %}
+                        <input type="hidden" name="expected_state" value="{{ publication_token }}">
                         <button type="submit">Công bố ca</button>
                     {% endif %}
                 </form>
@@ -175,7 +177,7 @@
                 <p class="muted">Cần đúng {{ shift.required_count }} người để công bố.</p>
             {% endif %}
         {% endif %}
-        {% if can_fill %}</div>{% endif %}
+        {% if can_publish %}</div>{% endif %}
     </section>
     </div>
 
@@ -207,6 +209,19 @@
                 </form>
             </details>
         </section>
+    {% endif %}
+
+    {% if shift_receipts %}
+    <section class="panel" aria-labelledby="shift-receipts">
+        <h2 id="shift-receipts">Xác nhận đọc thay đổi ca</h2>
+        <ul class="staff-list">
+            {% for receipt in shift_receipts %}
+            <li><strong>{{ receipt.employee }}</strong> · {{ receipt.shift_event.get_kind_display }} ·
+                {% if receipt.is_read %}Đã đọc {{ receipt.read_at|branch_datetime }}{% else %}Chưa đọc{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
     {% endif %}
 
     {% if events %}

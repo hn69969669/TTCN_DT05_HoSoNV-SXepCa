@@ -19,7 +19,8 @@ class ThreeActorAndLeaveTests(TestCase):
         cls.branch2 = Branch.objects.create(code="B2", name="Chi nhánh 2", federal_state="BE")
         cls.position = Position.objects.create(code="BEP", name="Bếp")
 
-        cls.admin_user = User.objects.create_user(username="adm_test", password="Pass!1234", is_superuser=True, is_staff=True)
+        cls.admin_user = User.objects.create_user(username="adm_test")
+        ManagerBranch.objects.create(user=cls.admin_user, branch=cls.branch1, role=ManagerBranch.Role.ADMIN)
         cls.mgr1 = User.objects.create_user(username="mgr1_test", password="Pass!1234")
         ManagerBranch.objects.create(user=cls.mgr1, branch=cls.branch1, role=ManagerBranch.Role.MANAGER)
 

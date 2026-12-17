@@ -407,6 +407,7 @@ class SwapFlowTests(TestCase):
         data = {"target": self.b.public_code, "action": "send"}
         self.client.post(url, data)
         swap = SwapRequest.objects.get()
+        share_assignment(self.partner, self.b.public_code, available=False)
         response = self.client.post(url, data)
         self.assertRedirects(response, reverse("lichca:swap_detail", args=[swap.pk]))
         self.assertEqual(SwapRequest.objects.count(), 1)

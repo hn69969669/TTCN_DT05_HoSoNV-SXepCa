@@ -53,7 +53,13 @@ class DashboardAndEvidenceAlertTests(TestCase):
             self.assertContains(list_resp, "1 hết hạn")
 
             detail_resp = mgr_client.get(reverse("lichca:employee_detail", args=[self.nv02.pk]))
-            self.assertContains(detail_resp, "Cảnh báo chứng từ cần cập nhật")
+            self.assertContains(detail_resp, "Chứng từ cần cập nhật")
+            self.assertContains(detail_resp, 'role="alert"')
+            self.assertContains(detail_resp, "NV02-GIAY_BEP")
+            self.assertIn(
+                ("NV02-GIAY_BEP", "EXPIRED"),
+                [(item["record"].reference, item["code"]) for item in detail_resp.context["alerts"]],
+            )
             self.assertContains(detail_resp, "Đã hết hạn (22/11/2026)")
 
             # Quản lý CN02 không thấy cảnh báo của NV02 (thuộc CN01)
@@ -78,5 +84,8 @@ class DashboardAndEvidenceAlertTests(TestCase):
             renewed_home = mgr_client.get(reverse("lichca:home"))
             self.assertNotContains(renewed_home, "NV02")
             renewed_detail = mgr_client.get(reverse("lichca:employee_detail", args=[self.nv02.pk]))
-            self.assertNotContains(renewed_detail, "Cảnh báo chứng từ cần cập nhật")
+            self.assertNotContains(renewed_detail, "Chứng từ cần cập nhật")
+            self.assertEqual(renewed_detail.context["alerts"], [])
+            self.assertTrue(self.nv02.evidence_set.filter(reference="NV02-GIAY_BEP").exists())
+            self.assertContains(renewed_detail, "NV02-GIAY_BEP-RENEW")
             self.assertContains(renewed_detail, "Còn hiệu lực")

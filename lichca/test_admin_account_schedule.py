@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Assignment, Branch, Employee, EmployeeBranch, EmployeePosition, Position, ScheduleGate, Shift, ShiftEvent
+from .models import Assignment, Branch, Employee, EmployeeBranch, EmployeePosition, ManagerBranch, Position, ScheduleGate, Shift, ShiftEvent
 from .services import _refresh_published_assignments, evaluate_assignment
 
 
@@ -15,9 +15,10 @@ class AdminAccountScheduleTests(TestCase):
     def setUpTestData(cls):
         ScheduleGate.objects.get_or_create(pk=1)
         users = get_user_model().objects
-        cls.admin = users.create_superuser("schedule_admin", password=None)
+        cls.admin = users.create_user("schedule_admin")
         cls.worker = users.create_user("schedule_worker")
         branch = Branch.objects.create(code="ADM-TEST", name="Chi nhánh kiểm thử", federal_state="BE")
+        ManagerBranch.objects.create(user=cls.admin, branch=branch, role=ManagerBranch.Role.ADMIN)
         cls.position = Position.objects.create(code="POS_A", name="Vị trí A")
         cls.other_position = Position.objects.create(code="POS_B", name="Vị trí B")
         cls.employee = Employee.objects.create(
