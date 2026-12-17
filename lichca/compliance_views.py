@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -189,6 +189,8 @@ def custom_types(request):
 def open_shifts(request):
     employee = own_employee(request.user)
     if request.method == "POST":
+        if not employee.active:
+            raise PermissionDenied
         raw = request.POST.get("shift", "")
         if not raw.isdecimal() or len(raw) > 18:
             raise PermissionDenied
@@ -199,11 +201,21 @@ def open_shifts(request):
         else:
             messages.success(request, "Đã đăng ký, đang chờ quản lý chọn và công bố cập nhật.")
         return redirect("lichca:open_shifts")
-    shifts = Shift.objects.filter(status="OPEN", start_at__gt=timezone.now(), branch__in=employee.employeebranch_set.values("branch_id")).annotate(
+    claims = OpenShiftClaim.objects.filter(employee=employee)
+    assigned = Shift.objects.filter(pk=OuterRef("pk"), assignment__employee=employee, assignment__removed_at__isnull=True)
+    shifts = Shift.objects.filter(
+        status=Shift.Status.OPEN, start_at__gt=timezone.now(),
+        branch__in=employee.employeebranch_set.values("branch_id"),
+    ).annotate(
         occupied=Count("assignment", filter=Q(assignment__removed_at__isnull=True)),
-    ).filter(occupied__lt=F("required_count")).select_related("branch", "position").order_by("start_at")
-    return render(request, "lichca/open_shifts.html", {"shifts": shifts, "claims": OpenShiftClaim.objects.filter(employee=employee).select_related("shift").order_by("-pk"),
-        "debts": CompensationDebt.objects.filter(employee=employee, status__in=["OPEN", "OVERDUE"]).order_by("due_at")})
+        pending_claim=Exists(claims.filter(shift_id=OuterRef("pk"), status="PENDING")),
+    ).filter(occupied__lt=F("required_count")).filter(~Exists(assigned)).select_related("branch", "position").order_by("start_at")
+    if not employee.active:
+        shifts = shifts.none()
+    return render(request, "lichca/open_shifts.html", {
+        "shifts": shifts, "claims": claims.select_related("shift").order_by("-pk"),
+        "debts": CompensationDebt.objects.filter(employee=employee, status__in=["OPEN", "OVERDUE"]).order_by("due_at"),
+    })
 
 
 @never_cache
@@ -221,10 +233,15 @@ def open_claims(request):
         if request.POST.get("action") not in {"approve", "reject"}:
             raise PermissionDenied
         try:
-            decide_open_claim(request.user, int(raw), approve=request.POST["action"] == "approve", reason=request.POST.get("reason", ""))
+            claim = decide_open_claim(request.user, int(raw), approve=request.POST["action"] == "approve", reason=request.POST.get("reason", ""))
         except (AssignmentRejected, ValidationError) as error:
             messages.error(request, " ".join(error.messages) if isinstance(error, ValidationError) else " ".join(i.message for i in visible_assignment_issues(request.user, error.evaluation.issues)))
         else:
-            messages.success(request, "Đã ghi nhận lựa chọn. Người được chọn chờ công bố cập nhật ca.")
+            if claim.status == "REJECTED":
+                messages.success(request, "Đơn đã bị từ chối.")
+            else:
+                messages.success(request, "Đơn đã được chọn. Kiểm tra trạng thái công bố trong chi tiết ca.")
         return redirect("lichca:open_claims")
-    return render(request, "lichca/open_claims.html", {"claims": visible.select_related("employee", "shift").order_by("-pk")})
+    return render(request, "lichca/open_claims.html", {
+        "claims": visible.select_related("employee", "shift__branch", "shift__position").order_by("-pk"),
+    })

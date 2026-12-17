@@ -36,6 +36,11 @@
             </div>
         </div>
 
+        <div class="actions">
+            <button type="submit" class="button-secondary" name="action" value="preview">Kiểm tra báo bận theo giờ đã chọn</button>
+        </div>
+        <p class="help-text">Sau khi đổi giờ, kiểm tra lại báo bận. Khi tạo ca, hệ thống kiểm tra lại các điều kiện phân công.</p>
+
         <div class="card-grid" style="margin-top: 1rem;">
             {% for row in position_rows %}
             <section class="detail-card">
@@ -48,7 +53,7 @@
                 <div class="batch-emp-list" style="margin-top: 0.75rem;">
                     {% for emp in row.employees %}
                     <label class="batch-emp-item">
-                        <input type="checkbox" name="emps_{{ row.position.pk }}" value="{{ emp.code }}">
+                        <input type="checkbox" name="emps_{{ row.position.pk }}" value="{{ emp.code }}"{% if emp.selected %} checked{% endif %}>
                         <span>{{ emp.display_name }}</span>
                         {% if not emp.is_available %}
                         <span class="badge badge-warning">Bận / Chưa chốt</span>

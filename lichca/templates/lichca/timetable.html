@@ -61,7 +61,7 @@
                         {% for item in cell.items %}
                         <div class="tt-item{% if item.includes_me %} is-mine{% endif %}{% if item.shift.status == 'DRAFT' %} is-draft{% endif %}">
                             <div class="tt-item-head">
-                                <span class="tt-dot is-{{ item.shift.status|lower }}" title="{{ item.shift.get_status_display }}"></span>
+                                <span class="tt-dot is-{{ item.shift.status|lower }}" aria-hidden="true"></span>
                                 {% if item.can_open_detail %}
                                 <a class="tt-time-link" href="{% url 'lichca:shift_detail' item.shift.pk %}">{{ item.start_str }}–{{ item.end_str }}</a>
                                 {% else %}
@@ -72,9 +72,18 @@
                             <div class="tt-people">
                                 {% for assign in item.roster %}
                                 <span class="tt-person">{{ assign.employee.display_name }}</span>
-                                {% empty %}
-                                <span class="tt-empty-slot">Trống (cần {{ item.shift.required_count }})</span>
                                 {% endfor %}
+                                {% for assign in item.proposals %}
+                                <span class="tt-person">{{ assign.employee.display_name }} · Chờ công bố</span>
+                                {% endfor %}
+                            </div>
+                            <div class="tt-item-status">
+                                {% if item.shift.status == 'OPEN' %}<small>Chờ công bố cập nhật</small>
+                                {% else %}<small>{{ item.shift.get_status_display }}</small>{% endif %}
+                                {% if item.remaining_count %}<small class="short-label">Còn thiếu {{ item.remaining_count }} người</small>{% endif %}
+                                {% if can_see_drafts and item.blocked_count %}<small class="badge badge-danger">Cần rà soát</small>{% endif %}
+                                {% if item.my_proposal %}<small>Chờ công bố. Chưa nhận ca</small>{% endif %}
+                                {% if item.my_blocked %}<small class="badge badge-danger">Không được làm ca này. Liên hệ quản lý</small>{% endif %}
                             </div>
                         </div>
                         {% endfor %}
@@ -87,7 +96,7 @@
     </div>
     <footer class="tt-legend">
         <span><i class="tt-dot is-published"></i> Đã công bố</span>
-        <span><i class="tt-dot is-open"></i> Thiếu người</span>
+        <span><i class="tt-dot is-open"></i> Chờ công bố cập nhật</span>
         {% if can_see_drafts %}<span><i class="tt-dot is-draft"></i> Nháp</span>{% endif %}
         <span><i class="tt-swatch-mine"></i> Ca của tôi</span>
     </footer>

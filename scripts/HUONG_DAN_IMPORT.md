@@ -1,9 +1,6 @@
-# Tự tạo SQL Server database và mock data đầy đủ
+# Cài và nâng cấp cơ sở dữ liệu DT05
 
-**Hiện hành theo tài liệu 20:** SQL đã sinh cho schema 0011,12 migration, 21 bảnglichca. Mặc định chỉIFSG_DAU/IFSG_NHAC/LMHV_SCHULUNG, 29 minh chứng, 12 yêu cầu vị trí ở bộ đầy đủ. NângDBcũ bằngmigrate giữ chứng từ/lịch; 0009 gỡ yêu cầu GIAY_BEP/PCCC và vô hiệu loại cũ. Ngày sinh/bang chưa biết phải doHRxácminh, không chạyseed để ghi đè DBđang dùng. [Nâng cấp và kết quả](../HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md).
-
-**Bản bổ sung 03/12/2026:** cập nhật mã rồi chạy `manage.py migrate` đến `0007_employee_contact_email_employee_phone_and_more` trước khi kiểm mẫu. Migration nối hai nhánh tại 0006 rồi thêm liên hệ và yêu cầu tự khai; giữ nguyên hồ sơ, phân công và mã đang có. [Chi tiết nâng cấp và kiểm thử](../HO_SO_DT05/19_TICH_HOP_MAIN.md#bổ-sung-hồ-sơ-tự-khai-và-xóa-ca-nháp-ngày-03122026).
-
+Django migration là cách duy nhất được hỗ trợ để tạo và cập nhật schema. Bộ cài SQL độc lập trước đây chỉ tới 0011, thiếu các bảng/luồng mới. [auto_import.sql](auto_import.sql) hiện chỉ báo lỗi và không thay đổi database. Không khôi phục dữ liệu bằng cách chép hoặc chạy lại bản SQL cũ.
 ## Tự kiểm SQL mỗi lần chạy web
 
 Từ thư mục dự án, chạy `start_server.cmd` hoặc bấm đúp file đó. Script `scripts/start_server.ps1` tự chuẩn bị môi trường Python nếu thiếu rồi gọi `manage.py runserver`. Lệnh `runserver` tạo database nếu thiếu, migrate và gọi chế độ `--seed-if-empty`: chỉ seed/kiểm mẫu đầy đủ khi chưa có dữ liệu nghiệp vụ. Với database đã có dữ liệu, mở web mà không đối chiếu hay phục hồi các hàng mẫu.
@@ -16,23 +13,7 @@ Lệnh import, `seed_demo` và `check_demo_data` chạy riêng vẫn đối chi�
 
 Mặc định các lệnh đọc/ghi `.env`. Đặt biến môi trường `DT05_ENV_FILE` trước khi chạy nếu dùng cấu hình riêng, ví dụ `.env.m3-chung`; tệp mặc định được giữ nguyên. Xem [cách gắn tài khoản và nhập lịch nền](../README.md#tài-khoản-nghiệp-vụ-và-lịch-chủ-nhật) cho hồ sơ ngoài bộ mẫu.
 
-## Cách 1 — Chạy một file SQL trong SSMS
-
-Mở [auto_import.sql](auto_import.sql) trong SSMS, kết nối đúng instance của máy. Sửa biến đầu file nếu muốn tên database khác:
-
-```sql
-DECLARE @Database sysname=N'DT05_Demo';
-```
-
-Chạy **toàn bộ file bằng F5**, không cần bật SQLCMD Mode. File không cần Python để chạy trong SSMS. Tài khoản SQL/Windows cần quyền tạo database nếu chưa có và quyền tạo bảng/ghi dữ liệu trong database được chọn.
-
-File tự tạo database nếu thiếu, tạo schema cuối của migration (gồm bảng Django và 21 bảng `lichca_`), FK/CHECK/UNIQUE/index, lịch sử migration, content types/quyền Django và bộ mẫu mở rộng. Với database đã có, script kiểm phiên bản migration và cấu trúc trước khi nạp. Database thiếu migration cần chạy cách 2 trước; database có cấu trúc khác hoặc dữ liệu mẫu khác cùng khóa sẽ bị chặn, không xóa để làm lại.
-
-Script kiểm các khóa mẫu và số dòng, thêm hàng mẫu còn thiếu, giữ nguyên hàng đúng và dữ liệu khác ngoài bộ mẫu. Khi lỗi, rollback toàn bộ phần tạo schema/nạp mẫu của lần chạy. Database mới rỗng vẫn có thể còn lại sau lỗi. Schema và mẫu ghi trong một transaction; phần nạp dùng khóa `ScheduleGate(id=1)` cùng thiết kế ứng dụng. Kết quả thành công có `DATA READY` và bảng đếm `OK`.
-
-Sau khi chạy SQL trực tiếp, điền `.env` theo đúng server/database của máy nếu muốn mở ứng dụng Django. File SQL không thay `.env` và không tạo SQL Server login.
-
-## Cách 2 — Tự cài môi trường, migrate, seed và kiểm dữ liệu
+## Cài mới bằng Django migration
 
 Máy cần SQL Server, Python 3.13, Microsoft ODBC Driver 17/18. Mở PowerShell tại thư mục có `manage.py`. Thay Server name theo SSMS:
 
@@ -116,12 +97,25 @@ Kiểm tra schema/mẫu mà không ghi dữ liệu:
 
 Lệnh kiểm migration, cột, khóa/chỉ mục, FK/CHECK còn hiệu lực, từng khóa và giá trị mẫu, liên kết tài khoản và số dòng. Vì kiểm ảnh chụp mẫu, sửa nghiệp vụ trên các hàng mẫu có thể làm lệnh báo khác biệt; không tự ghi đè để vượt kiểm tra.
 
-Khi đổi models/migration/bộ JSON, sinh lại file SQL rồi chạy kiểm thử:
+## Nâng cấp và kiểm thử
+
+Với database đang sử dụng, xác định đúng tệp cấu hình, dừng web, sao lưu SQL Server và tệp minh chứng riêng ở cùng mốc, rồi chạy các lệnh sau. Không dùng lệnh nạp mẫu trên dữ liệu thật.
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py export_demo_sql
-.\.venv\Scripts\python.exe scripts\verify_sql_import.py
-.\.venv\Scripts\python.exe manage.py test lichca --noinput
+.\.venv\Scripts\python.exe manage.py migrate --plan
+.\.venv\Scripts\python.exe manage.py migrate --noinput
+.\.venv\Scripts\python.exe manage.py migrate --check
+.\.venv\Scripts\python.exe manage.py showmigrations lichca
 ```
 
-`verify_sql_import.py` tự tạo database tên `test_DT05_SqlImport_<mã ngẫu nhiên>`, chạy chính file SQL, thử chạy lại/bù hàng thiếu/giữ hàng riêng/xung đột rollback/khóa bị vô hiệu và đối chiếu Django, rồi xóa đúng database thử đó. Django test runner cũng dùng database `test_...` riêng. Tài khoản chạy kiểm thử cần quyền tạo/xóa database thử. Không chạy các bài thử ghi vào database đang dùng để trình diễn.
+Schema đạt khi không còn migration chờ. Nếu không đạt, giữ log và tìm nguyên nhân; không sửa tay django_migrations để bỏ qua lỗi.
+
+Khi đổi schema hoặc dữ liệu mẫu, chạy các bài kiểm thử trong database SQL Server thử riêng, không dùng database trình diễn:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+.\.venv\Scripts\python.exe manage.py test lichca --noinput
+.\.venv\Scripts\python.exe scripts\verify_sql_import.py
+```
+
+verify_sql_import.py chỉ kiểm file SQL cũ không thể ghi database. Để kiểm nâng 0011, chạy lại migration, sao lưu/phục hồi DB và quyền tải tệp trên SQL Server cục bộ, xem [diễn tập phục hồi](DIEN_TAP_PHUC_HOI.md).

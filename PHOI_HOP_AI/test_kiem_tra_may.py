@@ -21,6 +21,13 @@ class EvidenceTests(unittest.TestCase):
         self.assertFalse(evidence.assess("sql_import", 1, output))
         self.assertFalse(evidence.assess("sql_import", 0, "PASS check\n"))
 
+    def test_retired_sql_guard_requires_explicit_result(self):
+        marker = "PASS: historical SQL installer refuses execution without touching a database."
+        self.assertTrue(evidence.assess("retired_sql_guard", 0, marker))
+        self.assertFalse(evidence.assess("retired_sql_guard", 1, marker))
+        self.assertFalse(evidence.assess("retired_sql_guard", 0, "PASS unrelated"))
+        self.assertFalse(evidence.assess("retired_sql_guard", 0, "not " + marker))
+
     def test_pending_or_missing_merge_migration_blocks_readiness(self):
         self.assertFalse(evidence.assess("migrations", 0, "[X] 0001_initial\n"))
         self.assertFalse(evidence.assess("migrations", 0, "[X] 0006_merge_assignment_codes\n[ ] 0007_future\n"))

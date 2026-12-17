@@ -12,6 +12,7 @@ from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
 from .access import employees_at, hr_branches, hr_profiles, managed_branches, managed_profiles, managed_shifts
+from .availability_services import availability_conflicts, slots_for_work_intervals
 from .legal_rules import (
     IFSG_INITIAL, IFSG_TYPES, calendar_months_after, evidence_expiry, pause_problems,
     sundays_in_employment_year, work_intervals,
@@ -291,26 +292,30 @@ def evaluate_assignment(employee, shift, *, previous_work_days=(), excluded_assi
                 employee=employee.code,
             ))
 
-    if EmployeeAvailability.objects.filter(employee=employee).exists():
-        from .availability_services import slot_for_local_dt, week_monday
-        local_start = timezone.localtime(shift.start_at, timezone.get_default_timezone())
-        ws = week_monday(local_start.date())
-        if not EmployeeAvailability.objects.filter(employee=employee, week_start=ws).exists():
+    required_slots = slots_for_work_intervals(work_intervals(shift))
+    if required_slots:
+        records = EmployeeAvailability.objects.filter(employee=employee)
+        available = {(day, slot): value for day, slot, value in
+                     records.filter(work_date__in={day for day, _ in required_slots})
+                     .values_list("work_date", "slot", "available")}
+        missing_weeks, busy = availability_conflicts(
+            required_slots, available, has_history=bool(available) or records.exists(),
+        )
+        if missing_weeks:
+            weeks = ", ".join(f"{week:%d/%m/%Y}" for week in missing_weeks)
             issues.append(AssignmentIssue(
                 "AVAILABILITY_MISSING",
-                f"Nhân viên {employee.code} chưa xác nhận lịch báo bận tuần {ws:%d/%m/%Y}.",
+                f"Nhân viên {employee.code} chưa xác nhận đủ lịch báo bận cho ca ở tuần {weeks}.",
                 employee=employee.code,
             ))
-        else:
-            slot = slot_for_local_dt(local_start)
-            if not EmployeeAvailability.objects.filter(
-                employee=employee, work_date=local_start.date(), slot=slot, available=True,
-            ).exists():
-                issues.append(AssignmentIssue(
-                    "AVAILABILITY_UNAVAILABLE",
-                    f"Nhân viên {employee.code} đã báo bận buổi này.",
-                    employee=employee.code,
-                ))
+        if busy:
+            day, slot = busy[0]
+            label = EmployeeAvailability.Slot(slot).label.lower()
+            issues.append(AssignmentIssue(
+                "AVAILABILITY_UNAVAILABLE",
+                f"Nhân viên {employee.code} đã báo bận buổi {label} ngày {day:%d/%m/%Y}.",
+                employee=employee.code,
+            ))
 
     branch_timezone = timezone.get_default_timezone()
     work_by_day = _work_by_day(shift, branch_timezone)
@@ -356,6 +361,19 @@ def _check_profile_edit_state(expected_state, current_state, *, salt, message, c
         raise ValidationError(message, code=code)
 
 
+def employee_position_change(employee, positions):
+    """Validate a position update while holding ScheduleGate."""
+    requested = {position.pk for position in positions}
+    existing = set(employee.employee_positions.values_list("position_id", flat=True)) if employee.pk else set()
+    if existing and not requested:
+        # Empty lists on legacy profiles mean no position restriction, not no work.
+        raise ValidationError(
+            "Giữ ít nhất một vị trí hoặc chọn vị trí thay thế. Bỏ trống sẽ bỏ giới hạn vị trí của hồ sơ.",
+            code="POSITION_LAST_REQUIRED",
+        )
+    return existing, requested
+
+
 @transaction.atomic
 def save_employee(actor, *, code, display_name, home_branch, started_on, active, workplaces, positions=_UNSET,
                   employee_id=None, expected_state=None, first_food_activity_on=_UNSET, date_of_birth=_UNSET,
@@ -373,6 +391,11 @@ def save_employee(actor, *, code, display_name, home_branch, started_on, active,
             message="Hồ sơ đã thay đổi hoặc biểu mẫu không còn hợp lệ. Hãy tải lại và đối chiếu trước khi lưu.",
             code="EMPLOYEE_EDIT_CONFLICT",
         )
+    if positions is not _UNSET:
+        try:
+            _, pos_ids = employee_position_change(employee, positions)
+        except ValidationError as error:
+            raise ValidationError({"positions": error}) from error
     employee.display_name = display_name
     employee.home_branch = home_branch
     employee.started_on = started_on
@@ -393,7 +416,6 @@ def save_employee(actor, *, code, display_name, home_branch, started_on, active,
     for branch_id in sorted(branch_ids):
         employee.employeebranch_set.get_or_create(branch_id=branch_id)
     if positions is not _UNSET:
-        pos_ids = {p.pk for p in positions}
         employee.employee_positions.exclude(position_id__in=pos_ids).delete()
         for pid in sorted(pos_ids):
             employee.employee_positions.get_or_create(position_id=pid)
@@ -1131,12 +1153,24 @@ def decide_swap(actor, swap_id, decision=None, *, approve=None, reason=""):
     if swap.status != SwapRequest.Status.PENDING or swap.partner_responded_at is None:
         raise AssignmentRejected(AssignmentIssue("SWAP_PARTNER_REQUIRED", "Cần đối tác đồng ý trước khi quản lý quyết định."))
     if approve:
+        from .models import LeaveRequest
+
         issues = evaluate_swap(swap)
         if issues:
             raise AssignmentRejected(*issues)
         a, b = swap.assignment_a, swap.assignment_b
         _check_before_start(a.shift)
         _check_before_start(b.shift)
+        # Leave requests belong to the original employees, not the reassigned rows.
+        LeaveRequest.objects.filter(
+            assignment_id__in=(a.pk, b.pk),
+            status=LeaveRequest.Status.PENDING,
+        ).update(
+            status=LeaveRequest.Status.CANCELLED,
+            decided_by=actor,
+            decided_at=timezone.now(),
+            decision_reason="Phân công đã đổi người. Nếu cần nghỉ, hãy gửi đơn mới cho ca hiện tại.",
+        )
         a.employee_id, b.employee_id = b.employee_id, a.employee_id
         a.swap_available = b.swap_available = False
         a.public_code = b.public_code = ""

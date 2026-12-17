@@ -706,10 +706,13 @@ a.tt-code:hover {
     color: #1E3A8A;
 }
 
-.tt-empty-slot {
-    font-size: 0.75rem;
-    color: #B45309;
-    font-weight: 500;
+.tt-item-status {
+    display: grid;
+    justify-items: start;
+    gap: 0.15rem;
+    margin-top: 0.25rem;
+    color: #52525B;
+    overflow-wrap: anywhere;
 }
 
 .tt-legend {

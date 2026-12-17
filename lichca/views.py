@@ -272,14 +272,18 @@ def shift_batch_create(request):
     end_str = (request.POST.get("end_time") or "14:00").strip()
     positions = list(Position.objects.order_by("code"))
 
-    if request.method == "POST":
-        try:
-            st_t = time.fromisoformat(start_str)
-            en_t = time.fromisoformat(end_str)
-            zone = timezone.get_default_timezone()
-            start_at = timezone.make_aware(datetime.combine(day_obj, st_t), zone)
-            end_day = day_obj if en_t > st_t else day_obj + timedelta(days=1)
-            end_at = timezone.make_aware(datetime.combine(end_day, en_t), zone)
+    from .availability_services import availability_conflicts, slots_for_work_intervals
+
+    required_slots = ()
+    try:
+        st_t = time.fromisoformat(start_str)
+        en_t = time.fromisoformat(end_str)
+        end_day = day_obj if en_t > st_t else day_obj + timedelta(days=1)
+        # For repeated times use the regular shift form, which supports choosing the fold.
+        start_at = resolve_branch_time(day_obj, st_t, None)
+        end_at = resolve_branch_time(end_day, en_t, None)
+        required_slots = slots_for_work_intervals([(start_at, end_at)])
+        if request.method == "POST" and request.POST.get("action") != "preview":
             items = []
             for pos in positions:
                 raw_cnt = (request.POST.get(f"count_{pos.pk}") or "0").strip()
@@ -290,25 +294,18 @@ def shift_batch_create(request):
             created = batch_create_and_assign_shifts(
                 request.user, branch=selected_branch, start_at=start_at, end_at=end_at, items=items,
             )
-        except (ValueError, ValidationError, AssignmentRejected) as error:
-            if isinstance(error, AssignmentRejected):
-                msg = "; ".join(i.message for i in visible_assignment_issues(request.user, error.evaluation.issues))
-            elif isinstance(error, ValidationError):
-                msg = "; ".join(error.messages)
-            else:
-                msg = "Giờ bắt đầu/kết thúc hoặc số người không hợp lệ."
-            messages.error(request, msg)
-        else:
             messages.success(request, f"Đã tạo và xếp {len(created)} ca theo vị trí tại {selected_branch.code}.")
             return redirect(f"{reverse('lichca:shift_list')}?tuan={day_obj.isoformat()}")
-
-    from .availability_services import slot_for_local_dt, week_monday
-    ws = week_monday(day_obj)
-    try:
-        st_t = time.fromisoformat(start_str)
-    except ValueError:
-        st_t = time(8, 0)
-    slot = slot_for_local_dt(timezone.make_aware(datetime.combine(day_obj, st_t), timezone.get_default_timezone()))
+    except (ValueError, ValidationError, AssignmentRejected) as error:
+        if isinstance(error, AssignmentRejected):
+            msg = "; ".join(i.message for i in visible_assignment_issues(request.user, error.evaluation.issues))
+        elif isinstance(error, ValidationError):
+            msg = "; ".join(error.messages)
+            if not required_slots:
+                msg += " Bạn có thể dùng màn Tạo ca để chọn lần xuất hiện của giờ lặp."
+        else:
+            msg = "Giờ bắt đầu/kết thúc hoặc số người không hợp lệ."
+        messages.error(request, msg)
 
     branch_emps = list(
         employees_at(selected_branch.pk).filter(active=True)
@@ -316,31 +313,35 @@ def shift_batch_create(request):
         .order_by("code")
     )
     avail_by_emp = {}
-    for row in EmployeeAvailability.objects.filter(employee__in=branch_emps, week_start=ws):
+    records = EmployeeAvailability.objects.filter(employee__in=branch_emps)
+    has_history = set(records.values_list("employee_id", flat=True).order_by().distinct())
+    for row in records.filter(work_date__in={day for day, _ in required_slots}):
         avail_by_emp.setdefault(row.employee_id, {})[(row.work_date, row.slot)] = row.available
 
     position_rows = []
     for pos in positions:
         pos_emps = []
+        selected_codes = set(request.POST.getlist(f"emps_{pos.pk}"))
         for emp in branch_emps:
             emp_pos_ids = {ep.position_id for ep in emp.employee_positions.all()}
             if emp_pos_ids and pos.pk not in emp_pos_ids:
                 continue
-            emp_week = avail_by_emp.get(emp.pk)
-            if emp_week is None:
-                has_any = EmployeeAvailability.objects.filter(employee=emp).exists()
-                is_avail = not has_any
-                note = "Chưa xác nhận lịch báo bận tuần này" if has_any else ""
-            else:
-                is_avail = bool(emp_week.get((day_obj, slot), False))
-                note = "" if is_avail else "Đã báo bận buổi này"
+            missing_weeks, busy = availability_conflicts(
+                required_slots, avail_by_emp.get(emp.pk, {}), has_history=emp.pk in has_history,
+            )
+            notes = []
+            if missing_weeks:
+                notes.append("Chưa xác nhận đủ lịch báo bận cho ca")
+            if busy:
+                notes.append("Đã báo bận trong khoảng làm việc của ca")
             pos_emps.append({
                 "code": emp.code,
                 "display_name": emp.display_name,
-                "is_available": is_avail,
-                "avail_note": note,
+                "is_available": not (missing_weeks or busy),
+                "avail_note": "; ".join(notes),
+                "selected": emp.code in selected_codes,
             })
-        position_rows.append({"position": pos, "count": 0, "employees": pos_emps})
+        position_rows.append({"position": pos, "count": request.POST.get(f"count_{pos.pk}", 0), "employees": pos_emps})
 
     return render(request, "lichca/shift_batch.html", {
         "branches": branches,

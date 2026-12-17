@@ -1,4 +1,32 @@
-{% extends "lichca/base.html" %}{% block title %}Duyệt đăng ký ca mở{% endblock %}
-{% block content %}<h1>Duyệt đăng ký ca mở</h1>
-{% for claim in claims %}<section class="panel"><h2><a href="{% url 'lichca:shift_detail' claim.shift.pk %}">{{ claim.shift.code }}</a> · {{ claim.employee.code }}</h2><p>{{ claim.get_status_display }} {{ claim.reason }}</p>
-{% if claim.status == 'PENDING' %}<form method="post" class="entry-form">{% csrf_token %}<input type="hidden" name="claim" value="{{ claim.pk }}"><label for="reason-{{ claim.pk }}">Lý do khi từ chối</label><input id="reason-{{ claim.pk }}" name="reason" maxlength="500"><button name="action" value="approve">Chọn người này</button><button name="action" value="reject">Từ chối</button></form>{% endif %}</section>{% empty %}<p>Chưa có đăng ký trong phạm vi quản lý.</p>{% endfor %}{% endblock %}
+{% extends "lichca/base.html" %}
+{% load lichca_time %}
+{% block title %}Duyệt đăng ký ca mở{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Duyệt đăng ký ca mở</h1>
+<p>Chọn người hoặc từ chối có lý do. Công bố cập nhật trong chi tiết ca để xác nhận.</p></div></div>
+{% for claim in claims %}
+<section class="panel">
+    <h2><a href="{% url 'lichca:shift_detail' claim.shift.pk %}">{{ claim.shift.code }}</a> · {{ claim.employee.display_name }}</h2>
+    <p>{{ claim.shift.branch.name }} · {{ claim.shift.position.name }} · {{ claim.shift|branch_shift_range }}</p>
+    {% if claim.status == "PENDING" %}
+        <p>{{ claim.get_status_display }}</p>
+        {% if claim.shift.status == "OPEN" %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="claim" value="{{ claim.pk }}"><button name="action" value="approve">Chọn người này</button></form>
+        {% endif %}
+        <details>
+            <summary>Từ chối đơn</summary>
+            <form method="post" class="entry-form">
+                {% csrf_token %}<input type="hidden" name="claim" value="{{ claim.pk }}">
+                <label for="reason-{{ claim.pk }}">Lý do từ chối</label>
+                <textarea id="reason-{{ claim.pk }}" name="reason" maxlength="500" rows="2" required></textarea>
+                <button name="action" value="reject">Xác nhận từ chối</button>
+            </form>
+        </details>
+    {% elif claim.status == "APPROVED" %}
+        <p>Đã chọn · <a href="{% url 'lichca:shift_detail' claim.shift.pk %}">Xem chi tiết và trạng thái công bố</a></p>
+    {% else %}
+        <p>{{ claim.get_status_display }} · {{ claim.reason }}</p>
+    {% endif %}
+</section>
+{% empty %}<p>Chưa có đăng ký trong phạm vi quản lý.</p>{% endfor %}
+{% endblock %}

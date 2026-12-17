@@ -110,6 +110,14 @@ class ThreeActorAndLeaveTests(TestCase):
     def test_timetable_visible_to_all_roles_and_hides_drafts_from_employees(self):
         from .models import EmployeeBranch
         EmployeeBranch.objects.create(employee=self.emp, branch=self.branch1)
+        # Use a daytime Tuesday so the published roster is genuinely eligible.
+        now = timezone.localtime()
+        days_to_tuesday = (1 - now.weekday()) % 7 or 7
+        self.shift.start_at = (now + timedelta(days=days_to_tuesday)).replace(hour=10, minute=0, second=0, microsecond=0)
+        self.shift.end_at = self.shift.start_at + timedelta(hours=4)
+        self.shift.save(update_fields=["start_at", "end_at"])
+        self.emp.date_of_birth = now.date().replace(year=now.year - 30, month=1, day=1)
+        self.emp.save(update_fields=["date_of_birth"])
         pos_other = Position.objects.create(code="PHUC_VU", name="Phục vụ")
         draft_shift = Shift.objects.create(
             code="CA-NHAP-TT", branch=self.branch1, position=pos_other,

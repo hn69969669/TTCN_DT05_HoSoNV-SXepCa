@@ -78,7 +78,7 @@ Người có quyền SQL dùng công cụ backup SQL Server/SSMS của đơn v�
 | Môi trường phục hồi thử, kiểm dữ liệu/tệp/quyền | Chưa có bằng chứng |
 | Thời gian mất dữ liệu/tái lập chấp nhận được | Đơn vị vận hành cần chốt; chưa cam kết RPO/RTO |
 
-Chỉ ghi thành công sau khi có biên bản thực tế. Khi restore thất bại, giữ log và môi trường nguồn; không dùng seed để che mất dữ liệu.
+Bộ bàn giao M6 là mốc lịch sử. Xem [diễn tập phục hồi SQL Server bằng dữ liệu giả lập](../../scripts/DIEN_TAP_PHUC_HOI.md). Kết quả giả lập không thay cho biên bản phục hồi dữ liệu nhà hàng. Chỉ ghi thành công sau khi có biên bản thực tế. Khi restore thất bại, giữ log và môi trường nguồn; không dùng seed để che mất dữ liệu.
 
 ## 7. Bảo trì
 

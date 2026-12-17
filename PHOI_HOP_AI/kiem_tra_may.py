@@ -74,7 +74,9 @@ def assess(check_id, returncode, output):
     if check_id == "django_tests":
         count = re.search(r"(?m)^Ran (\d+) tests?\b", output)
         return bool(count and int(count[1]) > 0 and re.search(r"(?m)^OK\s*$", output))
-    if check_id == "sql_import":
+    if check_id == "retired_sql_guard":
+        return "PASS: historical SQL installer refuses execution without touching a database." in output.splitlines()
+    if check_id == "sql_import":  # historical evidence only
         return len(re.findall(r"(?m)^PASS ", output)) == 7 and "Removed disposable database " in output
     return True
 
@@ -151,9 +153,9 @@ connection.close()
                       "from django.core.management import execute_from_command_line; "
                       "execute_from_command_line(['manage.py','test','lichca','--noinput','--verbosity','1'])")
             report["checks"].append(run_check("django_tests", [py, "-u", "-c", runner], folder, secrets, 1800))
-            report["checks"].append(run_check("sql_import", [py, "-u", "scripts/verify_sql_import.py"], folder, secrets, 600))
+            report["checks"].append(run_check("retired_sql_guard", [py, "-u", "scripts/verify_sql_import.py"], folder, secrets, 600))
         else:
-            for check_id in ("django_tests", "sql_import"):
+            for check_id in ("django_tests", "retired_sql_guard"):
                 report["checks"].append({"id": check_id, "status": "CHUA_CHAY", "reason": "Environment checks failed."})
     _, after = source_snapshot()
     report["source_unchanged_during_run"] = after == fingerprint and git("rev-parse", "HEAD") == commit
@@ -191,7 +193,7 @@ def verify(manifest):
     level = report.get("level")
     if level not in {"moi-truong", "day-du"}:
         raise ValueError("Unknown check level.")
-    expected = BASE_CHECKS + (["django_tests", "sql_import"] if level == "day-du" else [])
+    expected = BASE_CHECKS + (["django_tests", "retired_sql_guard"] if level == "day-du" else [])
     if [row["id"] for row in report["checks"]] != expected:
         raise ValueError("Missing, repeated or unexpected check entries.")
     for row in report["checks"]:

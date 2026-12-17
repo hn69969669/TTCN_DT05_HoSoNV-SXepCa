@@ -4,7 +4,7 @@
 
 **M4/M5 ngày 08/12/2026:** [chốt M4](HO_SO_DT05/27_CHOT_PHAM_VI_M4.md), [báo cáo M5](HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md), [bộ bàn giao M5](HO_SO_DT05/M5_BAN_GIAO/README.md). 298/298 Django và 7/7 import SQL đạt trên commit d75d81e; Chung/UAT còn chờ bằng chứng.
 
-**Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011,21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](HO_SO_DT05/25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
+**Mốc lịch sử 04/12/2026 theo tài liệu 20:** schema 0011,21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](HO_SO_DT05/25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
 
 Nhóm N01 — Nguyễn Hữu Hiệp và Lê Thành Chung.
 
@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\import_database.ps1 -Server '
 
 Thay tên server theo máy nhận. Script mặc định tạo database, migrate, nạp **bộ mẫu đầy đủ** rồi tự kiểm schema/dữ liệu: 5 chi nhánh, 5 vị trí, 10 nhân viên, 16 ca, 5 khoảng nghỉ, 11 phân công, 5 đơn đổi ca. Danh mục EvidenceType có đúng 3 loại; các bảng vận hành mới ban đầu rỗng, ScheduleGate có 1 dòngid=1. Bảng `EvidenceSubmission` ban đầu rỗng, chỉ có dữ liệu khi nhân viên gửi yêu cầu. Tài khoản mẫu tự tạo không có mật khẩu đăng nhập; tự đặt mật khẩu local bằng `manage.py changepassword TEN_TAI_KHOAN`. Dùng `-SkipSeed` nếu chỉ tạo bảng, `-BasicDemo` nếu cần bộ nhỏ cũ. Chạy lại không tạo trùng; khác dữ liệu mẫu cùng khóa sẽ báo lỗi và rollback lần nạp. Liên hệ nhân viên tự nhập được giữ khi seed lặp. Các bước thủ công tương đương nằm bên dưới.
 
-Cũng có thể mở [auto_import.sql](scripts/auto_import.sql) trong SSMS, sửa biến `@Database` đầu file rồi F5 toàn bộ để tạo schema và mẫu mà không cần Python. Chi tiết số dòng, tài khoản, kiểm tra `DATA READY` và phạm vi YC/T nằm trong [hướng dẫn import](scripts/HUONG_DAN_IMPORT.md).
+Django migration là nguồn duy nhất để cài hoặc nâng cấp schema. Bộ cài SQL độc lập dừng ở 0011 đã ngừng hỗ trợ; không chạy lại file SQL cũ trên database đang dùng. Xem [cài mới và nâng cấp](scripts/HUONG_DAN_IMPORT.md) và [diễn tập phục hồi](scripts/DIEN_TAP_PHUC_HOI.md).
 
 1. Cài Python 3.13, SQL Server và ODBC Driver 17 hoặc 18.
 2. Clone repo rồi mở PowerShell tại thư mục có manage.py.
@@ -95,14 +95,14 @@ Copy-Item .env.example .env
    Hai trường user/password để trống dùng Windows Authentication.
    Với SQL Authentication, điền tài khoản database vào .env trên máy mình.
    Tệp .env được Git bỏ qua.
-5. Trong SSMS, tạo database dự án:
+4. Trong SSMS, tạo database dự án:
 
 ```sql
 IF DB_ID(N'DT05_Dev') IS NULL
     CREATE DATABASE DT05_Dev;
 ```
 
-6. Chạy lần lượt:
+5. Chạy lần lượt:
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py check

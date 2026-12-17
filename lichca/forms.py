@@ -149,7 +149,8 @@ class EmployeeForm(forms.ModelForm):
     )
     positions = forms.ModelMultipleChoiceField(
         label="Vị trí công việc đảm nhận", queryset=Position.objects.order_by("code"), required=False,
-        widget=forms.CheckboxSelectMultiple, help_text="Nhân viên chỉ được xếp vào các vị trí đã chọn (cần đủ chứng từ theo vị trí).",
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Ca phải thuộc vị trí đã chọn và đủ chứng từ. Nếu đã chọn, hãy giữ ít nhất một vị trí hoặc chọn vị trí thay thế.",
     )
 
     class Meta:

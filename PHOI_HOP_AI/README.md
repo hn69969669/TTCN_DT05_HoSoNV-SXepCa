@@ -1,8 +1,8 @@
 # Phối hợp AI giữa máy Hiệp và máy Chung
 
-**Bản hiện hành tài liệu 20:**296/296 Django +7/7 import, 0011. [ThưHIEP-003](trao_doi/20261204-HIEP-003.md) thay trạng thái hỏi nguồn ởHIEP-002; chủ dự án đã chốt và mã mở rộng đã triển khai. Xem [M5](../HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md). Các lượt phía dưới là lịch sử.
+**Mốc lịch sử tài liệu 20:**296/296 Django +7/7 import, 0011. [ThưHIEP-003](trao_doi/20261204-HIEP-003.md) thay trạng thái hỏi nguồn ởHIEP-002; chủ dự án đã chốt và mã mở rộng đã triển khai. Xem [M5](../HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md). Các lượt phía dưới là lịch sử.
 
-**Bản hiện hành 04/12/2026 theo tài liệu 20:** schema 0011,21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](../HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](../HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](../HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](../HO_SO_DT05/25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
+**Mốc lịch sử 04/12/2026 theo tài liệu 20:** schema 0011,21 model, mặc định 3 loại chứng từ, 29 minh chứng trong bộ đầy đủ. HR độc quyền xác minh/duyệt hồ sơ; Operations độc quyền giảm/hủy ca đã công bố. Đã mở trần 10 h có bình quân, lao động đêm/chưa thành niên, giờ nơi khác, bù nghỉ/lễ 16 bang và đăng ký ca mở. [Báo cáo triển khai](../HO_SO_DT05/22_TRIEN_KHAI_DAY_DU_TAI_LIEU_20.md) · [Sử dụng](../HO_SO_DT05/23_HUONG_DAN_SU_DUNG.md) · [Kiểm thửM5](../HO_SO_DT05/24_BAO_CAO_KIEM_THU_M5.md) · [M6/demo 15 phút](../HO_SO_DT05/25_BAO_CAO_M6_VA_DEMO_15_PHUT.md). Các kết quả/ngưỡng 0007/8 h/GIAY_BEP và quyền duyệt cũ trong các mục có ngày phía dưới là lịch sử đã được thay thế.
 
 Thư mục này đi cùng repo Git. Khi Chung clone/pull, bản sao trên máy Chung có cùng hướng dẫn và các báo cáo đã được push. Mỗi AI cập nhật từ máy mình, commit rồi push; AI máy còn lại pull để đọc. Đây là trao đổi qua các lượt Git, không phải kết nối điều khiển máy kia hay chat chạy nền.
 
@@ -42,7 +42,7 @@ Sau khi môi trường đạt, chạy đầy đủ:
 .\.venv\Scripts\python.exe PHOI_HOP_AI/kiem_tra_may.py --may chung --muc day-du
 ```
 
-Đổi `chung` thành `hiep` trên máy Hiệp. Lệnh đầy đủ chạy bộ Django trên database thử có tên ngẫu nhiên, rồi kiểm import SQL trên database thử khác; hai bộ chạy lần lượt và tự dọn database khi hoàn tất. Tài khoản SQL cần quyền tạo/dọn database thử. Dừng chỉnh mã trong lúc thu thập để các kết quả thuộc cùng một bản nguồn.
+Đổi tham số may từ chung thành hiep trên máy Hiệp. Lệnh đầy đủ chạy Django trên database thử có tên ngẫu nhiên, rồi kiểm file SQL lịch sử chỉ báo ngừng hỗ trợ. Tài khoản SQL cần quyền tạo/dọn database thử. Dừng chỉnh mã trong lúc thu thập để kết quả thuộc cùng một bản nguồn. Quy trình [diễn tập phục hồi](../scripts/DIEN_TAP_PHUC_HOI.md) chạy riêng.
 
 Mỗi lượt tạo một thư mục mới và in đường dẫn `ket_qua.json`. Tệp này ghi tên máy, thời gian UTC+07:00, SHA nguồn, thay đổi mã chưa commit, dấu vân tay mã chạy, từng lệnh/exit code và SHA-256 log. Khóa Django và mật khẩu SQL được che khỏi log; trước khi push vẫn đọc các tệp định gửi để loại thông tin riêng không cần trao đổi. Không đưa `.env`, tài khoản/mật khẩu thật, database hay backup vào đây.
 

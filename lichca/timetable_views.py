@@ -9,6 +9,7 @@ from django.views.decorators.http import require_safe
 
 from .access import is_admin, managed_branches
 from .models import Assignment, Branch, Employee, Position, Shift
+from .services import published_assignment_issues
 
 
 SLOT_DEFS = (
@@ -69,7 +70,8 @@ def timetable_view(request):
     if raw_pos.isdecimal():
         selected_position = next((p for p in positions if p.pk == int(raw_pos)), None)
 
-    today = timezone.localdate()
+    now = timezone.now()
+    today = timezone.localdate(now)
     week_days = [week_start + timedelta(days=i) for i in range(7)]
     day_headers = [
         {"date": d, "short": DAY_NAMES[d.weekday()], "is_today": d == today}
@@ -107,7 +109,8 @@ def timetable_view(request):
         for row in (
             Assignment.objects.filter(
                 shift__in=shifts,
-                state__in=[Assignment.State.ACTIVE, Assignment.State.PENDING],
+                removed_at__isnull=True,
+                state__in=(Assignment.State.ACTIVE, Assignment.State.PENDING, Assignment.State.ACTION_REQUIRED),
             )
             .select_related("employee")
             .order_by("employee__code")
@@ -121,14 +124,39 @@ def timetable_view(request):
             if day not in grid["MORNING"]:
                 continue
             slot_key = _slot_for_hour(local_start.hour)
-            roster = assignments_by_shift.get(shift.pk, [])
-            includes_me = any(r.employee_id in my_employee_ids for r in roster)
+            assignments = assignments_by_shift.get(shift.pk, [])
+            roster = []
+            proposals = []
+            pending_count = 0
+            blocked_count = 0
+            includes_me = my_proposal = my_blocked = False
+            for assignment in assignments:
+                is_mine = assignment.employee_id in my_employee_ids
+                if assignment.state == Assignment.State.PENDING:
+                    pending_count += 1
+                    my_proposal |= is_mine
+                    if can_see_drafts:
+                        proposals.append(assignment)
+                elif assignment.state == Assignment.State.ACTION_REQUIRED or (
+                    is_mine and published_assignment_issues(shift, assignment, now=now)
+                ):
+                    blocked_count += 1
+                    my_blocked |= is_mine
+                else:
+                    roster.append(assignment)
+                    includes_me |= is_mine and shift.status != Shift.Status.DRAFT
+            remaining_count = max(0, shift.required_count - len(roster) - pending_count)
             grid[slot_key][day].append({
                 "shift": shift,
                 "start_str": local_start.strftime("%H:%M"),
                 "end_str": local_end.strftime("%H:%M"),
                 "roster": roster,
+                "proposals": proposals,
                 "includes_me": includes_me,
+                "my_proposal": my_proposal,
+                "my_blocked": my_blocked,
+                "remaining_count": remaining_count,
+                "blocked_count": blocked_count,
                 "can_open_detail": can_see_drafts,
             })
 

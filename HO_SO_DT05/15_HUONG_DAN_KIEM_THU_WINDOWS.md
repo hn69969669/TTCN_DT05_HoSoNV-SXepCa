@@ -1,6 +1,6 @@
 # Cài đặt và nghiệm thu kỹ thuật DT05 trên từng máy Windows
 
-**Bản 20 là bản dùng cho lượt kiểm mới:** migrate đến 0011 (12 mục), bộ mã có 296 bàiDjango và 7 bàiimport SQL. Ba kiểm đồng thời mới tạo lại ScheduleGate trong setUp của TransactionTestCase vì flush xóa cả dữ liệu migration. Dùng [báo cáo M5](24_BAO_CAO_KIEM_THU_M5.md) để đối chiếu kết quả thực và [caT20–T28](04_NGHIEM_THU.md#bộ-kiểm-hiện-hành-theo-tài-liệu-20). T16 giờ chỉ HR  duyệt; giảm/hủy ca đã công bố chỉ Operations. Kịch bản lịch sử dùngIFSG_NHAC chuyển sangIFSG_NHAC ở bộ mặc định. Các số 227/248/0007 trong đoạn có ngày phía dưới là lịch sử.
+Với bản hiện tại, cài và nâng cấp bằng [Django migration](../scripts/HUONG_DAN_IMPORT.md); các số 0011/296/7 bên dưới chỉ là mốc kiểm thử lịch sử. Bộ cài SQL độc lập đã dừng.
 
 **Nhóm N01 · Nguyễn Hữu Hiệp và Lê Thành Chung**
 
@@ -101,12 +101,12 @@ try {
 | Hạng mục | Kết quả mong đợi |
 |---|---|
 | Thư viện và cấu hình | `No broken requirements found` và `System check identified no issues`. |
-| Cấu trúc SQL | Cả 12 migration `lichca` đều `[X]` đến `0011_minor_evening_clearance`, gồm hai nhánh `0003_alter_assignment_public_code`/`0003_ifsg_verification` và điểm ghép `0006_merge_assignment_codes`; `No changes detected`, không cảnh báo mất kết nối. |
+| Cấu trúc SQL | Tất cả migration của mã hiện tại có [X]; chạy kiểm schema báo No changes detected. |
 | Nạp lại dữ liệu | `Created 0 records`, sau đó `DATA READY`. |
-| Django trên SQL Server | `Ran 296 tests` và `OK` cho bản rà soát 04/12. Dòng `Web startup stopped` có thể xuất hiện trong bài mô phỏng lỗi khởi động; kết luận theo dòng tổng kết cuối. |
-| Nhập SQL độc lập | **7 dòng `PASS`**, cuối lượt có `Removed disposable database`. |
+| Django trên SQL Server | Có số bài thực chạy và OK; ghi kết quả của SHA đang thử. |
+| Bộ cài SQL lịch sử | Script kiểm trả 1 dòng PASS xác nhận file cũ không có thao tác ghi. |
 
-Django và bộ kiểm nhập SQL tự tạo và dọn database thử riêng; khối lệnh đặt tên ngẫu nhiên để không dùng lại database thử của lượt khác. Chạy hai bộ lần lượt theo khối lệnh, đợi bộ Django kết thúc trước import. Nếu số bài khác 296, xác minh bản bàn giao và ghi đúng số thực chạy. Nếu có `FAILED`, `ERROR`, bài bị bỏ qua hoặc chạy 0 bài, lưu lỗi và xử lý trước khi đánh dấu đạt.
+Django tự tạo và dọn database thử có tên ngẫu nhiên. Nếu có FAILED, ERROR, bài bị bỏ qua hoặc chạy 0 bài, lưu lỗi và xử lý trước khi đánh dấu đạt. [Diễn tập phục hồi](../scripts/DIEN_TAP_PHUC_HOI.md) chạy riêng với dữ liệu giả lập.
 
 ## 4. Kiểm từ trình duyệt
 

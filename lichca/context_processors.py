@@ -1,5 +1,5 @@
 from .access import hr_branches, is_admin, managed_branches
-from .models import EmployeeNotification
+from .models import Employee, EmployeeNotification
 
 
 def schedule_navigation(request):
@@ -10,7 +10,7 @@ def schedule_navigation(request):
         category = "people"
     elif route.startswith(("shift_", "swap_", "assignment_", "leave_")) or route in (
         "personal_schedule", "timetable", "my_swaps", "manage_swaps", "my_leaves", "manage_leaves",
-        "my_availability", "manage_availability",
+        "my_availability", "manage_availability", "open_shifts", "open_claims",
     ):
         category = "schedule"
     elif route == "login":
@@ -22,11 +22,13 @@ def schedule_navigation(request):
         return {"ui_category": category}
     can_manage = managed_branches(user).exists()
     unread_notes = EmployeeNotification.objects.filter(employee__user=user, is_read=False).count()
+    has_employee_profile = Employee.objects.filter(user=user).exists()
     return {
         "ui_category": category,
         "is_admin_user": is_admin(user),
         "can_manage_shifts": can_manage,
         "can_manage_hr": can_manage,
+        "has_employee_profile": has_employee_profile,
         "can_review_evidence": hr_branches(user).exists(),
         "unread_availability_notes": unread_notes,
     }

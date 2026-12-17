@@ -83,6 +83,7 @@ def employee_state(employee, workplace_ids=None):
         "minor_evening_until": str(employee.minor_evening_until) if employee.minor_evening_until else None,
         "minor_evening_reference": employee.minor_evening_reference,
         "workplaces": sorted(workplace_ids),
+        "positions": sorted(employee.employee_positions.values_list("position_id", flat=True)),
     }
 
 
