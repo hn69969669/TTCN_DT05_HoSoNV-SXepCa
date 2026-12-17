@@ -45,7 +45,7 @@ class DashboardAndEvidenceAlertTests(TestCase):
 
             # Quản lý CN01 thấy cảnh báo NV02 hết hạn GIAY_BEP trên trang chủ, nhân sự và chi tiết
             home_resp = mgr_client.get(reverse("lichca:home"))
-            self.assertContains(home_resp, "Tổng quan quản lý")
+            self.assertContains(home_resp, "Việc cần theo dõi tại chi nhánh")
             self.assertContains(home_resp, "NV02")
             self.assertContains(home_resp, "Đã hết hạn (22/11/2026)")
 

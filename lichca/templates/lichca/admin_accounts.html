@@ -15,13 +15,19 @@
     <form class="filter-bar" method="get" action="{% url 'lichca:admin_accounts' %}">
         <label for="account-search">Tìm theo tên đăng nhập</label>
         <input id="account-search" name="q" type="search" value="{{ query }}" placeholder="Nhập tên đăng nhập...">
+        <label for="account-status">Trạng thái</label>
+        <select id="account-status" name="status">
+            <option value="">Tất cả</option>
+            <option value="active"{% if account_status == "active" %} selected{% endif %}>Hoạt động</option>
+            <option value="inactive"{% if account_status == "inactive" %} selected{% endif %}>Đã khóa</option>
+        </select>
         <button type="submit">Lọc</button>
-        {% if query %}<a class="button-secondary" href="{% url 'lichca:admin_accounts' %}">Xóa lọc</a>{% endif %}
+        {% if query or account_status %}<a class="button-secondary" href="{% url 'lichca:admin_accounts' %}">Xóa lọc</a>{% endif %}
     </form>
 </section>
 
 <section class="panel" aria-labelledby="accounts-table-title">
-    <h2 id="accounts-table-title">Danh sách tài khoản ({{ accounts|length }})</h2>
+    <h2 id="accounts-table-title">Tài khoản nghiệp vụ ({{ account_page.paginator.count }})</h2>
     <div class="table-wrap">
         <table class="data-table">
             <thead>
@@ -48,7 +54,10 @@
                         {% if row.manager_branches %}{{ row.manager_branches|join:", " }}{% else %}—{% endif %}
                     </td>
                     <td data-label="Hồ sơ nhân viên">
-                        {% if row.employee %}{{ row.employee.code }} · {{ row.employee.display_name }} ({{ row.employee.home_branch.code }}){% else %}—{% endif %}
+                        {% if row.employee %}
+                            {{ row.employee.code }} · {{ row.employee.display_name }} ({{ row.employee.home_branch.code }})
+                            {% if not row.employee.active %}<span class="badge badge-neutral">Đã ngừng làm việc</span>{% endif %}
+                        {% else %}—{% endif %}
                     </td>
                     <td data-label="Thao tác">
                         {% if row.can_edit %}
@@ -64,5 +73,12 @@
             </tbody>
         </table>
     </div>
+    {% if account_page.paginator.num_pages > 1 %}
+    <nav class="actions" aria-label="Phân trang tài khoản">
+        {% if previous_account_page %}<a class="button-secondary" href="{{ previous_account_page }}" rel="prev">Trang trước</a>{% endif %}
+        <span>Trang {{ account_page.number }}/{{ account_page.paginator.num_pages }}</span>
+        {% if next_account_page %}<a class="button-secondary" href="{{ next_account_page }}" rel="next">Trang sau</a>{% endif %}
+    </nav>
+    {% endif %}
 </section>
 {% endblock %}

@@ -4,3 +4,29 @@
 {% block breadcrumbs %}
 <div class="breadcrumbs"><a href="{% url 'admin:index' %}">Quản trị</a> &rsaquo; {{ opts|dt05_opts_label }}</div>
 {% endblock %}
+
+{% block title %}{{ opts|dt05_opts_label }} · {{ site_title }}{% endblock %}
+{% block result_list %}
+    {% if cl.result_count %}
+        {% dt05_results cl %}
+    {% elif cl.has_active_filters or cl.query %}
+        <p class="dt05-no-rows">Không có bản ghi khớp điều kiện. <a href="{{ request.path }}">Xem toàn bộ</a></p>
+    {% else %}
+        <p class="dt05-no-rows">Bảng này chưa có dữ liệu.</p>
+    {% endif %}
+{% endblock %}
+{% block filters %}
+    {% if cl.has_filters %}
+    <nav id="changelist-filter" aria-labelledby="changelist-filter-header">
+        <h2 id="changelist-filter-header">Bộ lọc</h2>
+        <div id="changelist-filter-extra-actions">
+            {% if cl.is_facets_optional %}
+            <h3>{% if cl.add_facets %}<a href="{{ cl.remove_facet_link }}">Ẩn số lượng</a>
+                {% else %}<a href="{{ cl.add_facet_link }}">Hiện số lượng</a>{% endif %}</h3>
+            {% endif %}
+            {% if cl.has_active_filters %}<h3><a href="{{ cl.clear_all_filters_qs }}">Bỏ các bộ lọc</a></h3>{% endif %}
+        </div>
+        {% for spec in cl.filter_specs %}{% dt05_filter cl spec %}{% endfor %}
+    </nav>
+    {% endif %}
+{% endblock %}

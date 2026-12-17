@@ -4,11 +4,12 @@ from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.contrib.contenttypes.models import ContentType
 from .test_support import call_command
 from django.test import Client, TestCase
 from django.urls import NoReverseMatch, reverse
 
-from .models import Employee, Evidence, ScheduleGate, Shift
+from .models import Employee, Evidence, EvidenceSubmission, OpenShiftClaim, ScheduleGate, Shift, SwapRequest
 
 
 # The technical admin is a read-only catalog, not an alternate business UI.
@@ -66,7 +67,9 @@ class TechnicalAdminTests(TestCase):
                 obj = response.context["cl"].result_list[0]
                 detail = admin_url(model, "change", obj)
                 self.assertContains(response, detail)
-                self.assertEqual(self.client.get(detail).status_code, 200)
+                detail_page = self.client.get(detail)
+                self.assertEqual(detail_page.status_code, 200)
+                self.assertNotContains(detail_page, " object (")
                 for url in (admin_url(model, "add"), detail, admin_url(model, "delete", obj)):
                     self.assertEqual(self.client.post(url, {"post": "yes"}).status_code, 403)
                 self.client.post(listing, {"action": "delete_selected", "_selected_action": obj.pk, "post": "yes"})
@@ -129,12 +132,14 @@ class TechnicalAdminTests(TestCase):
         response = self.client.get(reverse("admin:index"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "admin/index.html")
-        self.assertContains(response, 'id="group-schedule"')
-        self.assertContains(response, admin_url(Shift, "changelist"), count=2)
+        self.assertContains(response, 'id="nav-group-schedule"')
+        self.assertContains(response, f'href="{admin_url(Shift, "changelist")}"', count=1)
+        self.assertContains(response, "?status__exact=DRAFT", count=1)
+        self.assertNotContains(response, "?status__exact=PENDING")
         self.assertNotContains(response, admin_url(Employee, "changelist"))
         self.assertNotContains(response, reverse("admin:auth_user_changelist"))
-        self.assertNotContains(response, 'id="group-people"')
-        self.assertNotContains(response, 'id="group-auth"')
+        self.assertNotContains(response, 'id="nav-group-people"')
+        self.assertNotContains(response, 'id="nav-group-auth"')
 
         staff.user_permissions.clear()
         empty = self.client.get(reverse("admin:index"))
@@ -145,7 +150,7 @@ class TechnicalAdminTests(TestCase):
         self.client.force_login(self.technician)
         response = self.client.get(reverse("admin:index"))
         for model in technical_admin_models():
-            self.assertContains(response, admin_url(model, "changelist"), count=2)
+            self.assertContains(response, f'href="{admin_url(model, "changelist")}"', count=1)
             self.assertNotContains(response, admin_url(model, "add"))
         self.assertContains(response, reverse("admin:auth_user_changelist"))
         self.assertContains(response, reverse("admin:auth_group_changelist"))
@@ -153,6 +158,36 @@ class TechnicalAdminTests(TestCase):
                     reverse("admin:password_change"), reverse("admin:app_list", args=["lichca"])):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_dashboard_counts_only_the_records_shown_by_its_links(self):
+        self.client.force_login(self.technician)
+        page = self.client.get(reverse("admin:index"))
+        self.assertNotContains(page, "Dữ liệu khác")
+        self.assertNotContains(page, "dt05-model-groups")
+        self.assertNotContains(page, "Toggle theme")
+        self.assertContains(page, "Giao diện: Tự động")
+        self.assertContains(page, "Đề nghị nhận ca mở")
+        self.assertContains(page, "Kỳ tính giờ bình quân")
+        self.assertContains(page, "Nghĩa vụ nghỉ bù")
+        self.assertContains(page, "Khoảng nghỉ bảo vệ")
+        self.assertContains(page, "Giờ làm nơi khác")
+        rows = page.context["overview"]
+        expected = ((Shift, "DRAFT"), (EvidenceSubmission, "PENDING"),
+                    (SwapRequest, "PENDING"), (OpenShiftClaim, "PENDING"))
+        self.assertEqual(len(rows), len(expected))
+        for row, (model, status) in zip(rows, expected):
+            with self.subTest(model=model.__name__):
+                self.assertEqual(row["url"], admin_url(model, "changelist") + "?status__exact=" + status)
+                self.assertContains(page, f'href="{row["url"]}"', count=1)
+                target = self.client.get(row["url"])
+                self.assertEqual(target.status_code, 200)
+                self.assertContains(target, "Bộ lọc")
+                self.assertNotContains(target, "Show counts")
+                self.assertContains(target, "bản ghi")
+                self.assertEqual(row["total"], model.objects.count())
+                self.assertEqual(row["matching"], model.objects.filter(status=status).count())
+                self.assertEqual(row["matching"], target.context["cl"].result_count)
+                self.assertFalse(target.context["cl"].queryset.exclude(status=status).exists())
 
     def test_custom_login_keeps_csrf_errors_and_safe_redirects(self):
         self.technician.set_password("dt05-test-admin-password")
@@ -178,3 +213,32 @@ class TechnicalAdminTests(TestCase):
         })
         self.assertEqual(logged_out.status_code, 200)
         self.assertFalse(client.session.get("_auth_user_id"))
+
+
+class TechnicalDashboardAccessTests(TestCase):
+    def test_no_data_is_different_from_no_permission(self):
+        reader = get_user_model().objects.create_user("admin_reader", is_staff=True)
+        self.client.force_login(reader)
+        url = reverse("admin:index")
+        self.assertContains(self.client.get(url), "Chưa có bảng dữ liệu được cấp quyền")
+        reader.user_permissions.add(Permission.objects.get(content_type__app_label="lichca", codename="view_shift"))
+        response = self.client.get(url)
+        self.assertContains(response, "Chưa có dữ liệu")
+        self.assertNotContains(response, "Chưa có bảng dữ liệu được cấp quyền")
+        self.assertNotContains(response, "Đơn đổi ca")
+        self.assertNotContains(response, admin_url(Employee, "changelist"))
+
+    def test_log_from_revoked_permission_is_not_shown_to_add_only_staff(self):
+        staff = get_user_model().objects.create_user("add_only", is_staff=True)
+        staff.user_permissions.add(Permission.objects.get(content_type__app_label="auth", codename="add_group"))
+        admin.models.LogEntry.objects.create(
+            user=staff, content_type=ContentType.objects.get_for_model(Employee),
+            object_id="1", object_repr="private-old-log", action_flag=admin.models.CHANGE,
+        )
+        self.client.force_login(staff)
+        page = self.client.get(reverse("admin:index"))
+        self.assertNotContains(page, "private-old-log")
+        self.assertNotContains(page, "Trạng thái nghiệp vụ")
+        self.assertContains(page, reverse("admin:auth_group_add"))
+        self.assertNotContains(page, reverse("admin:auth_user_changelist"))
+        self.assertNotContains(page, "Chưa có bảng dữ liệu được cấp quyền")

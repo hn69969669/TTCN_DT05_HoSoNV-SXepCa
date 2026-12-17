@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from .access import is_admin, is_technical_superuser, managed_branches
 from .models import Employee, EmployeeNotification
 
@@ -18,13 +20,15 @@ def schedule_navigation(request):
     else:
         category = "overview"
     user = request.user
+    local_demo = getattr(settings, "SETTINGS_MODULE", "") == "config.settings_demo"
     if not user.is_authenticated:
-        return {"ui_category": category}
+        return {"ui_category": category, "dt05_local_demo": local_demo}
     can_manage = managed_branches(user).exists()
     unread_notes = EmployeeNotification.objects.filter(employee__user=user, kind="AVAILABILITY_REMINDER", is_read=False).count()
     has_employee_profile = Employee.objects.filter(user=user).exists()
     return {
         "ui_category": category,
+        "dt05_local_demo": local_demo,
         "is_admin_user": is_admin(user),
         "is_technical_setup_user": is_technical_superuser(user),
         "can_manage_shifts": can_manage,

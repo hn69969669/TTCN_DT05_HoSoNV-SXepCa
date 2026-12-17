@@ -53,7 +53,7 @@ def home(request):
         next_week_start = week_start + WEEK
         if is_admin(request.user):
             context["admin_dashboard"] = {
-                "active_users": User.objects.filter(is_active=True).count(),
+                "active_users": User.objects.filter(is_active=True, is_staff=False, is_superuser=False).count(),
                 "branch_count": Branch.objects.count(),
                 "active_employees": Employee.objects.filter(active=True).count(),
                 "custom_evidence_count": EvidenceType.objects.filter(is_custom=True).count(),
@@ -68,7 +68,10 @@ def home(request):
         if branches.exists():
             shortage_shifts = (
                 Shift.objects.filter(branch__in=branches, status=Shift.Status.DRAFT, end_at__gt=now)
-                .annotate(headcount=Count("assignment", filter=Q(assignment__removed_at__isnull=True)))
+                .annotate(headcount=Count("assignment", filter=Q(
+                    assignment__removed_at__isnull=True,
+                    assignment__state__in=(Assignment.State.ACTIVE, Assignment.State.PENDING),
+                )))
                 .filter(headcount__lt=F("required_count"))
                 .select_related("branch", "position").order_by("start_at", "code")
             )
@@ -97,13 +100,13 @@ def home(request):
             context["manager_dashboard"] = {
                 "draft_shortage": shortage_shifts.count(), "shortage_shifts": shortage_shifts[:5],
                 "review_shifts": review_shifts[:5], "review_count": review_shifts.count(),
-                "week_shifts": week_shifts, "week_start": week_start,
+                "week_shifts": week_shifts[:6], "week_shift_count": week_shifts.count(), "week_start": week_start,
                 "pending_swaps": pending_swaps_qs.count(),
                 "pending_swap_items": pending_swaps_qs[:5],
                 "pending_leaves": pending_leaves_qs.count(),
                 "pending_leave_items": pending_leaves_qs[:5],
                 "availability_note_count": availability_note_count,
-                "alerts": alerts,
+                "alerts": alerts[:5],
                 "alert_count": len(alerts),
             }
 

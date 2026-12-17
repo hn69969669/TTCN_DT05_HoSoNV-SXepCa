@@ -45,7 +45,9 @@
             <div class="navigation-group" data-category="people">
                 <a href="{% url 'lichca:employee_list' %}">{% include "lichca/components/icon.html" with icon="people" %}<span>Nhân sự</span></a>
                 <a href="{% url 'lichca:evidence_queue' %}" data-evidence-navigation>{% include "lichca/components/icon.html" with icon="document" %}<span>Xác nhận hồ sơ</span></a>
-                <a href="{% url 'lichca:custom_types' %}">{% include "lichca/components/icon.html" with icon="auth" %}<span>Chứng từ &amp; chính sách</span></a>
+                {% if not is_admin_user %}
+                <a href="{% url 'lichca:custom_types' %}">{% include "lichca/components/icon.html" with icon="auth" %}<span>Chứng từ tùy chọn</span></a>
+                {% endif %}
             </div>
             {% endif %}
             {% if has_employee_profile %}
@@ -66,8 +68,9 @@
         {% endif %}
     </header>
     <div class="workspace-body">
-        {% if user.is_authenticated %}<div class="workspace-bar"><span class="workspace-location"><i aria-hidden="true"></i>{% if ui_category == 'admin' %}Quản trị hệ thống{% elif ui_category == 'schedule' %}Quản lý ca &amp; đơn{% elif ui_category == 'people' %}Hồ sơ &amp; tuân thủ{% elif ui_category == 'auth' %}Tài khoản{% else %}Không gian làm việc{% endif %}</span><span>Giờ chi nhánh · Europe/Berlin</span></div>{% endif %}
+        {% if user.is_authenticated %}<div class="workspace-bar"><span class="workspace-location"><i aria-hidden="true"></i>{% if ui_category == 'admin' %}Quản trị hệ thống{% elif ui_category == 'schedule' %}Quản lý ca &amp; đơn{% elif ui_category == 'people' %}Hồ sơ &amp; tuân thủ{% elif ui_category == 'auth' %}Tài khoản{% else %}Không gian làm việc{% endif %}</span>{% if ui_category == 'schedule' %}<span>Giờ hiển thị: Berlin</span>{% endif %}</div>{% endif %}
         <main id="main-content" tabindex="-1">
+            {% if dt05_local_demo %}<p class="badge badge-warning">Bản mẫu · chỉ dùng trên máy này</p>{% endif %}
             {% for message in messages %}<p class="message message-{{ message.level_tag }}" role="{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}"{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %} data-error-summary tabindex="-1"{% endif %}>{{ message }}</p>{% endfor %}
             {% block content %}{% endblock %}
         </main>

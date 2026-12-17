@@ -1,10 +1,13 @@
+from urllib.parse import urlencode
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
@@ -131,15 +134,27 @@ def _edit_target(user_id, can_assign_admin):
 @require_safe
 def account_list(request):
     _require_admin(request.user)
-    query = (request.GET.get("q") or "").strip()
+    query = (request.GET.get("q") or "").strip()[:150]
+    status = request.GET.get("status", "")
+    if status not in {"active", "inactive"}:
+        status = ""
     can_assign_admin = is_technical_superuser(request.user)
-    users = _business_accounts().order_by("username")
+    users = _business_accounts().order_by("username", "pk")
     if query:
         users = users.filter(username__icontains=query)
+    if status:
+        users = users.filter(is_active=status == "active")
+    users = users.prefetch_related(
+        Prefetch("managerbranch_set", queryset=ManagerBranch.objects.select_related("branch").order_by("branch__code"),
+                 to_attr="listed_roles"),
+        Prefetch("employee_profiles", queryset=Employee.objects.select_related("home_branch").order_by("pk"),
+                 to_attr="listed_profiles"),
+    )
+    page = Paginator(users, 30).get_page(request.GET.get("page"))
     rows = []
-    for account in users:
-        roles = list(ManagerBranch.objects.filter(user=account).select_related("branch").order_by("branch__code"))
-        emp = Employee.objects.filter(user=account).select_related("home_branch").first()
+    for account in page:
+        roles = account.listed_roles
+        emp = next(iter(account.listed_profiles), None)
         is_adm = any(r.role == ManagerBranch.Role.ADMIN for r in roles)
         mgr_codes = [r.branch.code for r in roles if r.role == ManagerBranch.Role.MANAGER]
         rows.append({
@@ -149,7 +164,12 @@ def account_list(request):
             "manager_branches": mgr_codes,
             "employee": emp,
         })
-    return render(request, "lichca/admin_accounts.html", {"accounts": rows, "query": query})
+    filters = {key: value for key, value in {"q": query, "status": status}.items() if value}
+    return render(request, "lichca/admin_accounts.html", {
+        "accounts": rows, "query": query, "account_status": status, "account_page": page,
+        "previous_account_page": "?" + urlencode(filters | {"page": page.previous_page_number()}) if page.has_previous() else "",
+        "next_account_page": "?" + urlencode(filters | {"page": page.next_page_number()}) if page.has_next() else "",
+    })
 
 
 @transaction.atomic

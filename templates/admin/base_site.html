@@ -3,7 +3,7 @@
 
 {% block title %}{{ title }} · {{ site_title }}{% endblock %}
 {% block branding %}
-<a class="dt05-brand" href="{% url 'admin:index' %}" aria-label="DT05 · Trang chủ quản trị">DT<span>05</span><span class="dt05-brand-caption">Nhân sự &amp; xếp ca<small>Quản trị hệ thống</small></span></a>
+<a class="dt05-brand" href="{% url 'admin:index' %}" aria-label="DT05 · Trang chủ quản trị">DT<span>05</span><span class="dt05-brand-caption">Nhân sự &amp; xếp ca<small>{% if dt05_local_demo %}Bản mẫu cục bộ{% else %}Quản trị hệ thống{% endif %}</small></span></a>
 {% endblock %}
 {% block welcome-msg %}<span class="dt05-account-name">{% firstof user.get_short_name user.get_username %}</span>{% endblock %}
 {% block userlinks %}

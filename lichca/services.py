@@ -1265,9 +1265,7 @@ def classify_evidence_record(record, *, today=None):
 def collect_evidence_alerts(employees_qs, *, today=None):
     """Choose the best currently applicable evidence, preserving gaps until renewal starts."""
     today = today or timezone.localdate(timezone=timezone.get_default_timezone())
-    employees = list(employees_qs.filter(active=True).order_by("code"))
-    if not employees:
-        return []
+    employees = employees_qs.filter(active=True).order_by().values("pk")
 
     grouped = defaultdict(list)
     records = (

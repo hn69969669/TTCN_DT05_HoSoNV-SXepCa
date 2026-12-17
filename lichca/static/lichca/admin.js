@@ -30,53 +30,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().trim();
-    const directory = document.querySelector(".dt05-directory-tools");
-    if (directory) {
-        const search = directory.querySelector("input[type=search]");
-        const buttons = [...directory.querySelectorAll("[data-category-filter]")];
-        const groups = [...document.querySelectorAll("[data-directory-group]")];
-        const empty = document.querySelector(".dt05-directory-empty");
-        let category = "all";
-        const filter = () => {
-            const query = normalize(search.value);
-            let count = 0;
-            let groupCount = 0;
-            groups.forEach((group) => {
-                const selected = category === "all" || category === group.dataset.directoryGroup;
-                let matches = 0;
-                group.querySelectorAll("[data-directory-item]").forEach((item) => {
-                    const visible = selected && normalize(item.dataset.searchValue).includes(query);
-                    item.hidden = !visible;
-                    if (visible) matches += 1;
-                });
-                group.hidden = matches === 0;
-                if (matches) groupCount += 1;
-                count += matches;
-            });
-            buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.categoryFilter === category)));
-            empty.hidden = count > 0;
-            directory.querySelector(".dt05-directory-results").textContent = `${count} mục trong ${groupCount} nhóm`;
-        };
-        const reset = () => { category = "all"; search.value = ""; filter(); };
-        search.addEventListener("input", filter);
-        search.addEventListener("keydown", (event) => {
-            if (event.key === "Escape") { event.preventDefault(); reset(); }
-        });
-        buttons.forEach((button) => button.addEventListener("click", () => {
-            category = button.dataset.categoryFilter;
-            filter();
-        }));
-        document.querySelector(".dt05-clear-search").addEventListener("click", () => { reset(); search.focus(); });
-        document.addEventListener("keydown", (event) => {
-            if (event.key === "/" && !event.ctrlKey && !event.altKey && !event.metaKey && !event.target.closest("input, textarea, select, [contenteditable]")) {
-                event.preventDefault();
-                search.focus();
-            }
-        });
-        directory.hidden = false;
-        filter();
-    }
-
     const navigation = document.querySelector("#nav-sidebar");
     const menu = document.querySelector(".dt05-mobile-menu");
     if (navigation && menu) {
@@ -90,9 +43,19 @@ document.addEventListener("DOMContentLoaded", () => {
         main.classList.add("dt05-nav-enhanced");
         menu.hidden = false;
         updateMenu(false);
-        menu.addEventListener("click", () => updateMenu(menu.getAttribute("aria-expanded") !== "true"));
+        menu.addEventListener("click", () => {
+            const expanded = menu.getAttribute("aria-expanded") !== "true";
+            updateMenu(expanded);
+            if (expanded) navigation.querySelector(".dt05-nav-home").focus();
+        });
         mobile.addEventListener("change", () => updateMenu(false));
         document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && event.target === navSearch && navSearch.value) {
+                event.preventDefault();
+                navSearch.value = "";
+                navSearch.dispatchEvent(new Event("input"));
+                return;
+            }
             if (event.key === "Escape" && mobile.matches && menu.getAttribute("aria-expanded") === "true") {
                 updateMenu(false);
                 menu.focus();
@@ -108,7 +71,9 @@ document.addEventListener("DOMContentLoaded", () => {
         };
         navGroups.forEach((group) => {
             setGroupOpen(group, openGroups.has(group));
-            group.querySelector("[data-nav-group-toggle]").addEventListener("click", () => {
+            const toggle = group.querySelector("[data-nav-group-toggle]");
+            toggle.disabled = false;
+            toggle.addEventListener("click", () => {
                 const expanded = group.querySelector("table").hidden;
                 expanded ? openGroups.add(group) : openGroups.delete(group);
                 setGroupOpen(group, expanded);
@@ -120,7 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
             navGroups.forEach((group) => {
                 let matches = 0;
                 group.querySelectorAll("tr").forEach((row) => {
-                    const visible = normalize(row.textContent).includes(query);
+                    const visible = normalize(row.textContent + " " + row.dataset.searchValue).includes(query);
                     row.style.display = visible ? "" : "none";
                     if (visible) matches += 1;
                 });
@@ -128,8 +93,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 setGroupOpen(group, Boolean(query && matches) || (!query && openGroups.has(group)));
                 count += matches;
             });
+            navSearch.classList.toggle("no-results", Boolean(query) && !count);
             navigation.querySelector(".dt05-nav-no-results").hidden = count > 0 || !query;
         };
+        const sidebarToggle = document.getElementById("toggle-nav-sidebar");
+        const syncExpanded = () => sidebarToggle.setAttribute("aria-expanded", String(main.classList.contains("shifted")));
+        syncExpanded();
+        sidebarToggle.addEventListener("click", syncExpanded);
+        document.addEventListener("keydown", (event) => {
+            if (event.key !== "/" || event.ctrlKey || event.altKey || event.metaKey ||
+                event.target.closest("input, textarea, select, [contenteditable]") || !navGroups.length) return;
+            event.preventDefault();
+            if (mobile.matches) updateMenu(true);
+            else if (!main.classList.contains("shifted")) sidebarToggle.click();
+            navSearch.focus();
+            navSearch.select();
+        });
         navSearch.addEventListener("input", filterNavigation);
         navSearch.addEventListener("keyup", filterNavigation);
         navSearch.addEventListener("change", filterNavigation);

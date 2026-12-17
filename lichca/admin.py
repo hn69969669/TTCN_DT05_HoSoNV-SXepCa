@@ -44,9 +44,35 @@ class TechnicalReadOnlyAdmin(admin.ModelAdmin):
         return False
 
 
-@admin.register(models.AveragingPeriod, models.ExternalWork, models.ProtectedRest, models.CompensationDebt, models.OpenShiftClaim)
-class ComplianceReadOnlyAdmin(TechnicalReadOnlyAdmin):
-    pass
+@admin.register(models.AveragingPeriod)
+class AveragingPeriodAdmin(TechnicalReadOnlyAdmin):
+    list_display = ("employee", "kind", "start_on", "end_on", "external_data_complete")
+    search_fields = ("employee__code", "employee__display_name", "reference")
+
+
+@admin.register(models.ExternalWork)
+class ExternalWorkAdmin(TechnicalReadOnlyAdmin):
+    list_display = ("employee", "start_at", "end_at", "federal_state", "reference")
+    search_fields = ("employee__code", "employee__display_name", "reference")
+
+
+@admin.register(models.ProtectedRest)
+class ProtectedRestAdmin(TechnicalReadOnlyAdmin):
+    list_display = ("employee", "kind", "source_day", "start_at", "end_at")
+    search_fields = ("employee__code", "employee__display_name", "reference")
+
+
+@admin.register(models.CompensationDebt)
+class CompensationDebtAdmin(TechnicalReadOnlyAdmin):
+    list_display = ("employee", "kind", "source_day", "due_at", "status")
+    search_fields = ("employee__code", "employee__display_name")
+
+
+@admin.register(models.OpenShiftClaim)
+class OpenShiftClaimAdmin(TechnicalReadOnlyAdmin):
+    list_display = ("shift", "employee", "status", "created_at", "decided_at")
+    list_filter = ("status",)
+    search_fields = ("employee__code", "employee__display_name", "shift__code")
 
 
 @admin.register(models.Branch, models.Position)

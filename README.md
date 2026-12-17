@@ -31,7 +31,11 @@ Dự án dùng Django 5.2, Python 3.13 và SQL Server qua mssql-django/pyodbc.
 Khi nâng cấp dữ liệu đang dùng, xem kế hoạch migration, xác định đúng môi trường và sao lưu trước. Sau khi áp dụng, chạy `manage.py migrate --check` ở profile phù hợp để chắc rằng toàn bộ migration của SHA đang chạy đã áp dụng. Với staging/production dùng [lệnh duy trì riêng](scripts/TRIEN_KHAI_PRODUCTION.md), không dùng bộ khởi động demo.
 Khung ban đầu có trang chủ, Django Admin và ứng dụng lichca để phát triển nghiệp vụ.
 
-## Chạy trên máy Hiệp
+## Chạy demo cục bộ trên máy Hiệp
+
+Nếu dùng **DT05_Demo đã đánh dấu demo**, mở [bản demo cục bộ](HO_SO_DT05/28_DEMO_CUC_BO.md) trên cổng **8082**. Dùng `scripts/start_local_demo.ps1 -Server 'localhost\HIEP' -Database 'DT05_Demo'` với Python của repo (hoặc truyền `-Python` khi dùng venv chung). Mở `http://127.0.0.1:8082/` cho nghiệp vụ hoặc `/admin/` cho tài khoản kỹ thuật. Không dùng `start_server.cmd` hay `runserver` trên DB đã đánh dấu: bộ mở demo không tự nạp lại hay tạo thêm DB.
+
+### Khởi động phát triển với DB chưa đánh dấu demo
 
 Mở PowerShell trong thư mục dự án. Cấu hình local đã lưu ở .env. Bấm đúp [start_server.cmd](start_server.cmd), hoặc chạy:
 
@@ -50,7 +54,7 @@ Lệnh Django quen thuộc cũng tự kiểm SQL/migration và khởi tạo mẫ
 Việc chuẩn bị dữ liệu chỉ chạy một lần khi bật server, không chạy lại theo mỗi lần autoreload code. Để đổi instance/database/cổng từ script:
 
 ```powershell
-.\start_server.cmd -Server 'localhost\HIEP' -Database 'DT05_Demo' -Address '127.0.0.1:8001'
+.\start_server.cmd -Server 'localhost\HIEP' -Database 'DT05_Dev' -Address '127.0.0.1:8001'
 ```
 
 Thông số SQL truyền vào được lưu trong `.env`. Thêm `-InstallDependencies` nếu vừa cập nhật requirements; `-NoReload` nếu muốn tắt autoreload. Dừng server bằng Ctrl+C. Script này dùng cho phát triển/demo local; kiểm dữ liệu trước khi nhận request, không chạy migration song song với request.
@@ -58,7 +62,7 @@ Thông số SQL truyền vào được lưu trong `.env`. Thêm `-InstallDepende
 Đặt `$env:DT05_ENV_FILE = '.env.m3-chung'` trước các lệnh nếu muốn dùng cấu hình tổng duyệt riêng. Cài đặt, Django và script kiểm import cùng đọc tệp được chọn; `.env` mặc định được giữ nguyên.
 
 Mở http://127.0.0.1:8000/ hoặc http://127.0.0.1:8000/admin/.
-Database demo local là DT05_Demo, instance localhost\HIEP, Windows Authentication và ODBC Driver 17. Bộ mẫu đầy đủ đã được nạp bằng script import; database DT05_Dev cũ được giữ riêng. Máy khác dùng thông số SQL Server trong `.env` của máy đó.
+Thông số localhost\HIEP, Windows Authentication và ODBC Driver 17 là cấu hình của máy Hiệp. Máy khác dùng thông số SQL Server được phê duyệt của máy đó. Không tạo DB mới nếu chỉ đang mở lại bản demo đã chuẩn bị.
 
 Để tạo tài khoản quản trị, chạy lệnh sau và tự nhập thông tin:
 
