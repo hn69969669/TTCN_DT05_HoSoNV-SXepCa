@@ -54,7 +54,7 @@
     },
     {
       "user": "nhansu01",
-      "role": "HR",
+      "role": "MANAGER",
       "branches": [
         "CN01",
         "CN02",
@@ -65,7 +65,7 @@
     },
     {
       "user": "dieuphoi01",
-      "role": "OPERATIONS",
+      "role": "MANAGER",
       "branches": [
         "CN01",
         "CN02"

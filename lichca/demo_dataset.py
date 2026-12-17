@@ -79,10 +79,14 @@ def build_dataset(*, full=False, manager="quanly01", include_custom_demo=False):
 
     managers = data["managers"] + extra.get("managers", []) if full else data["managers"][:1]
     for row in managers:
+        role = row.get("role", ManagerBranch.Role.MANAGER)
+        # Keep the dated fixture bytes intact while importing its equivalent grants.
+        if include_custom_demo and role in {"HR", "OPERATIONS"}:
+            role = ManagerBranch.Role.MANAGER
         for code in row["branches"]:
             add(ManagerBranch, f"ManagerBranch:{row['user']}:{code}", {
                 "user": user(row["user"]), "branch": Ref(f"Branch:{code}"),
-            }, {"role": row.get("role", ManagerBranch.Role.MANAGER)})
+            }, {"role": role})
 
     employees = data["employees"] + extra.get("employees", [])
     for row in employees:

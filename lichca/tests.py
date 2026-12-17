@@ -14,7 +14,7 @@ from .test_support import call_command
 from django.test import SimpleTestCase, TestCase
 from dotenv import dotenv_values
 
-from lichca.models import Assignment, Branch, Employee, Evidence, ScheduleGate, Shift, SundayBaseline, SwapRequest
+from lichca.models import Assignment, Branch, Employee, Evidence, ManagerBranch, ScheduleGate, Shift, SundayBaseline, SwapRequest
 from lichca.demo_dataset import table_counts
 from lichca.services import assign_employee, edit_shift, publish_shift, save_employee, save_evidence
 from lichca.state_tokens import employee_edit_token, evidence_edit_token, shift_edit_token
@@ -142,8 +142,19 @@ class FullSeedTests(TestCase):
         call_command("seed_demo", full=True, stdout=output, **kwargs)
         return output.getvalue()
 
+    def assert_former_demo_roles_are_manager(self):
+        grants = ManagerBranch.objects.filter(user__username__in=("nhansu01", "dieuphoi01"))
+        self.assertEqual(grants.filter(user__username="nhansu01").count(), 5)
+        self.assertEqual(grants.filter(user__username="dieuphoi01").count(), 2)
+        self.assertSetEqual(set(grants.values_list("role", flat=True)), {ManagerBranch.Role.MANAGER})
+
+    def test_standard_demo_uses_manager_for_former_roles(self):
+        self.seed(include_custom_demo=False)
+        self.assert_former_demo_roles_are_manager()
+
     def test_full_dataset_counts_and_repeat(self):
         self.seed()
+        self.assert_former_demo_roles_are_manager()
         for table, actual, minimum in table_counts(full=True):
             with self.subTest(table=table):
                 self.assertGreaterEqual(actual, minimum)
